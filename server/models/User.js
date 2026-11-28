@@ -40,6 +40,8 @@ const userSchema = new mongoose.Schema({
   activationReference: { type: String, default: '' },
   otpCode: { type: String },
   otpExpiresAt: { type: Date },
+  hasAcceptedTerms: { type: Boolean, default: false },
+  termsAcceptedAt: { type: Date },
   createdAt: { type: Date, default: Date.now }
 });
 

@@ -4,9 +4,9 @@
  * Fully compatible with Gmail, Apple Mail, Outlook, Android, and iOS mail clients.
  */
 
-const APP_URL = process.env.CLIENT_URL || 'https://stylecorner.onrender.com';
-const BRAND_HERO_IMAGE = process.env.BRAND_IMAGE_URL ||
-  'https://raw.githubusercontent.com/bethel51/stylecorner/main/public/images/stylecorner-email-banner.jpg';
+const APP_URL = process.env.CLIENT_URL || 'https://stylecorner.world';
+const BRAND_LOGO_URL = process.env.BRAND_LOGO_URL ||
+  'https://raw.githubusercontent.com/bethel51/stylecorner/main/public/pwa-icon-192.png';
 
 /**
  * Base Email Layout Wrapper
@@ -89,21 +89,38 @@ function buildBaseEmailLayout({
     <!-- Main Container Table -->
     <table align="center" role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="max-width: 580px; margin: 0 auto;" class="email-container">
       
-      <!-- MAIN CARD WITH NEATLY POSITIONED BRAND BANNER -->
+      <!-- MAIN CARD WITH SQUARE STYLE CORNER LOGO HEADER -->
       <tr>
         <td style="background-color: #141721; border: 1px solid rgba(245, 185, 66, 0.22); border-radius: 20px; overflow: hidden; box-shadow: 0 16px 48px rgba(0, 0, 0, 0.65);">
           
-          <!-- BRAND HERO IMAGE BANNER (Neatly Positioned Header) -->
+          <!-- BRAND SQUARE LOGO HEADER -->
           <table align="center" role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%">
             <tr>
-              <td align="center" style="padding: 0; background-color: #0c0e14; border-bottom: 1px solid rgba(245, 185, 66, 0.2);">
-                <a href="${APP_URL}" target="_blank" style="text-decoration: none; display: block;">
-                  <img 
-                    src="${BRAND_HERO_IMAGE}" 
-                    alt="Style Corner" 
-                    width="580" 
-                    style="width: 100%; max-width: 580px; height: auto; max-height: 240px; object-fit: cover; display: block; border: 0;"
-                  />
+              <td align="center" style="padding: 32px 20px 24px 20px; background-color: #0c0e14; border-bottom: 1px solid rgba(245, 185, 66, 0.2);">
+                <a href="${APP_URL}" target="_blank" style="text-decoration: none; display: inline-block;">
+                  <table role="presentation" cellspacing="0" cellpadding="0" border="0" align="center">
+                    <tr>
+                      <td align="center">
+                        <img 
+                          src="${BRAND_LOGO_URL}" 
+                          alt="Style Corner Logo" 
+                          width="68" 
+                          height="68" 
+                          style="width: 68px; height: 68px; border-radius: 18px; border: 2px solid #f5b942; display: block; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4), 0 0 20px rgba(245, 185, 66, 0.35); background-color: #08090c; margin: 0 auto;"
+                        />
+                      </td>
+                    </tr>
+                    <tr>
+                      <td align="center" style="padding-top: 12px;">
+                        <span style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size: 16px; font-weight: 800; color: #ffffff; letter-spacing: 0.04em; text-transform: uppercase; display: block; line-height: 1.2;">
+                          Style Corner
+                        </span>
+                        <span style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size: 11px; font-weight: 700; color: #f5b942; letter-spacing: 0.16em; text-transform: uppercase; display: block; margin-top: 3px;">
+                          Atelier
+                        </span>
+                      </td>
+                    </tr>
+                  </table>
                 </a>
               </td>
             </tr>

@@ -643,6 +643,34 @@ app.put('/api/users/profile', authenticateToken, async (req, res) => {
   }
 });
 
+// Accept Terms & Conditions endpoint
+app.post('/api/users/accept-terms', authenticateToken, async (req, res) => {
+  try {
+    const updatedUser = await User.findByIdAndUpdate(
+      req.user._id,
+      {
+        $set: {
+          hasAcceptedTerms: true,
+          termsAcceptedAt: new Date(),
+        },
+      },
+      { returnDocument: 'after' }
+    ).select('-password');
+
+    if (!updatedUser) {
+      return res.status(404).json({ error: 'User not found' });
+    }
+
+    res.status(200).json({
+      message: 'Terms & Conditions accepted successfully',
+      user: updatedUser,
+    });
+  } catch (error) {
+    console.error('Accept terms error:', error);
+    res.status(500).json({ error: 'Failed to record terms acceptance' });
+  }
+});
+
 // ─── Portfolio / Lookbook Management ─────────────────────────────────────────
 
 // GET — fetch expert's portfolio

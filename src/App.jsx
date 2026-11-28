@@ -5,6 +5,7 @@ import { CartProvider } from './context/CartContext';
 import { ThemeProvider } from './context/ThemeContext';
 import { ProtectedRoute } from './components/common/ProtectedRoute';
 import { ScrollToTop } from './components/common/ScrollToTop';
+import { TermsAcceptanceGate } from './components/common/TermsAcceptanceGate';
 
 
 // Eager load Home page for instant initial render
@@ -249,6 +250,7 @@ export const App = () => {
         <CartProvider>
           <BrowserRouter>
             <ScrollToTop />
+            <TermsAcceptanceGate />
             <Suspense fallback={<PageLoader />}>
             <PageTransition>
             <Routes>

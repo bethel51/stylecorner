@@ -27,7 +27,7 @@ export function SEOHead({
     const fullDescription = description || defaultDescription;
     const fullImage = ogImage
       ? (ogImage.startsWith('http') ? ogImage : `${BASE_URL}${ogImage.startsWith('/') ? ogImage : `/${ogImage}`}`)
-      : `${BASE_URL}/images/stylecorner-salon-top.jpg`;
+      : `${BASE_URL}/images/landing-art.jpg`;
     const robotsDirective = noindex
       ? 'noindex, nofollow'
       : 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1';

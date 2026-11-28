@@ -33,6 +33,9 @@ export const AuthProvider = ({ children }) => {
     }
     try {
       const userData = await api.getMe();
+      if (userData?._id && localStorage.getItem(`sc_terms_accepted_${userData._id}`) === 'true') {
+        userData.hasAcceptedTerms = true;
+      }
       setUser(userData);
       localStorage.setItem('mockUser', JSON.stringify(userData));
     } catch (err) {
@@ -118,6 +121,45 @@ export const AuthProvider = ({ children }) => {
     localStorage.setItem('mockUser', JSON.stringify(userData));
   };
 
+  const acceptTerms = async () => {
+    try {
+      const updatedUser = await api.acceptTerms();
+      const nextUser = {
+        ...(user || {}),
+        ...(updatedUser || {}),
+        hasAcceptedTerms: true,
+        termsAcceptedAt: new Date().toISOString(),
+      };
+      setUser(nextUser);
+      localStorage.setItem('mockUser', JSON.stringify(nextUser));
+      if (nextUser?._id) {
+        localStorage.setItem(`sc_terms_accepted_${nextUser._id}`, 'true');
+      }
+      if (nextUser?.email) {
+        localStorage.setItem(`sc_terms_accepted_${nextUser.email}`, 'true');
+      }
+      showToast('Terms & Conditions accepted. Welcome!', 'success');
+      return nextUser;
+    } catch (err) {
+      console.warn('Accept terms server sync fallback:', err.message);
+      const nextUser = {
+        ...(user || {}),
+        hasAcceptedTerms: true,
+        termsAcceptedAt: new Date().toISOString(),
+      };
+      setUser(nextUser);
+      localStorage.setItem('mockUser', JSON.stringify(nextUser));
+      if (user?._id) {
+        localStorage.setItem(`sc_terms_accepted_${user._id}`, 'true');
+      }
+      if (user?.email) {
+        localStorage.setItem(`sc_terms_accepted_${user.email}`, 'true');
+      }
+      showToast('Terms & Conditions accepted. Welcome!', 'success');
+      return nextUser;
+    }
+  };
+
   return (
     <AuthContext.Provider
       value={{
@@ -131,6 +173,7 @@ export const AuthProvider = ({ children }) => {
         updateProfile,
         updateUser,
         deleteAccount,
+        acceptTerms,
         showToast,
         isAuthenticated: !!user,
         role: user?.role || 'customer',

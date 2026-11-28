@@ -199,6 +199,16 @@ export const api = {
     return data;
   },
 
+  acceptTerms: async () => {
+    const res = await fetchWithTimeout(`${API_BASE}/users/accept-terms`, {
+      method: 'POST',
+      headers: getAuthHeaders(),
+    });
+    const data = await safeJson(res);
+    if (!res.ok) throw new Error(data?.error || 'Failed to accept terms');
+    return data?.user;
+  },
+
   // Specialists & AI Matcher (Cached for instant navigation)
   getSpecialists: async () => {
     if (cache.specialists && (Date.now() - cacheTime.specialists < 15000)) {
