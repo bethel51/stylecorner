@@ -1,7 +1,8 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate, useSearchParams, Link } from 'react-router-dom';
-import { Scissors, Sparkles, ArrowRight, Check } from 'lucide-react';
+import { Scissors, Sparkles, ArrowRight, Check, Gift } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { api } from '../services/api';
 import { PageContainer } from '../components/common/PageContainer';
 import { SUPPORTED_STATES } from '../utils/locations';
 
@@ -96,6 +97,31 @@ export const Signup = () => {
   const [businessAddress, setBusinessAddress] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
+  // Referral code state
+  const refQueryParam = searchParams.get('ref') || searchParams.get('referral') || '';
+  const [referralCode, setReferralCode] = useState(refQueryParam.toUpperCase());
+  const [referrerInfo, setReferrerInfo] = useState(null);
+
+  useEffect(() => {
+    if (!referralCode || referralCode.length < 4) {
+      setReferrerInfo(null);
+      return;
+    }
+    const timer = setTimeout(async () => {
+      try {
+        const res = await api.validateReferralCode(referralCode.trim());
+        if (res?.valid) {
+          setReferrerInfo(res);
+        } else {
+          setReferrerInfo(null);
+        }
+      } catch (err) {
+        setReferrerInfo(null);
+      }
+    }, 400);
+    return () => clearTimeout(timer);
+  }, [referralCode]);
+
   const handleChange = (e) => {
     setForm({ ...form, [e.target.name]: e.target.value });
   };
@@ -145,6 +171,7 @@ export const Signup = () => {
         address: businessAddress.trim(),
         businessAddress: businessAddress.trim(),
         location: `${selectedLga}, ${selectedState}`,
+        referralCode: referralCode.trim(),
       });
       showToast('Registration successful! Check your email for OTP code.', 'success');
       navigate(`/verify?email=${encodeURIComponent(form.email)}`);
@@ -456,6 +483,45 @@ export const Signup = () => {
                 </div>
               </div>
             )}
+
+            {/* Optional Referral Code Section */}
+            <div style={{ marginTop: '1.25rem' }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.35rem' }}>
+                <label style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.76rem', fontWeight: 700, color: '#9AA2B3', fontFamily: 'Plus Jakarta Sans', margin: 0 }}>
+                  <Gift size={14} color="#F5B942" />
+                  <span>Referral Code (Optional)</span>
+                </label>
+                {referrerInfo && (
+                  <span style={{ fontSize: '0.68rem', fontWeight: 700, color: '#10b981', background: 'rgba(16,185,129,0.12)', border: '1px solid rgba(16,185,129,0.3)', padding: '0.15rem 0.55rem', borderRadius: '50px' }}>
+                    Invited by {referrerInfo.referrerName} ✨
+                  </span>
+                )}
+              </div>
+              <input
+                type="text"
+                value={referralCode}
+                onChange={(e) => setReferralCode(e.target.value.toUpperCase())}
+                placeholder="e.g. SC-BETHEL-842"
+                style={{
+                  width: '100%',
+                  padding: '0.8rem 0.9rem',
+                  borderRadius: '12px',
+                  background: 'var(--color-bg, #0C0E14)',
+                  border: referrerInfo
+                    ? '1.5px solid #10b981'
+                    : '1px solid var(--color-border, rgba(255,255,255,0.1))',
+                  color: 'var(--color-text-primary, #FFFFFF)',
+                  fontFamily: 'Space Grotesk, monospace',
+                  fontSize: '14px',
+                  letterSpacing: '0.05em',
+                  outline: 'none',
+                  boxSizing: 'border-box',
+                }}
+              />
+              <span style={{ display: 'block', fontSize: '0.72rem', color: '#64748b', marginTop: '0.3rem', fontFamily: 'Plus Jakarta Sans' }}>
+                Invited by a friend? Enter their unique code to link rewards.
+              </span>
+            </div>
 
             <button
               type="submit"

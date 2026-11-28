@@ -42,6 +42,10 @@ const userSchema = new mongoose.Schema({
   otpExpiresAt: { type: Date },
   hasAcceptedTerms: { type: Boolean, default: false },
   termsAcceptedAt: { type: Date },
+  referralCode: { type: String, uppercase: true, trim: true },
+  referredBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
+  referralRewardsEarned: { type: Number, default: 0 },
+  referralsCount: { type: Number, default: 0 },
   createdAt: { type: Date, default: Date.now }
 });
 

@@ -13,6 +13,9 @@ import {
   Gift,
   Clock,
   ShieldCheck,
+  Copy,
+  Share2,
+  Users,
 } from 'lucide-react';
 import { PageContainer } from '../components/common/PageContainer';
 import { useAuth } from '../context/AuthContext';
@@ -33,6 +36,26 @@ export const Wallet = () => {
   const [fundAmount, setFundAmount] = useState('5000');
   const [transactions, setTransactions] = useState([]);
   const [loadingTx, setLoadingTx] = useState(false);
+  const [referralStats, setReferralStats] = useState(null);
+  const [loadingRef, setLoadingRef] = useState(false);
+
+  const fetchReferralStats = async () => {
+    setLoadingRef(true);
+    try {
+      const data = await api.getMyReferralStats();
+      setReferralStats(data);
+    } catch (err) {
+      console.warn('Failed to fetch referral stats:', err);
+    } finally {
+      setLoadingRef(false);
+    }
+  };
+
+  useEffect(() => {
+    if (showRewardsModal) {
+      fetchReferralStats();
+    }
+  }, [showRewardsModal]);
 
   const fetchBalance = async () => {
     try {
@@ -445,7 +468,7 @@ export const Wallet = () => {
         onClose={() => setShowRewardsModal(false)}
         title="Referral & Rewards"
       >
-        <div style={{ textAlign: 'center', padding: '0.5rem 0' }}>
+        <div style={{ textAlign: 'center', padding: '0.25rem 0 0.75rem' }}>
           <div
             style={{
               width: '54px',
@@ -457,33 +480,243 @@ export const Wallet = () => {
               alignItems: 'center',
               justifyContent: 'center',
               margin: '0 auto 0.75rem',
+              boxShadow: '0 4px 16px rgba(245, 185, 66, 0.25)',
             }}
           >
             <Gift size={26} />
           </div>
-          <h3 style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '1.1rem', fontWeight: 800, color: 'var(--color-text-primary, #ffffff)', marginBottom: '0.35rem' }}>
-            Earn ₦2,000 on Every Referral
+          <h3 style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '1.15rem', fontWeight: 800, color: 'var(--color-text-primary, #ffffff)', marginBottom: '0.35rem' }}>
+            Earn ₦2,000 on Every Friend You Invite
           </h3>
-          <p style={{ fontSize: '0.82rem', color: '#94a3b8', lineHeight: 1.45, marginBottom: '1.25rem' }}>
-            Share your unique code with friends. They get 10% off their first service, and you receive ₦2,000 wallet credit!
+          <p style={{ fontSize: '0.82rem', color: '#94a3b8', lineHeight: 1.5, marginBottom: '1.25rem' }}>
+            Share your unique atelier link. When your friend signs up and completes their first appointment, you automatically receive <strong style={{ color: '#f5b942' }}>₦2,000 wallet credit</strong> and they enjoy verified luxury styling!
           </p>
+
+          {/* Stats Bar */}
           <div
             style={{
-              background: '#1c202d',
-              borderRadius: '12px',
-              padding: '0.75rem',
-              border: '1px dashed #f5b942',
-              fontFamily: 'Plus Jakarta Sans',
-              fontWeight: 800,
-              fontSize: '1rem',
-              color: '#f5b942',
-              letterSpacing: '0.1em',
+              display: 'grid',
+              gridTemplateColumns: '1fr 1fr',
+              gap: '0.75rem',
+              marginBottom: '1.25rem',
             }}
           >
-            {user?.firstname ? `${user.firstname.toUpperCase()}-VIP` : 'STYLECORNER-VIP'}
+            <div
+              style={{
+                background: 'rgba(255, 255, 255, 0.04)',
+                border: '1px solid rgba(255, 255, 255, 0.08)',
+                borderRadius: '12px',
+                padding: '0.75rem',
+                textAlign: 'center',
+              }}
+            >
+              <span style={{ display: 'block', fontSize: '0.72rem', color: '#94a3b8', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                Friends Joined
+              </span>
+              <span style={{ display: 'block', fontSize: '1.25rem', fontWeight: 800, color: '#FFFFFF', marginTop: '2px', fontFamily: 'Space Grotesk, monospace' }}>
+                {referralStats?.referralsCount || 0}
+              </span>
+            </div>
+
+            <div
+              style={{
+                background: 'rgba(245, 185, 66, 0.08)',
+                border: '1px solid rgba(245, 185, 66, 0.25)',
+                borderRadius: '12px',
+                padding: '0.75rem',
+                textAlign: 'center',
+              }}
+            >
+              <span style={{ display: 'block', fontSize: '0.72rem', color: '#f5b942', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                Total Earned
+              </span>
+              <span style={{ display: 'block', fontSize: '1.25rem', fontWeight: 800, color: '#f5b942', marginTop: '2px', fontFamily: 'Space Grotesk, monospace' }}>
+                ₦{(referralStats?.totalEarned || 0).toLocaleString()}
+              </span>
+            </div>
+          </div>
+
+          {/* Referral Code Display */}
+          <div
+            style={{
+              background: '#141721',
+              borderRadius: '14px',
+              padding: '0.85rem 1rem',
+              border: '1.5px dashed #f5b942',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              marginBottom: '1rem',
+            }}
+          >
+            <div style={{ textAlign: 'left' }}>
+              <span style={{ display: 'block', fontSize: '0.68rem', fontWeight: 700, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.08em' }}>
+                Your Unique Invite Code
+              </span>
+              <span
+                style={{
+                  fontFamily: 'Space Grotesk, monospace',
+                  fontWeight: 800,
+                  fontSize: '1.05rem',
+                  color: '#f5b942',
+                  letterSpacing: '0.08em',
+                }}
+              >
+                {referralStats?.referralCode || user?.referralCode || 'SC-STYLE-VIP'}
+              </span>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => {
+                const code = referralStats?.referralCode || user?.referralCode || 'SC-STYLE-VIP';
+                try {
+                  navigator.clipboard.writeText(`https://stylecorner.world/signup?ref=${code}`);
+                  showToast('Referral link copied to clipboard! 📋', 'success');
+                } catch (e) {
+                  showToast('Code is: ' + code, 'accent');
+                }
+              }}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '0.35rem',
+                padding: '0.45rem 0.85rem',
+                borderRadius: '8px',
+                background: 'rgba(245, 185, 66, 0.15)',
+                border: '1px solid rgba(245, 185, 66, 0.35)',
+                color: '#f5b942',
+                fontSize: '0.78rem',
+                fontWeight: 700,
+                cursor: 'pointer',
+                fontFamily: 'Plus Jakarta Sans',
+              }}
+            >
+              <Copy size={13} />
+              <span>Copy Link</span>
+            </button>
+          </div>
+
+          {/* Direct Share Button */}
+          <button
+            type="button"
+            onClick={async () => {
+              const code = referralStats?.referralCode || user?.referralCode || 'SC-STYLE-VIP';
+              const link = `https://stylecorner.world/signup?ref=${code}`;
+              if (navigator.share) {
+                try {
+                  await navigator.share({
+                    title: 'Style Corner Atelier',
+                    text: `Book verified beauty specialists in Lagos & Ibadan on Style Corner! Use my code ${code} for your appointment:`,
+                    url: link,
+                  });
+                } catch (e) {}
+              } else {
+                try {
+                  navigator.clipboard.writeText(link);
+                  showToast('Referral link copied! 📋', 'success');
+                } catch (err) {
+                  showToast('Link: ' + link, 'accent');
+                }
+              }
+            }}
+            style={{
+              width: '100%',
+              minHeight: '44px',
+              borderRadius: '12px',
+              border: 'none',
+              background: 'linear-gradient(135deg, #F5B942 0%, #E8912D 100%)',
+              color: '#08090C',
+              fontFamily: 'Plus Jakarta Sans',
+              fontSize: '0.88rem',
+              fontWeight: 800,
+              cursor: 'pointer',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: '0.5rem',
+              boxShadow: '0 8px 20px rgba(245, 185, 66, 0.3)',
+              marginBottom: '1.25rem',
+            }}
+          >
+            <Share2 size={16} />
+            <span>Share Link with Friends</span>
+          </button>
+
+          {/* Invited Friends List */}
+          <div style={{ textAlign: 'left', borderTop: '1px solid rgba(255, 255, 255, 0.08)', paddingTop: '1rem' }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.65rem' }}>
+              <span style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--color-text-primary, #ffffff)', fontFamily: 'Plus Jakarta Sans' }}>
+                Invited Friends ({referralStats?.referrals?.length || 0})
+              </span>
+              <span style={{ fontSize: '0.7rem', color: '#94a3b8' }}>
+                Reward on 1st session
+              </span>
+            </div>
+
+            {loadingRef ? (
+              <p style={{ fontSize: '0.8rem', color: '#64748b', textAlign: 'center', padding: '0.5rem 0' }}>
+                Loading invite history...
+              </p>
+            ) : referralStats?.referrals && referralStats.referrals.length > 0 ? (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', maxHeight: '180px', overflowY: 'auto' }}>
+                {referralStats.referrals.map((ref) => (
+                  <div
+                    key={ref.id}
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      padding: '0.55rem 0.75rem',
+                      borderRadius: '10px',
+                      background: 'rgba(255, 255, 255, 0.03)',
+                      border: '1px solid rgba(255, 255, 255, 0.06)',
+                    }}
+                  >
+                    <div>
+                      <span style={{ display: 'block', fontSize: '0.82rem', fontWeight: 700, color: '#FFFFFF', fontFamily: 'Plus Jakarta Sans' }}>
+                        {ref.refereeName}
+                      </span>
+                      <span style={{ display: 'block', fontSize: '0.68rem', color: '#64748b' }}>
+                        {new Date(ref.createdAt).toLocaleDateString()}
+                      </span>
+                    </div>
+
+                    <span
+                      style={{
+                        fontSize: '0.68rem',
+                        fontWeight: 700,
+                        padding: '0.2rem 0.55rem',
+                        borderRadius: '50px',
+                        background: ref.status === 'completed' ? 'rgba(16, 185, 129, 0.15)' : 'rgba(245, 185, 66, 0.12)',
+                        color: ref.status === 'completed' ? '#10b981' : '#f5b942',
+                        border: `1px solid ${ref.status === 'completed' ? 'rgba(16, 185, 129, 0.35)' : 'rgba(245, 185, 66, 0.3)'}`,
+                        fontFamily: 'Plus Jakarta Sans',
+                      }}
+                    >
+                      {ref.status === 'completed' ? '₦2,000 Credited ✅' : 'Joined · Awaiting Session'}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div
+                style={{
+                  padding: '1rem',
+                  borderRadius: '10px',
+                  background: 'rgba(255, 255, 255, 0.02)',
+                  border: '1px dashed rgba(255, 255, 255, 0.08)',
+                  textAlign: 'center',
+                }}
+              >
+                <Users size={20} color="#64748b" style={{ margin: '0 auto 0.35rem', display: 'block' }} />
+                <p style={{ margin: 0, fontSize: '0.76rem', color: '#64748b', fontFamily: 'Plus Jakarta Sans' }}>
+                  No friends joined yet. Share your code above to start earning ₦2,000 for each friend!
+                </p>
+              </div>
+            )}
           </div>
         </div>
-
       </PopupModal>
 
       {/* 3rd Saturday Withdraw Modal */}

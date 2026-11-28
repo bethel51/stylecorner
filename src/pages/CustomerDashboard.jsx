@@ -32,6 +32,7 @@ import {
   Moon,
   MapPin,
   QrCode,
+  Gift,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
@@ -1061,6 +1062,73 @@ export const CustomerDashboard = () => {
               </button>
             ))}
           </div>
+        </div>
+
+        {/* ── REFERRAL & REWARDS PROMO BANNER ── */}
+        <div
+          style={{
+            background: 'linear-gradient(135deg, rgba(245, 185, 66, 0.12) 0%, rgba(13, 15, 22, 0.6) 100%)',
+            border: '1.5px solid rgba(245, 185, 66, 0.35)',
+            borderRadius: '20px',
+            padding: '1.15rem',
+            marginBottom: '1.5rem',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            flexWrap: 'wrap',
+            gap: '0.85rem',
+            boxShadow: '0 4px 20px rgba(0, 0, 0, 0.15)',
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+            <div
+              style={{
+                width: '42px',
+                height: '42px',
+                borderRadius: '12px',
+                background: 'rgba(245, 185, 66, 0.2)',
+                color: '#F5B942',
+                border: '1px solid rgba(245, 185, 66, 0.4)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                flexShrink: 0,
+              }}
+            >
+              <Gift size={22} />
+            </div>
+            <div>
+              <h4 style={{ fontFamily: 'var(--font-heading)', fontSize: '0.94rem', fontWeight: 800, color: 'var(--color-text-primary)', margin: 0 }}>
+                Invite Friends, Earn ₦2,000 Each
+              </h4>
+              <p style={{ fontSize: '0.76rem', color: 'var(--color-text-secondary)', margin: '0.15rem 0 0' }}>
+                Your code: <strong style={{ color: '#F5B942', fontFamily: 'Space Grotesk, monospace' }}>{user?.referralCode || 'SC-STYLE-VIP'}</strong> · ₦2,000 credited to your wallet
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => navigate('/wallet')}
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '0.4rem',
+              padding: '0.45rem 0.95rem',
+              borderRadius: '50px',
+              background: 'linear-gradient(135deg, #F5B942 0%, #E8912D 100%)',
+              color: '#08090C',
+              border: 'none',
+              fontFamily: 'var(--font-heading)',
+              fontSize: '0.8rem',
+              fontWeight: 800,
+              cursor: 'pointer',
+              boxShadow: '0 4px 14px rgba(245, 185, 66, 0.3)',
+            }}
+          >
+            <span>View Rewards Hub</span>
+            <ArrowRight size={14} strokeWidth={2.6} />
+          </button>
         </div>
 
         {/* ══════════════════════════════════════════════

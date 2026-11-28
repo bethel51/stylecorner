@@ -209,6 +209,23 @@ export const api = {
     return data?.user;
   },
 
+  // Referrals & Rewards
+  getMyReferralStats: async () => {
+    const res = await fetchWithTimeout(`${API_BASE}/referrals/my-stats`, {
+      headers: getAuthHeaders(),
+    });
+    const data = await safeJson(res);
+    if (!res.ok) throw new Error(data?.error || 'Failed to fetch referral stats');
+    return data;
+  },
+
+  validateReferralCode: async (code) => {
+    const res = await fetchWithTimeout(`${API_BASE}/referrals/validate/${encodeURIComponent(code)}`);
+    const data = await safeJson(res);
+    if (!res.ok) throw new Error(data?.error || 'Invalid referral code');
+    return data;
+  },
+
   // Specialists & AI Matcher (Cached for instant navigation)
   getSpecialists: async () => {
     if (cache.specialists && (Date.now() - cacheTime.specialists < 15000)) {

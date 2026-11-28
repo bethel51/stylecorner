@@ -12,6 +12,7 @@ const Notification = require('./models/Notification');
 const Review = require('./models/Review');
 const Transaction = require('./models/Transaction');
 const Withdrawal = require('./models/Withdrawal');
+const Referral = require('./models/Referral');
 const nodemailer = require('nodemailer');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
@@ -289,10 +290,20 @@ function authenticateAdmin(req, res, next) {
 }
 
 
+// Unique Referral Code Generator
+async function getUniqueReferralCode(firstname) {
+  const cleanName = (firstname || 'SC').replace(/[^a-zA-Z]/g, '').toUpperCase().slice(0, 6) || 'VIP';
+  let code = `SC-${cleanName}-${Math.floor(100 + Math.random() * 900)}`;
+  while (await User.findOne({ referralCode: code })) {
+    code = `SC-${cleanName}-${Math.floor(100 + Math.random() * 900)}`;
+  }
+  return code;
+}
+
 // Register User
 app.post('/api/auth/register', async (req, res) => {
   try {
-    const { firstname, lastname, email, password, phone, role, services, state, lga, address, businessAddress, location } = req.body;
+    const { firstname, lastname, email, password, phone, role, services, state, lga, address, businessAddress, location, referralCode, ref } = req.body;
     const cleanEmail = (email || '').trim().toLowerCase();
 
     if (!cleanEmail || !password || !firstname) {
@@ -303,6 +314,13 @@ app.post('/api/auth/register', async (req, res) => {
     const existingUser = await User.findOne({ email: cleanEmail });
     if (existingUser) {
       return res.status(400).json({ error: 'An account with this email address already exists.' });
+    }
+
+    // Check for optional referral code
+    let referrerUser = null;
+    const incomingRefCode = (referralCode || ref || '').toString().trim().toUpperCase();
+    if (incomingRefCode) {
+      referrerUser = await User.findOne({ referralCode: incomingRefCode });
     }
 
     // Hash password
@@ -327,6 +345,8 @@ app.post('/api/auth/register', async (req, res) => {
     const assignedLga = (lga || 'Ikeja').trim();
     const resolvedAddress = (businessAddress || address || '').trim();
 
+    const myReferralCode = await getUniqueReferralCode(firstname);
+
     const user = new User({
       firstname: firstname.trim(),
       lastname: (lastname || '').trim(),
@@ -343,10 +363,26 @@ app.post('/api/auth/register', async (req, res) => {
       services: expertSpecialties.map(spec => ({ name: spec, price: '15000' })),
       isVerified: false,
       otpCode,
-      otpExpiresAt
+      otpExpiresAt,
+      referralCode: myReferralCode,
+      referredBy: referrerUser ? referrerUser._id : undefined
     });
 
     const savedUser = await user.save();
+
+    if (referrerUser) {
+      try {
+        await Referral.create({
+          referrer: referrerUser._id,
+          referee: savedUser._id,
+          referralCode: incomingRefCode,
+          status: 'pending',
+          rewardAmount: 2000
+        });
+      } catch (refErr) {
+        console.warn('Failed to record pending referral:', refErr.message);
+      }
+    }
     
     console.log(`\n==================================================\n[OTP DISPATCH - REGISTRATION]\nRecipient: ${savedUser.email} (${savedUser.firstname})\nCode: ${otpCode}\nExpires: 15 minutes\n==================================================\n`);
 
@@ -601,6 +637,10 @@ app.get('/api/auth/me', authenticateToken, async (req, res) => {
   try {
     const user = await User.findById(req.user._id).select('-password');
     if (!user) return res.status(404).json({ error: 'User not found' });
+    if (!user.referralCode) {
+      user.referralCode = await getUniqueReferralCode(user.firstname);
+      await user.save();
+    }
     res.status(200).json(user);
   } catch (error) {
     res.status(500).json({ error: 'Failed to fetch user profile' });
@@ -668,6 +708,69 @@ app.post('/api/users/accept-terms', authenticateToken, async (req, res) => {
   } catch (error) {
     console.error('Accept terms error:', error);
     res.status(500).json({ error: 'Failed to record terms acceptance' });
+  }
+});
+
+// Get current user's referral stats and referrals list
+app.get('/api/referrals/my-stats', authenticateToken, async (req, res) => {
+  try {
+    let user = await User.findById(req.user._id).select('-password');
+    if (!user) return res.status(404).json({ error: 'User not found' });
+    if (!user.referralCode) {
+      user.referralCode = await getUniqueReferralCode(user.firstname);
+      await user.save();
+    }
+
+    const referrals = await Referral.find({ referrer: user._id })
+      .populate('referee', 'firstname lastname email createdAt avatarUrl')
+      .sort({ createdAt: -1 })
+      .lean();
+
+    const formatted = referrals.map(r => ({
+      id: r._id,
+      refereeName: r.referee ? `${r.referee.firstname || 'Member'}` : 'New Member',
+      status: r.status,
+      rewardAmount: r.rewardAmount || 2000,
+      rewardCredited: r.rewardCredited,
+      rewardCreditedAt: r.rewardCreditedAt,
+      createdAt: r.createdAt
+    }));
+
+    const totalEarned = referrals
+      .filter(r => r.rewardCredited)
+      .reduce((sum, r) => sum + (r.rewardAmount || 2000), 0);
+
+    res.status(200).json({
+      referralCode: user.referralCode,
+      referralsCount: referrals.length,
+      successfulCount: referrals.filter(r => r.status === 'completed').length,
+      totalEarned,
+      referrals: formatted
+    });
+  } catch (error) {
+    console.error('Error fetching referral stats:', error);
+    res.status(500).json({ error: 'Failed to fetch referral stats' });
+  }
+});
+
+// Validate referral code (Public)
+app.get('/api/referrals/validate/:code', async (req, res) => {
+  try {
+    const cleanCode = (req.params.code || '').trim().toUpperCase();
+    if (!cleanCode) {
+      return res.status(400).json({ valid: false, error: 'Code is required' });
+    }
+    const referrer = await User.findOne({ referralCode: cleanCode }).select('firstname lastname referralCode');
+    if (!referrer) {
+      return res.status(404).json({ valid: false, error: 'Invalid referral code' });
+    }
+    res.status(200).json({
+      valid: true,
+      code: referrer.referralCode,
+      referrerName: referrer.firstname
+    });
+  } catch (error) {
+    res.status(500).json({ valid: false, error: 'Validation failed' });
   }
 });
 
@@ -1532,6 +1635,67 @@ app.put('/api/bookings/:id', authenticateToken, async (req, res) => {
           type: 'booking',
           bookingId: updated._id
         });
+      }
+
+      // Process Referral Reward for Referrer if this was Referee's first completed appointment
+      try {
+        const clientUser = await User.findOne({ email: new RegExp('^' + escapeRegex(updated.clientEmail) + '$', 'i') });
+        if (clientUser && clientUser.referredBy) {
+          const pendingRef = await Referral.findOne({
+            referee: clientUser._id,
+            status: 'pending',
+            rewardCredited: false
+          });
+
+          if (pendingRef) {
+            const rewardAmt = pendingRef.rewardAmount || 2000;
+            const referrerUser = await User.findById(pendingRef.referrer);
+
+            if (referrerUser) {
+              pendingRef.status = 'completed';
+              pendingRef.rewardCredited = true;
+              pendingRef.rewardCreditedAt = new Date();
+              await pendingRef.save();
+
+              await User.findByIdAndUpdate(referrerUser._id, {
+                $inc: {
+                  walletBalance: rewardAmt,
+                  referralRewardsEarned: rewardAmt,
+                  referralsCount: 1
+                }
+              });
+
+              const refTxn = new Transaction({
+                userId: referrerUser._id,
+                userEmail: referrerUser.email,
+                userName: `${referrerUser.firstname} ${referrerUser.lastname || ''}`.trim(),
+                type: 'referral_bonus',
+                amount: rewardAmt,
+                direction: 'credit',
+                reference: `REF-${Date.now()}-${String(clientUser._id).slice(-4)}`,
+                status: 'success',
+                description: `Referral Reward Bonus for inviting ${clientUser.firstname}`,
+                metadata: { refereeId: clientUser._id, bookingId: updated._id }
+              });
+              await refTxn.save();
+
+              await createInAppNotification({
+                userEmail: referrerUser.email,
+                title: '🎁 ₦2,000 Referral Reward Credited!',
+                message: `Congratulations! Your invited friend ${clientUser.firstname} completed their first appointment. ₦${rewardAmt.toLocaleString()} has been credited to your Atelier Wallet!`,
+                type: 'wallet'
+              });
+
+              await sendNotificationSafe(
+                referrerUser.email,
+                `🎁 ₦2,000 Referral Reward Credited!`,
+                `Hi ${referrerUser.firstname},\n\nGreat news! Your friend ${clientUser.firstname} just completed their first styling appointment on Style Corner.\n\nYour reward of ₦${rewardAmt.toLocaleString()} has been credited to your Atelier Wallet balance.\n\nKeep sharing your unique referral link to earn more rewards!`
+              );
+            }
+          }
+        }
+      } catch (refRewardErr) {
+        console.error('Failed to process referral reward:', refRewardErr);
       }
     } else if (isTerminating && booking.status !== 'cancelled' && booking.status !== 'rejected') {
       // Auto-refund client wallet if the booking was already paid for (and not already refunded)
