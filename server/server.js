@@ -377,7 +377,7 @@ app.post('/api/auth/register', async (req, res) => {
           referee: savedUser._id,
           referralCode: incomingRefCode,
           status: 'pending',
-          rewardAmount: 2000
+          rewardAmount: 100
         });
       } catch (refErr) {
         console.warn('Failed to record pending referral:', refErr.message);
@@ -730,7 +730,7 @@ app.get('/api/referrals/my-stats', authenticateToken, async (req, res) => {
       id: r._id,
       refereeName: r.referee ? `${r.referee.firstname || 'Member'}` : 'New Member',
       status: r.status,
-      rewardAmount: r.rewardAmount || 2000,
+      rewardAmount: r.rewardAmount || 100,
       rewardCredited: r.rewardCredited,
       rewardCreditedAt: r.rewardCreditedAt,
       createdAt: r.createdAt
@@ -738,7 +738,7 @@ app.get('/api/referrals/my-stats', authenticateToken, async (req, res) => {
 
     const totalEarned = referrals
       .filter(r => r.rewardCredited)
-      .reduce((sum, r) => sum + (r.rewardAmount || 2000), 0);
+      .reduce((sum, r) => sum + (r.rewardAmount || 100), 0);
 
     res.status(200).json({
       referralCode: user.referralCode,
@@ -1648,7 +1648,7 @@ app.put('/api/bookings/:id', authenticateToken, async (req, res) => {
           });
 
           if (pendingRef) {
-            const rewardAmt = pendingRef.rewardAmount || 2000;
+            const rewardAmt = pendingRef.rewardAmount || 100;
             const referrerUser = await User.findById(pendingRef.referrer);
 
             if (referrerUser) {
@@ -1681,14 +1681,14 @@ app.put('/api/bookings/:id', authenticateToken, async (req, res) => {
 
               await createInAppNotification({
                 userEmail: referrerUser.email,
-                title: '🎁 ₦2,000 Referral Reward Credited!',
+                title: '🎁 ₦100 Referral Reward Credited!',
                 message: `Congratulations! Your invited friend ${clientUser.firstname} completed their first appointment. ₦${rewardAmt.toLocaleString()} has been credited to your Atelier Wallet!`,
                 type: 'wallet'
               });
 
               await sendNotificationSafe(
                 referrerUser.email,
-                `🎁 ₦2,000 Referral Reward Credited!`,
+                `🎁 ₦100 Referral Reward Credited!`,
                 `Hi ${referrerUser.firstname},\n\nGreat news! Your friend ${clientUser.firstname} just completed their first styling appointment on Style Corner.\n\nYour reward of ₦${rewardAmt.toLocaleString()} has been credited to your Atelier Wallet balance.\n\nKeep sharing your unique referral link to earn more rewards!`
               );
             }

@@ -1099,10 +1099,10 @@ export const CustomerDashboard = () => {
             </div>
             <div>
               <h4 style={{ fontFamily: 'var(--font-heading)', fontSize: '0.94rem', fontWeight: 800, color: 'var(--color-text-primary)', margin: 0 }}>
-                Invite Friends, Earn ₦2,000 Each
+                Invite Friends, Earn ₦100 Each
               </h4>
               <p style={{ fontSize: '0.76rem', color: 'var(--color-text-secondary)', margin: '0.15rem 0 0' }}>
-                Your code: <strong style={{ color: '#F5B942', fontFamily: 'Space Grotesk, monospace' }}>{user?.referralCode || 'SC-STYLE-VIP'}</strong> · ₦2,000 credited to your wallet
+                Your code: <strong style={{ color: '#F5B942', fontFamily: 'Space Grotesk, monospace' }}>{user?.referralCode || 'SC-STYLE-VIP'}</strong> · ₦100 credited to your wallet
               </p>
             </div>
           </div>

@@ -486,10 +486,10 @@ export const Wallet = () => {
             <Gift size={26} />
           </div>
           <h3 style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '1.15rem', fontWeight: 800, color: 'var(--color-text-primary, #ffffff)', marginBottom: '0.35rem' }}>
-            Earn ₦2,000 on Every Friend You Invite
+            Earn ₦100 on Every Friend You Invite
           </h3>
           <p style={{ fontSize: '0.82rem', color: '#94a3b8', lineHeight: 1.5, marginBottom: '1.25rem' }}>
-            Share your unique atelier link. When your friend signs up and completes their first appointment, you automatically receive <strong style={{ color: '#f5b942' }}>₦2,000 wallet credit</strong> and they enjoy verified luxury styling!
+            Share your unique atelier link. When your friend signs up and completes their first appointment, you automatically receive <strong style={{ color: '#f5b942' }}>₦100 wallet credit</strong> and they enjoy verified luxury styling!
           </p>
 
           {/* Stats Bar */}
@@ -694,7 +694,7 @@ export const Wallet = () => {
                         fontFamily: 'Plus Jakarta Sans',
                       }}
                     >
-                      {ref.status === 'completed' ? '₦2,000 Credited ✅' : 'Joined · Awaiting Session'}
+                      {ref.status === 'completed' ? '₦100 Credited ✅' : 'Joined · Awaiting Session'}
                     </span>
                   </div>
                 ))}
@@ -711,7 +711,7 @@ export const Wallet = () => {
               >
                 <Users size={20} color="#64748b" style={{ margin: '0 auto 0.35rem', display: 'block' }} />
                 <p style={{ margin: 0, fontSize: '0.76rem', color: '#64748b', fontFamily: 'Plus Jakarta Sans' }}>
-                  No friends joined yet. Share your code above to start earning ₦2,000 for each friend!
+                  No friends joined yet. Share your code above to start earning ₦100 for each friend!
                 </p>
               </div>
             )}
