@@ -527,6 +527,40 @@ export const CustomerDashboard = () => {
                         <QrCode size={14} /> Pass & Calendar
                       </button>
 
+                      {/* Complete Payment button — shown when payment not yet done */}
+                      {!String(upcoming.paymentStatus || '').startsWith('paid') && upcoming.status !== 'cancelled' && upcoming.status !== 'rejected' && (
+                        <button
+                          onClick={() => navigate('/payment', {
+                            state: {
+                              bookingId: upcoming._id,
+                              title: `Booking: ${upcoming.service || 'Atelier Service'}`,
+                              description: `With ${upcoming.stylist || 'Specialist'} on ${upcoming.date}`,
+                              amount: Number(upcoming.price || 0),
+                            }
+                          })}
+                          style={{
+                            background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)',
+                            border: 'none',
+                            color: '#fff',
+                            borderRadius: '12px',
+                            padding: '0.5rem 0.95rem',
+                            minHeight: '44px',
+                            fontFamily: 'var(--font-heading)',
+                            fontSize: '0.78rem',
+                            fontWeight: 800,
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            gap: '0.35rem',
+                            cursor: 'pointer',
+                            touchAction: 'manipulation',
+                            WebkitTapHighlightColor: 'transparent',
+                          }}
+                        >
+                          💳 Complete Payment
+                        </button>
+                      )}
+
                       {isAccepted && String(upcoming.paymentStatus || '').startsWith('paid') && upcoming.stylist && (
                         <button
                           onClick={() => setChatBooking(upcoming)}
@@ -1498,6 +1532,33 @@ export const CustomerDashboard = () => {
                           >
                             <QrCode size={13} /> Pass & Calendar
                           </button>
+                          {/* Complete Payment — shown for unpaid bookings */}
+                          {(b.paymentStatus === 'pending_payment' || !b.paymentStatus) && b.status !== 'cancelled' && b.status !== 'rejected' && (
+                            <button
+                              onClick={() => {
+                                setShowHistorySheet(false);
+                                navigate('/payment', {
+                                  state: {
+                                    bookingId: b._id,
+                                    title: `Booking: ${b.service || 'Atelier Service'}`,
+                                    description: `With ${b.stylist || 'Specialist'} on ${b.date}`,
+                                    amount: Number(b.price || 0),
+                                  }
+                                });
+                              }}
+                              style={{
+                                background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)',
+                                border: 'none',
+                                color: '#fff',
+                                minHeight: '44px', width: 'auto', fontSize: '0.78rem', padding: '0.45rem 0.95rem', borderRadius: '12px',
+                                fontFamily: 'Plus Jakarta Sans', fontWeight: 800, cursor: 'pointer',
+                                display: 'inline-flex', alignItems: 'center', gap: '0.35rem',
+                                touchAction: 'manipulation', WebkitTapHighlightColor: 'transparent',
+                              }}
+                            >
+                              💳 Complete Payment
+                            </button>
+                          )}
                           <button
                             onClick={() => { setShowHistorySheet(false); navigate(`/booking?stylist=${encodeURIComponent(b.stylist)}&service=${encodeURIComponent(b.service)}`); }}
                             className="app-btn app-btn-outline"

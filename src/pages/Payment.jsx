@@ -473,10 +473,12 @@ export const Payment = () => {
             </div>
 
             <h3 style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '1.2rem', fontWeight: 800, color: 'var(--color-text-primary, #FFFFFF)', margin: '0 0 0.5rem' }}>
-              Bank Transfer & USSD
+              {isBooking ? 'Pay via Booking Portal' : 'Bank Transfer & USSD'}
             </h3>
             <p style={{ color: '#9AA2B3', fontSize: '0.82rem', maxWidth: '300px', margin: '0 auto 1.25rem', lineHeight: 1.5 }}>
-              Pay via bank transfer, USSD, or mobile banking — powered by Paystack.
+              {isBooking
+                ? 'Dedicated appointment payment portal — bank transfer, USSD, Verve, Visa & Mastercard.'
+                : 'Pay via bank transfer, USSD, or mobile banking — powered by Paystack.'}
             </p>
 
             <div style={{ background: 'var(--color-surface-hover, rgba(255,255,255,0.04))', border: '1px solid var(--color-border, rgba(255,255,255,0.06))', borderRadius: '14px', padding: '0.85rem 1rem', marginBottom: '1.25rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -486,23 +488,88 @@ export const Payment = () => {
               </span>
             </div>
 
-            <button
-              type="button" onClick={handlePaystackCheckout} disabled={submitting}
-              style={{
-                width: '100%', padding: '1rem', borderRadius: '16px', fontSize: '0.95rem', fontWeight: 800,
-                display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem',
-                background: 'linear-gradient(135deg, #F5B942 0%, #d4941a 100%)',
-                color: '#0C0E14', border: 'none', cursor: 'pointer',
-              }}
-            >
-              <Landmark size={20} />
-              <span>{submitting ? 'Opening Paystack...' : `Pay ₦${amount.toLocaleString()} via Paystack`}</span>
-            </button>
+            {/* If Booking: show dedicated portal button + reference input (same as card tab) */}
+            {isBooking ? (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
+                <button
+                  type="button"
+                  onClick={handleOpenBookingPaystackPage}
+                  style={{
+                    width: '100%', padding: '1rem', borderRadius: '16px', fontSize: '0.95rem', fontWeight: 800,
+                    display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem',
+                    background: 'linear-gradient(135deg, #F5B942 0%, #d4941a 100%)',
+                    color: '#0C0E14', border: 'none', cursor: 'pointer',
+                  }}
+                >
+                  <Landmark size={20} />
+                  <span>Open Paystack Booking Portal (₦{amount.toLocaleString()})</span>
+                </button>
 
-            <div style={{ marginTop: '0.85rem', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.4rem', color: '#64748b', fontSize: '0.72rem' }}>
-              <Lock size={12} />
-              <span>GTBank, UBA, Zenith, Access & all major banks supported</span>
-            </div>
+                <div style={{
+                  background: 'var(--color-card-surface, rgba(255,255,255,0.03))',
+                  border: '1px solid var(--color-border, rgba(255,255,255,0.08))',
+                  borderRadius: '16px', padding: '1rem', textAlign: 'left'
+                }}>
+                  <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 700, color: 'var(--color-text-primary, #ffffff)', marginBottom: '0.35rem' }}>
+                    Already Paid on Paystack? Enter Reference:
+                  </label>
+                  <p style={{ fontSize: '0.72rem', color: '#94a3b8', margin: '0 0 0.65rem', lineHeight: 1.4 }}>
+                    Paste your transaction reference from your Paystack receipt / email to confirm your appointment:
+                  </p>
+                  <div style={{ display: 'flex', gap: '0.5rem' }}>
+                    <input
+                      type="text"
+                      placeholder="e.g. b4vxo8cn6o-xxxx"
+                      value={bookingRefInput}
+                      onChange={(e) => setBookingRefInput(e.target.value)}
+                      style={{
+                        flex: 1, minHeight: '44px',
+                        background: 'var(--color-surface, #10131b)',
+                        border: '1px solid var(--color-border, rgba(255,255,255,0.15))',
+                        borderRadius: '12px', padding: '0.5rem 0.75rem',
+                        color: 'var(--color-text-primary, #ffffff)',
+                        fontSize: '0.85rem', fontFamily: 'Plus Jakarta Sans', outline: 'none'
+                      }}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => handleVerifyBookingReference()}
+                      disabled={submitting || !bookingRefInput.trim()}
+                      style={{
+                        minHeight: '44px', padding: '0 1rem', borderRadius: '12px',
+                        background: (submitting || !bookingRefInput.trim()) ? 'rgba(245,185,66,0.3)' : '#F5B942',
+                        color: '#0C0E14', fontWeight: 800, fontSize: '0.82rem',
+                        border: 'none', cursor: (submitting || !bookingRefInput.trim()) ? 'not-allowed' : 'pointer',
+                        display: 'flex', alignItems: 'center', gap: '0.35rem', whiteSpace: 'nowrap'
+                      }}
+                    >
+                      {submitting ? 'Verifying...' : 'Confirm'}
+                    </button>
+                  </div>
+                </div>
+              </div>
+            ) : (
+              /* Store orders: existing inline Paystack */
+              <>
+                <button
+                  type="button" onClick={handlePaystackCheckout} disabled={submitting}
+                  style={{
+                    width: '100%', padding: '1rem', borderRadius: '16px', fontSize: '0.95rem', fontWeight: 800,
+                    display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem',
+                    background: 'linear-gradient(135deg, #F5B942 0%, #d4941a 100%)',
+                    color: '#0C0E14', border: 'none', cursor: 'pointer',
+                  }}
+                >
+                  <Landmark size={20} />
+                  <span>{submitting ? 'Opening Paystack...' : `Pay ₦${amount.toLocaleString()} via Paystack`}</span>
+                </button>
+
+                <div style={{ marginTop: '0.85rem', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.4rem', color: '#64748b', fontSize: '0.72rem' }}>
+                  <Lock size={12} />
+                  <span>GTBank, UBA, Zenith, Access & all major banks supported</span>
+                </div>
+              </>
+            )}
           </div>
         )}
       </div>
