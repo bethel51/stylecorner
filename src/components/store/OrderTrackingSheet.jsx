@@ -150,7 +150,7 @@ export const OrderTrackingSheet = ({ isOpen, onClose, order, onOrderUpdated, isA
 
         {/* Visual Tracking Progress Bar */}
         <div className="app-card" style={{ marginBottom: '1.25rem', padding: '1.1rem' }}>
-          <h4 style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '0.95rem', fontWeight: 800, color: '#171717', marginBottom: '1rem' }}>
+          <h4 style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '0.95rem', fontWeight: 800, color: 'var(--color-text-primary, #171717)', marginBottom: '1rem' }}>
             Delivery Progress
           </h4>
 
@@ -163,7 +163,7 @@ export const OrderTrackingSheet = ({ isOpen, onClose, order, onOrderUpdated, isA
                 left: '20px',
                 right: '20px',
                 height: '3px',
-                background: '#e5e7eb',
+                background: 'var(--color-border, #e5e7eb)',
                 zIndex: 1,
               }}
             />
@@ -202,8 +202,8 @@ export const OrderTrackingSheet = ({ isOpen, onClose, order, onOrderUpdated, isA
                       width: '32px',
                       height: '32px',
                       borderRadius: '50%',
-                      background: isCompleted ? '#171717' : '#ffffff',
-                      border: isCurrent ? '2.5px solid #d4af37' : isCompleted ? '2px solid #171717' : '2px solid #d1d5db',
+                      background: isCompleted ? 'var(--color-surface, #171717)' : 'var(--color-surface-hover, #ffffff)',
+                      border: isCurrent ? '2.5px solid #d4af37' : isCompleted ? '2px solid #d4af37' : '2px solid var(--color-border, #d1d5db)',
                       color: isCompleted ? '#d4af37' : '#9ca3af',
                       display: 'flex',
                       alignItems: 'center',
@@ -218,7 +218,7 @@ export const OrderTrackingSheet = ({ isOpen, onClose, order, onOrderUpdated, isA
                       fontSize: '0.65rem',
                       fontFamily: 'Plus Jakarta Sans',
                       fontWeight: isCurrent ? 800 : 600,
-                      color: isCurrent ? '#171717' : isCompleted ? '#4b5563' : '#9ca3af',
+                      color: isCurrent ? 'var(--color-text-primary, #171717)' : isCompleted ? 'var(--color-text-secondary, #4b5563)' : '#9ca3af',
                       marginTop: '0.35rem',
                       textAlign: 'center',
                     }}
@@ -233,46 +233,46 @@ export const OrderTrackingSheet = ({ isOpen, onClose, order, onOrderUpdated, isA
 
         {/* Delivery Location Breakdown */}
         <div className="app-card" style={{ marginBottom: '1.25rem', padding: '1.1rem' }}>
-          <h4 style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '0.95rem', fontWeight: 800, color: '#171717', marginBottom: '0.75rem', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+          <h4 style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '0.95rem', fontWeight: 800, color: 'var(--color-text-primary, #171717)', marginBottom: '0.75rem', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
             <MapPin size={16} color="#d4af37" /> Delivery Location Details
           </h4>
 
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.65rem', background: '#faf9f5', padding: '0.85rem', borderRadius: '12px', border: '1px solid rgba(212,175,55,0.2)' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.65rem', background: 'var(--color-surface-hover, rgba(212,175,55,0.06))', padding: '0.85rem', borderRadius: '12px', border: '1px solid rgba(212,175,55,0.2)' }}>
             <div>
-              <span style={{ fontSize: '0.72rem', color: '#6b7280', display: 'block' }}>State</span>
-              <strong style={{ fontSize: '0.85rem', color: '#171717', fontFamily: 'Plus Jakarta Sans' }}>
+              <span style={{ fontSize: '0.72rem', color: 'var(--color-text-muted, #6b7280)', display: 'block' }}>State</span>
+              <strong style={{ fontSize: '0.85rem', color: 'var(--color-text-primary, #171717)', fontFamily: 'Plus Jakarta Sans' }}>
                 {order.state || 'N/A'}
               </strong>
             </div>
 
             <div>
-              <span style={{ fontSize: '0.72rem', color: '#6b7280', display: 'block' }}>LGA / District</span>
-              <strong style={{ fontSize: '0.85rem', color: '#171717', fontFamily: 'Plus Jakarta Sans' }}>
+              <span style={{ fontSize: '0.72rem', color: 'var(--color-text-muted, #6b7280)', display: 'block' }}>LGA / District</span>
+              <strong style={{ fontSize: '0.85rem', color: 'var(--color-text-primary, #171717)', fontFamily: 'Plus Jakarta Sans' }}>
                 {order.lga || 'N/A'}
               </strong>
             </div>
 
             <div>
-              <span style={{ fontSize: '0.72rem', color: '#6b7280', display: 'block' }}>Street Name</span>
-              <strong style={{ fontSize: '0.85rem', color: '#171717', fontFamily: 'Plus Jakarta Sans' }}>
+              <span style={{ fontSize: '0.72rem', color: 'var(--color-text-muted, #6b7280)', display: 'block' }}>Street Name</span>
+              <strong style={{ fontSize: '0.85rem', color: 'var(--color-text-primary, #171717)', fontFamily: 'Plus Jakarta Sans' }}>
                 {order.street || 'N/A'}
               </strong>
             </div>
 
             <div>
-              <span style={{ fontSize: '0.72rem', color: '#6b7280', display: 'block' }}>House / Flat #</span>
-              <strong style={{ fontSize: '0.85rem', color: '#171717', fontFamily: 'Plus Jakarta Sans' }}>
+              <span style={{ fontSize: '0.72rem', color: 'var(--color-text-muted, #6b7280)', display: 'block' }}>House / Flat #</span>
+              <strong style={{ fontSize: '0.85rem', color: 'var(--color-text-primary, #171717)', fontFamily: 'Plus Jakarta Sans' }}>
                 {order.houseNumber || 'N/A'}
               </strong>
             </div>
           </div>
 
-          <p style={{ color: '#4b5563', fontSize: '0.78rem', marginTop: '0.65rem' }}>
+          <p style={{ color: 'var(--color-text-secondary, #4b5563)', fontSize: '0.78rem', marginTop: '0.65rem' }}>
             📍 <strong>Full Address:</strong> {order.address || `${order.houseNumber || ''}, ${order.street || ''}, ${order.lga || ''}, ${order.state || ''}`}
           </p>
           {order.phone && (
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: '0.65rem', flexWrap: 'wrap', gap: '0.5rem', borderTop: '1px solid #e5e7eb', paddingTop: '0.65rem' }}>
-              <span style={{ color: '#4b5563', fontSize: '0.78rem' }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: '0.65rem', flexWrap: 'wrap', gap: '0.5rem', borderTop: '1px solid var(--color-border, #e5e7eb)', paddingTop: '0.65rem' }}>
+              <span style={{ color: 'var(--color-text-secondary, #4b5563)', fontSize: '0.78rem' }}>
                 📞 <strong>Recipient:</strong> {order.phone} ({order.name || order.email})
               </span>
               <a

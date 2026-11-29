@@ -363,7 +363,7 @@ export const WithdrawFundsModal = ({
               <div style={{ fontSize: '0.65rem', color: '#10b981', fontWeight: 800, textTransform: 'uppercase' }}>
                 Verified Account Name
               </div>
-              <div style={{ fontFamily: 'Plus Jakarta Sans', fontWeight: 900, color: '#ffffff', fontSize: '0.95rem' }}>
+              <div style={{ fontFamily: 'Plus Jakarta Sans', fontWeight: 900, color: 'var(--color-text-primary, #ffffff)', fontSize: '0.95rem' }}>
                 {accountName}
               </div>
             </div>

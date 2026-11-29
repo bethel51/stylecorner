@@ -101,7 +101,7 @@ export const Cart = () => {
         
         {/* Screen 7: Header with Trash Icon on Right */}
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem' }}>
-          <h1 style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '1.65rem', fontWeight: 800, color: '#ffffff', margin: 0 }}>
+          <h1 style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '1.65rem', fontWeight: 800, color: 'var(--color-text-primary, #ffffff)', margin: 0 }}>
             Your Cart
           </h1>
 
@@ -116,7 +116,7 @@ export const Cart = () => {
               style={{
                 background: 'none',
                 border: 'none',
-                color: '#94a3b8',
+                color: 'var(--color-text-secondary, #94a3b8)',
                 cursor: 'pointer',
                 padding: '6px',
               }}
@@ -129,14 +129,14 @@ export const Cart = () => {
 
         {/* Cart Item Cards */}
         {cart.length === 0 ? (
-          <div style={{ textAlign: 'center', padding: '3.5rem 1rem', color: '#94a3b8' }}>
+          <div style={{ textAlign: 'center', padding: '3.5rem 1rem', color: 'var(--color-text-secondary, #94a3b8)' }}>
             <div
               style={{
                 width: '60px',
                 height: '60px',
                 borderRadius: '50%',
-                background: '#151822',
-                border: '1px solid rgba(255, 255, 255, 0.08)',
+                background: 'var(--color-surface, #151822)',
+                border: '1px solid var(--color-border, rgba(255, 255, 255, 0.08))',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
@@ -146,10 +146,10 @@ export const Cart = () => {
             >
               <ShoppingBag size={26} />
             </div>
-            <h3 style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '1.1rem', fontWeight: 800, color: '#ffffff', marginBottom: '0.35rem' }}>
+            <h3 style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '1.1rem', fontWeight: 800, color: 'var(--color-text-primary, #ffffff)', marginBottom: '0.35rem' }}>
               Your cart is empty
             </h3>
-            <p style={{ fontSize: '0.84rem', color: '#64748b', marginBottom: '1.5rem' }}>
+            <p style={{ fontSize: '0.84rem', color: 'var(--color-text-muted, #64748b)', marginBottom: '1.5rem' }}>
               Explore our boutique and add your favorite grooming essentials.
             </p>
             <button
@@ -166,10 +166,10 @@ export const Cart = () => {
               <div
                 key={item.id}
                 style={{
-                  background: '#151822',
+                  background: 'var(--color-surface, #151822)',
                   borderRadius: '16px',
                   padding: '0.85rem 1rem 0.85rem 0.85rem',
-                  border: '1px solid rgba(255, 255, 255, 0.07)',
+                  border: '1px solid var(--color-border, rgba(255, 255, 255, 0.07))',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'space-between',
@@ -183,7 +183,7 @@ export const Cart = () => {
                       height: '56px',
                       borderRadius: '12px',
                       overflow: 'hidden',
-                      backgroundColor: '#1c202d',
+                      backgroundColor: 'var(--color-surface-hover, #1c202d)',
                       flexShrink: 0,
                     }}
                   >
@@ -196,10 +196,10 @@ export const Cart = () => {
 
                   {/* Title & Price & Quantity Stepper */}
                   <div>
-                    <h3 style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '0.92rem', fontWeight: 800, color: '#ffffff', margin: '0 0 0.2rem' }}>
+                    <h3 style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '0.92rem', fontWeight: 800, color: 'var(--color-text-primary, #ffffff)', margin: '0 0 0.2rem' }}>
                       {item.title}
                     </h3>
-                    <span style={{ fontSize: '0.88rem', color: '#ffffff', fontWeight: 800, display: 'block', marginBottom: '0.4rem' }}>
+                    <span style={{ fontSize: '0.88rem', color: 'var(--color-text-primary, #ffffff)', fontWeight: 800, display: 'block', marginBottom: '0.4rem' }}>
                       ₦{Number(item.price).toLocaleString()}
                     </span>
 
@@ -214,9 +214,9 @@ export const Cart = () => {
                           width: '24px',
                           height: '24px',
                           borderRadius: '6px',
-                          background: '#1d212f',
-                          border: '1px solid rgba(255, 255, 255, 0.08)',
-                          color: '#ffffff',
+                          background: 'var(--color-surface-hover, #1d212f)',
+                          border: '1px solid var(--color-border, rgba(255, 255, 255, 0.08))',
+                          color: 'var(--color-text-primary, #ffffff)',
                           display: 'flex',
                           alignItems: 'center',
                           justifyContent: 'center',
@@ -227,7 +227,7 @@ export const Cart = () => {
                         <Minus size={12} />
                       </button>
 
-                      <span style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '0.85rem', fontWeight: 800, color: '#ffffff', minWidth: '16px', textAlign: 'center' }}>
+                      <span style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '0.85rem', fontWeight: 800, color: 'var(--color-text-primary, #ffffff)', minWidth: '16px', textAlign: 'center' }}>
                         {item.quantity}
                       </span>
 
@@ -237,9 +237,9 @@ export const Cart = () => {
                           width: '24px',
                           height: '24px',
                           borderRadius: '6px',
-                          background: '#1d212f',
-                          border: '1px solid rgba(255, 255, 255, 0.08)',
-                          color: '#ffffff',
+                          background: 'var(--color-surface-hover, #1d212f)',
+                          border: '1px solid var(--color-border, rgba(255, 255, 255, 0.08))',
+                          color: 'var(--color-text-primary, #ffffff)',
                           display: 'flex',
                           alignItems: 'center',
                           justifyContent: 'center',
@@ -264,22 +264,22 @@ export const Cart = () => {
             {/* Price Breakdown */}
             <div
               style={{
-                background: '#151822',
+                background: 'var(--color-surface, #151822)',
                 borderRadius: '18px',
                 padding: '1.15rem',
-                border: '1px solid rgba(255, 255, 255, 0.07)',
+                border: '1px solid var(--color-border, rgba(255, 255, 255, 0.07))',
                 marginBottom: '1.25rem',
               }}
             >
               <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.65rem' }}>
-                <span style={{ color: '#94a3b8', fontSize: '0.84rem' }}>Subtotal</span>
-                <span style={{ color: '#ffffff', fontWeight: 700, fontSize: '0.88rem' }}>
+                <span style={{ color: 'var(--color-text-secondary, #94a3b8)', fontSize: '0.84rem' }}>Subtotal</span>
+                <span style={{ color: 'var(--color-text-primary, #ffffff)', fontWeight: 700, fontSize: '0.88rem' }}>
                   ₦{subtotal.toLocaleString()}
                 </span>
               </div>
 
               <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.75rem' }}>
-                <span style={{ color: '#94a3b8', fontSize: '0.84rem' }}>Delivery</span>
+                <span style={{ color: 'var(--color-text-secondary, #94a3b8)', fontSize: '0.84rem' }}>Delivery</span>
                 <span style={{ color: '#10b981', fontWeight: 800, fontSize: '0.85rem' }}>
                   Free
                 </span>
@@ -287,16 +287,16 @@ export const Cart = () => {
 
               {discount > 0 && (
                 <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.75rem' }}>
-                  <span style={{ color: '#94a3b8', fontSize: '0.84rem' }}>Discount</span>
+                  <span style={{ color: 'var(--color-text-secondary, #94a3b8)', fontSize: '0.84rem' }}>Discount</span>
                   <span style={{ color: '#f5b942', fontWeight: 800, fontSize: '0.85rem' }}>
                     -₦{discount.toLocaleString()}
                   </span>
                 </div>
               )}
 
-              <div style={{ borderTop: '1px solid rgba(255, 255, 255, 0.08)', paddingTop: '0.75rem', display: 'flex', justifyContent: 'space-between' }}>
-                <span style={{ color: '#ffffff', fontWeight: 800, fontSize: '1rem' }}>Total</span>
-                <span style={{ color: '#ffffff', fontWeight: 800, fontSize: '1.15rem' }}>
+              <div style={{ borderTop: '1px solid var(--color-border, rgba(255, 255, 255, 0.08))', paddingTop: '0.75rem', display: 'flex', justifyContent: 'space-between' }}>
+                <span style={{ color: 'var(--color-text-primary, #ffffff)', fontWeight: 800, fontSize: '1rem' }}>Total</span>
+                <span style={{ color: 'var(--color-text-primary, #ffffff)', fontWeight: 800, fontSize: '1.15rem' }}>
                   ₦{total.toLocaleString()}
                 </span>
               </div>
@@ -307,9 +307,9 @@ export const Cart = () => {
               style={{
                 display: 'flex',
                 alignItems: 'center',
-                background: '#151822',
+                background: 'var(--color-surface, #151822)',
                 borderRadius: '16px',
-                border: '1px solid rgba(255, 255, 255, 0.08)',
+                border: '1px solid var(--color-border, rgba(255, 255, 255, 0.08))',
                 padding: '0.35rem 0.45rem 0.35rem 1rem',
                 marginBottom: '1.5rem',
               }}
@@ -323,7 +323,7 @@ export const Cart = () => {
                   background: 'transparent',
                   border: 'none',
                   outline: 'none',
-                  color: '#ffffff',
+                  color: 'var(--color-text-primary, #ffffff)',
                   fontFamily: 'Plus Jakarta Sans',
                   fontSize: '0.88rem',
                   flex: 1,
@@ -332,9 +332,9 @@ export const Cart = () => {
               <button
                 onClick={handleApplyPromo}
                 style={{
-                  background: '#232736',
-                  color: '#ffffff',
-                  border: 'none',
+                  background: 'var(--color-surface-hover, #232736)',
+                  color: 'var(--color-text-primary, #ffffff)',
+                  border: '1px solid var(--color-border, rgba(255, 255, 255, 0.08))',
                   borderRadius: '12px',
                   padding: '0.65rem 1.15rem',
                   fontFamily: 'Plus Jakarta Sans',

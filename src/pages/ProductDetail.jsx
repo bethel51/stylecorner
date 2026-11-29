@@ -232,14 +232,14 @@ export const ProductDetail = () => {
           <button
             onClick={() => navigate('/store')}
             style={{
-              background: '#151822',
-              border: '1px solid rgba(255,255,255,0.08)',
+              background: 'var(--color-surface, #151822)',
+              border: '1px solid var(--color-border, rgba(255,255,255,0.08))',
               borderRadius: '12px',
               padding: '0.5rem 0.85rem',
               fontSize: '0.82rem',
               fontFamily: 'Plus Jakarta Sans',
               fontWeight: 700,
-              color: '#FFFFFF',
+              color: 'var(--color-text-primary, #FFFFFF)',
               cursor: 'pointer',
               display: 'flex',
               alignItems: 'center',
@@ -256,12 +256,12 @@ export const ProductDetail = () => {
                 width: '38px',
                 height: '38px',
                 borderRadius: '12px',
-                background: '#151822',
-                border: '1px solid rgba(255,255,255,0.08)',
+                background: 'var(--color-surface, #151822)',
+                border: '1px solid var(--color-border, rgba(255,255,255,0.08))',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                color: '#9AA2B3',
+                color: 'var(--color-text-secondary, #9AA2B3)',
                 cursor: 'pointer'
               }}
               title="Share product"
@@ -307,10 +307,10 @@ export const ProductDetail = () => {
 
         {/* ── Product Media Gallery ── */}
         <div style={{
-          background: '#151822',
+          background: 'var(--color-surface, #151822)',
           borderRadius: '24px',
           padding: '1rem',
-          border: '1px solid rgba(255,255,255,0.06)',
+          border: '1px solid var(--color-border, rgba(255,255,255,0.06))',
           marginBottom: '1.25rem',
           position: 'relative'
         }}>
@@ -424,10 +424,10 @@ export const ProductDetail = () => {
 
         {/* ── Product Info & Actions Card ── */}
         <div style={{
-          background: '#151822',
+          background: 'var(--color-surface, #151822)',
           borderRadius: '24px',
           padding: '1.5rem',
-          border: '1px solid rgba(255,255,255,0.06)',
+          border: '1px solid var(--color-border, rgba(255,255,255,0.06))',
           marginBottom: '1.25rem'
         }}>
           {/* Rating & Reviews */}
@@ -479,7 +479,7 @@ export const ProductDetail = () => {
                 'Provides long-lasting hold with lightweight texture',
                 'Suitable for daily salon styling or home maintenance'
               ]).map((benefit, idx) => (
-                <div key={idx} style={{ display: 'flex', alignItems: 'flex-start', gap: '0.45rem', fontSize: '0.82rem', color: '#CBD5E1' }}>
+                <div key={idx} style={{ display: 'flex', alignItems: 'flex-start', gap: '0.45rem', fontSize: '0.82rem', color: 'var(--color-text-secondary, #CBD5E1)' }}>
                   <div style={{ width: '18px', height: '18px', borderRadius: '50%', background: 'rgba(245,185,66,0.15)', color: '#F5B942', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, marginTop: '2px' }}>
                     <Check size={11} />
                   </div>
@@ -491,17 +491,17 @@ export const ProductDetail = () => {
 
           {/* Quantity Picker & Total */}
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1.25rem' }}>
-            <span style={{ fontFamily: 'Plus Jakarta Sans', fontWeight: 700, fontSize: '0.85rem', color: '#FFFFFF' }}>
+            <span style={{ fontFamily: 'Plus Jakarta Sans', fontWeight: 700, fontSize: '0.85rem', color: 'var(--color-text-primary, #FFFFFF)' }}>
               Quantity:
             </span>
 
             <div style={{
               display: 'flex',
               alignItems: 'center',
-              background: '#0C0E14',
+              background: 'var(--color-bg, #0C0E14)',
               borderRadius: '12px',
               padding: '4px 8px',
-              border: '1px solid rgba(255,255,255,0.08)'
+              border: '1px solid var(--color-border, rgba(255,255,255,0.08))'
             }}>
               <button
                 type="button"
@@ -510,9 +510,9 @@ export const ProductDetail = () => {
                   width: '32px',
                   height: '32px',
                   borderRadius: '8px',
-                  background: '#1E2330',
-                  color: '#FFFFFF',
-                  border: 'none',
+                  background: 'var(--color-surface, #1E2330)',
+                  color: 'var(--color-text-primary, #FFFFFF)',
+                  border: '1px solid var(--color-border, transparent)',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
@@ -522,7 +522,7 @@ export const ProductDetail = () => {
                 <Minus size={14} />
               </button>
 
-              <span style={{ fontFamily: 'Plus Jakarta Sans', fontWeight: 800, fontSize: '1rem', padding: '0 1rem', color: '#FFFFFF' }}>
+              <span style={{ fontFamily: 'Plus Jakarta Sans', fontWeight: 800, fontSize: '1rem', padding: '0 1rem', color: 'var(--color-text-primary, #FFFFFF)' }}>
                 {quantity}
               </span>
 
@@ -533,9 +533,9 @@ export const ProductDetail = () => {
                   width: '32px',
                   height: '32px',
                   borderRadius: '8px',
-                  background: '#1E2330',
-                  color: '#FFFFFF',
-                  border: 'none',
+                  background: 'var(--color-surface, #1E2330)',
+                  color: 'var(--color-text-primary, #FFFFFF)',
+                  border: '1px solid var(--color-border, transparent)',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
