@@ -1042,7 +1042,7 @@ app.post('/api/experts/activate', authenticateToken, async (req, res) => {
       }
     }
 
-    const ACTIVATION_FEE = 3000;
+    // BUG FIX: removed duplicate `const ACTIVATION_FEE = 3000` declaration (was a SyntaxError crash)
     if (verifiedAmount < ACTIVATION_FEE) {
       return res.status(400).json({ error: `Activation requires a payment of at least ₦${ACTIVATION_FEE.toLocaleString()}.` });
     }
@@ -1553,6 +1553,12 @@ app.put('/api/bookings/:id', authenticateToken, async (req, res) => {
       updateObj.escrowRefundedAt = new Date();
     }
 
+    // BUG FIX: pre-set escrowStatus=released BEFORE findByIdAndUpdate fires (was set after, so never saved)
+    if (rawStatus === 'completed' && booking.status !== 'completed' && wasPaid) {
+      updateObj.escrowStatus = 'released';
+      updateObj.escrowReleasedAt = new Date();
+    }
+
     const updated = await Booking.findByIdAndUpdate(req.params.id, { $set: updateObj }, { new: true });
     if (!updated) {
       return res.status(404).json({ error: 'Booking not found' });
@@ -1576,8 +1582,7 @@ app.put('/api/bookings/:id', authenticateToken, async (req, res) => {
         });
       }
     } else if (newStatus === 'completed' && booking.status !== 'completed') {
-      updateObj.escrowStatus = 'released';
-      updateObj.escrowReleasedAt = new Date();
+      // escrowStatus already committed above in updateObj — no need to re-set here
       // 1. Credit Expert's Atelier Wallet with earnings for rendered service (only once, strictly if client paid into escrow)
       if (wasPaid) {
         try {
@@ -3083,11 +3088,13 @@ app.post('/api/paystack/verify', authenticateToken, async (req, res) => {
       const topupVal = verifiedAmount || Number(amount);
       if (topupVal <= 0) return res.status(400).json({ error: 'Invalid top-up amount' });
 
-      const user = await User.findById(req.user._id);
+      // Atomic wallet credit — $inc prevents race-condition overwrites
+      const user = await User.findByIdAndUpdate(
+        req.user._id,
+        { $inc: { walletBalance: topupVal } },
+        { new: true }
+      );
       if (!user) return res.status(404).json({ error: 'User not found' });
-
-      user.walletBalance = (user.walletBalance ?? 0) + topupVal;
-      await user.save();
 
       const txn = new Transaction({
         userId: user._id,
