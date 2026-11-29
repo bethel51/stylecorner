@@ -6,7 +6,7 @@ export const ThemeProvider = ({ children }) => {
   const [theme, setTheme] = useState(() => {
     const savedTheme = localStorage.getItem('style_corner_theme');
     if (savedTheme) return savedTheme;
-    return 'dark'; // Elegant dark mode default
+    return 'light'; // Clean, crisp light mode default first
   });
 
   useEffect(() => {
@@ -32,7 +32,7 @@ export const ThemeProvider = ({ children }) => {
 export const useTheme = () => {
   const context = useContext(ThemeContext);
   if (!context) {
-    return { theme: 'dark', toggleTheme: () => {}, isDark: true };
+    return { theme: 'light', toggleTheme: () => {}, isDark: false };
   }
   return context;
 };

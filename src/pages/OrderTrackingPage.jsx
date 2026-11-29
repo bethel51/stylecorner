@@ -469,7 +469,6 @@ export const OrderTrackingPage = () => {
                 {currentStatus === 'Delivered' ? '✅ DELIVERED' : '📦 PAID ORDER'}
               </span>
               <h2
-                className="keep-white"
                 style={{
                   fontSize: '1.15rem',
                   fontWeight: 800,
@@ -483,7 +482,6 @@ export const OrderTrackingPage = () => {
               </h2>
             </div>
             <span
-              className="keep-white"
               style={{
                 fontSize: '1.4rem',
                 fontWeight: 900,
@@ -510,7 +508,7 @@ export const OrderTrackingPage = () => {
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
               <span style={{ color: textMuted, fontSize: '0.75rem' }}>Tracking #:</span>
-              <strong className="keep-white" style={{ color: textPrimary, fontSize: '0.82rem' }}>
+              <strong style={{ color: textPrimary, fontSize: '0.82rem' }}>
                 {trackingNumber}
               </strong>
               <button
@@ -578,7 +576,6 @@ export const OrderTrackingPage = () => {
           }}
         >
           <h3
-            className="keep-white"
             style={{
               fontSize: '0.95rem',
               fontWeight: 800,
@@ -732,7 +729,6 @@ export const OrderTrackingPage = () => {
           }}
         >
           <h3
-            className="keep-white"
             style={{
               fontSize: '0.95rem',
               fontWeight: 800,
@@ -767,7 +763,7 @@ export const OrderTrackingPage = () => {
                 <span style={{ fontSize: '0.7rem', color: textMuted, display: 'block', marginBottom: '0.15rem' }}>
                   {field.label}
                 </span>
-                <strong className="keep-white" style={{ fontSize: '0.85rem', color: textPrimary }}>
+                <strong style={{ fontSize: '0.85rem', color: textPrimary }}>
                   {field.value || 'N/A'}
                 </strong>
               </div>
@@ -804,7 +800,7 @@ export const OrderTrackingPage = () => {
             >
               <span style={{ color: textSecondary, fontSize: '0.78rem', display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
                 <Phone size={13} style={{ color: accent }} />
-                <strong className="keep-white" style={{ color: textPrimary }}>
+                <strong style={{ color: textPrimary }}>
                   {order.phone}
                 </strong>
                 <span style={{ color: textMuted }}>({order.name || order.email})</span>
@@ -853,7 +849,6 @@ export const OrderTrackingPage = () => {
             }}
           >
             <h3
-              className="keep-white"
               style={{
                 fontSize: '0.95rem',
                 fontWeight: 800,
@@ -1004,7 +999,6 @@ export const OrderTrackingPage = () => {
           }}
         >
           <h3
-            className="keep-white"
             style={{
               fontSize: '0.95rem',
               fontWeight: 800,
@@ -1092,7 +1086,7 @@ export const OrderTrackingPage = () => {
                         })}
                       </span>
                     </div>
-                    <p className="keep-white" style={{ margin: 0, lineHeight: 1.4 }}>
+                    <p style={{ margin: 0, lineHeight: 1.4 }}>
                       {msg.text}
                     </p>
                   </div>

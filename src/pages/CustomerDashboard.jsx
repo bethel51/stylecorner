@@ -1354,7 +1354,7 @@ export const CustomerDashboard = () => {
               ) : bookings.length === 0 ? (
                 <div style={{ textAlign: 'center', padding: '2.5rem 1rem' }}>
                   <Calendar size={40} color="#e5e7eb" style={{ marginBottom: '0.75rem' }} />
-                  <h4 style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '1rem', fontWeight: 800, color: '#ffffff', marginBottom: '0.4rem' }}>
+                  <h4 style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '1rem', fontWeight: 800, color: 'var(--color-text-primary, #ffffff)', marginBottom: '0.4rem' }}>
                     No Bookings Yet
                   </h4>
                   <p style={{ color: '#9ca3af', fontSize: '0.82rem', marginBottom: '1.25rem' }}>
@@ -1369,12 +1369,12 @@ export const CustomerDashboard = () => {
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
                   {bookings.map((b) => (
                     <div key={b._id} style={{
-                      border: '1px solid rgba(255,255,255,0.08)', borderRadius: '16px',
-                      padding: '0.9rem', background: '#151822', overflow: 'hidden',
+                      border: '1px solid var(--color-border, rgba(255,255,255,0.08))', borderRadius: '16px',
+                      padding: '0.9rem', background: 'var(--color-card-surface, #151822)', overflow: 'hidden',
                     }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '0.55rem', gap: '0.4rem', flexWrap: 'wrap' }}>
                         <div style={{ flex: '1 1 0%', minWidth: 0 }}>
-                          <h4 style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '0.92rem', fontWeight: 800, color: '#ffffff', margin: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                          <h4 style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '0.92rem', fontWeight: 800, color: 'var(--color-text-primary, #ffffff)', margin: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                             {b.service}
                           </h4>
                           <div style={{ display: 'flex', alignItems: 'center', gap: '0.3rem', marginTop: '0.2rem', fontSize: '0.72rem', color: '#64748b', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
@@ -1432,7 +1432,7 @@ export const CustomerDashboard = () => {
                         display: 'flex', alignItems: 'center', gap: '0.35rem',
                         background: 'rgba(245,185,66,0.08)', border: '1px solid rgba(245,185,66,0.18)',
                         borderRadius: '10px', padding: '0.45rem 0.65rem', marginBottom: '0.55rem',
-                        fontSize: '0.75rem', color: '#ffffff', fontWeight: 700, overflow: 'hidden',
+                        fontSize: '0.75rem', color: 'var(--color-text-primary, #ffffff)', fontWeight: 700, overflow: 'hidden',
                       }}>
                         <Clock size={12} color="#d4af37" style={{ flexShrink: 0 }} />
                         <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{b.date} at {b.time}</span>
@@ -1523,7 +1523,7 @@ export const CustomerDashboard = () => {
               ) : orders.length === 0 ? (
                 <div style={{ textAlign: 'center', padding: '2.5rem 1rem' }}>
                   <ShoppingBag size={40} color="#e5e7eb" style={{ marginBottom: '0.75rem' }} />
-                  <h4 style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '1rem', fontWeight: 800, color: '#ffffff', marginBottom: '0.4rem' }}>
+                  <h4 style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '1rem', fontWeight: 800, color: 'var(--color-text-primary, #ffffff)', marginBottom: '0.4rem' }}>
                     No Orders Yet
                   </h4>
                   <p style={{ color: '#9ca3af', fontSize: '0.82rem', marginBottom: '1.25rem' }}>
@@ -1538,12 +1538,12 @@ export const CustomerDashboard = () => {
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
                   {orders.map((o) => (
                     <div key={o._id} style={{
-                      border: '1px solid rgba(255,255,255,0.08)', borderRadius: '16px',
-                      padding: '0.9rem', background: '#151822', overflow: 'hidden',
+                      border: '1px solid var(--color-border, rgba(255,255,255,0.08))', borderRadius: '16px',
+                      padding: '0.9rem', background: 'var(--color-card-surface, #151822)', overflow: 'hidden',
                     }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '0.55rem', gap: '0.4rem', flexWrap: 'wrap' }}>
                         <div style={{ flex: '1 1 0%', minWidth: 0 }}>
-                          <h4 style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '0.92rem', fontWeight: 800, color: '#ffffff', margin: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                          <h4 style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '0.92rem', fontWeight: 800, color: 'var(--color-text-primary, #ffffff)', margin: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                             {o.item || 'Grooming Product'}
                           </h4>
                           <p style={{ color: '#64748b', fontSize: '0.7rem', margin: '0.15rem 0 0' }}>
@@ -1639,7 +1639,7 @@ export const CustomerDashboard = () => {
                   <div key={idx} style={{
                     display: 'flex', alignItems: 'center', justifyContent: 'space-between',
                     padding: '0.7rem 0.75rem', borderRadius: '14px',
-                    background: '#151822', border: '1px solid rgba(255,255,255,0.08)',
+                    background: 'var(--color-card-surface, #151822)', border: '1px solid var(--color-border, rgba(255,255,255,0.08))',
                     gap: '0.5rem', overflow: 'hidden',
                   }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flex: '1 1 0%', minWidth: 0, overflow: 'hidden' }}>
@@ -1652,7 +1652,7 @@ export const CustomerDashboard = () => {
                       </div>
                       <div style={{ minWidth: 0, overflow: 'hidden' }}>
                         <div style={{
-                          fontFamily: 'Plus Jakarta Sans', fontSize: '0.82rem', fontWeight: 800, color: '#ffffff',
+                          fontFamily: 'Plus Jakarta Sans', fontSize: '0.82rem', fontWeight: 800, color: 'var(--color-text-primary, #ffffff)',
                           overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
                         }}>{item.title}</div>
                         <div style={{ fontSize: '0.68rem', color: '#64748b', marginTop: '0.1rem', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{item.sub}</div>

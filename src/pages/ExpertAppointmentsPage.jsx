@@ -242,7 +242,6 @@ export const ExpertAppointmentsPage = () => {
             <div>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem' }}>
                 <h1
-                  className="keep-white"
                   style={{
                     fontFamily: 'Plus Jakarta Sans, sans-serif',
                     fontSize: '1.45rem',
@@ -669,7 +668,6 @@ export const ExpertAppointmentsPage = () => {
               <Calendar size={28} />
             </div>
             <h3
-              className="keep-white"
               style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '1.2rem', fontWeight: 800, color: textPrimary, margin: '0 0 0.4rem' }}
             >
               No {statusFilter === 'all' ? '' : statusFilter} appointments found
@@ -773,7 +771,6 @@ export const ExpertAppointmentsPage = () => {
                       <div style={{ minWidth: 0 }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
                           <h3
-                            className="keep-white"
                             style={{
                               fontFamily: 'Plus Jakarta Sans, sans-serif',
                               fontSize: '1.08rem',
@@ -856,7 +853,7 @@ export const ExpertAppointmentsPage = () => {
                       </div>
                       <div style={{ minWidth: 0 }}>
                         <span style={{ fontSize: '0.66rem', color: textSecondary, textTransform: 'uppercase', letterSpacing: '0.04em', display: 'block', fontWeight: 700 }}>Service</span>
-                        <span className="keep-white" style={{ fontSize: '0.82rem', fontWeight: 700, color: textPrimary, display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                        <span style={{ fontSize: '0.82rem', fontWeight: 700, color: textPrimary, display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                           {b.service || 'Specialist Appointment'}
                         </span>
                       </div>
@@ -869,7 +866,7 @@ export const ExpertAppointmentsPage = () => {
                       </div>
                       <div>
                         <span style={{ fontSize: '0.66rem', color: textSecondary, textTransform: 'uppercase', letterSpacing: '0.04em', display: 'block', fontWeight: 700 }}>Scheduled For</span>
-                        <span className="keep-white" style={{ fontSize: '0.82rem', fontWeight: 700, color: textPrimary }}>
+                        <span style={{ fontSize: '0.82rem', fontWeight: 700, color: textPrimary }}>
                           {b.date || 'TBD'} at {b.time || '10:00 AM'}
                         </span>
                       </div>
@@ -883,7 +880,7 @@ export const ExpertAppointmentsPage = () => {
                         </div>
                         <div style={{ minWidth: 0 }}>
                           <span style={{ fontSize: '0.66rem', color: textSecondary, textTransform: 'uppercase', letterSpacing: '0.04em', display: 'block', fontWeight: 700 }}>Location</span>
-                          <span className="keep-white" style={{ fontSize: '0.82rem', fontWeight: 700, color: textPrimary, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', display: 'block' }}>
+                          <span style={{ fontSize: '0.82rem', fontWeight: 700, color: textPrimary, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', display: 'block' }}>
                             {b.location}
                           </span>
                         </div>

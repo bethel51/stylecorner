@@ -1,8 +1,16 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="light">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <script>
+      (function() {
+        try {
+          var t = localStorage.getItem('style_corner_theme') || 'light';
+          document.documentElement.setAttribute('data-theme', t);
+        } catch(e) {}
+      })();
+    </script>
     <title>Style Corner | Book Barbers, Hairstylists, Nail Techs &amp; Lash Artists</title>
     <meta name="description" content="Book top-rated beauty professionals on Style Corner. Connect with verified barbers, hairstylists, wig installers, nail technicians, and lash artists for bespoke salon and grooming appointments." />
     <meta name="keywords" content="beauty professionals, nail technicians, lash artists, hairstylists, barbers, wig installers, salon booking, haircut appointment, braiders, luxury grooming" />
@@ -29,7 +37,7 @@
     <link rel="image_src" href="https://stylecorner.world/images/landing-art.jpg" />
     
     <!-- PWA Meta Tags & Manifest -->
-    <meta name="theme-color" content="#171717" />
+    <meta name="theme-color" content="#f8f9fc" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />

@@ -513,7 +513,7 @@ export const Wallet = () => {
               <span style={{ display: 'block', fontSize: '0.72rem', color: '#94a3b8', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
                 Friends Joined
               </span>
-              <span style={{ display: 'block', fontSize: '1.25rem', fontWeight: 800, color: '#FFFFFF', marginTop: '2px', fontFamily: 'Space Grotesk, monospace' }}>
+              <span style={{ display: 'block', fontSize: '1.25rem', fontWeight: 800, color: 'var(--color-text-primary, #FFFFFF)', marginTop: '2px', fontFamily: 'Space Grotesk, monospace' }}>
                 {referralStats?.referralsCount || 0}
               </span>
             </div>
@@ -674,7 +674,7 @@ export const Wallet = () => {
                     }}
                   >
                     <div>
-                      <span style={{ display: 'block', fontSize: '0.82rem', fontWeight: 700, color: '#FFFFFF', fontFamily: 'Plus Jakarta Sans' }}>
+                      <span style={{ display: 'block', fontSize: '0.82rem', fontWeight: 700, color: 'var(--color-text-primary, #FFFFFF)', fontFamily: 'Plus Jakarta Sans' }}>
                         {ref.refereeName}
                       </span>
                       <span style={{ display: 'block', fontSize: '0.68rem', color: '#64748b' }}>

@@ -44,10 +44,12 @@ import { WithdrawFundsModal } from '../components/common/WithdrawFundsModal';
 import { BookingChatSheet } from '../components/booking/BookingChatSheet';
 import { LocationSelector } from '../components/store/LocationSelector';
 import { CheckInScannerModal } from '../components/booking/CheckInScannerModal';
+import { useTheme } from '../context/ThemeContext';
 
 // ─── Main Expert Dashboard Component ─────────────────────────────────────────
 export const ExpertDashboard = () => {
   const navigate = useNavigate();
+  const { theme, isDark } = useTheme();
   const { user, logout, updateProfile, updateUser, deleteAccount, showToast } = useAuth();
 
   const [bookings, setBookings] = useState([]);
@@ -528,7 +530,7 @@ export const ExpertDashboard = () => {
             <ShieldCheck size={13} color="#f5b942" />
             <span style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '0.75rem', fontWeight: 700, color: '#f5b942' }}>One-Time Activation Required</span>
           </div>
-          <h2 style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '1.55rem', fontWeight: 900, color: '#ffffff', marginBottom: '0.7rem', lineHeight: 1.25 }}>Unlock Your Expert Dashboard</h2>
+          <h2 style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '1.55rem', fontWeight: 900, color: 'var(--color-text-primary, #ffffff)', marginBottom: '0.7rem', lineHeight: 1.25 }}>Unlock Your Expert Dashboard</h2>
           <p style={{ fontSize: '0.88rem', color: '#9ca3af', maxWidth: '340px', lineHeight: 1.65, marginBottom: '2rem' }}>
             Activate with a one-time fee of <span style={{ color: '#f5b942', fontWeight: 800 }}>₦3,000</span> to go live, receive bookings, and start earning from customers near you.
           </p>
@@ -707,7 +709,7 @@ export const ExpertDashboard = () => {
 
             <div style={{ flex: 1, minWidth: 0 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
-                <h2 style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '1.35rem', fontWeight: 900, color: '#ffffff', margin: 0, lineHeight: 1.2 }}>
+                <h2 style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '1.35rem', fontWeight: 900, color: 'var(--color-text-primary, #ffffff)', margin: 0, lineHeight: 1.2 }}>
                   {user?.firstname || 'Specialist'} {user?.lastname || ''}
                 </h2>
               </div>
@@ -957,9 +959,9 @@ export const ExpertDashboard = () => {
             <button
               onClick={() => navigate('/payment', { state: { title: 'Wallet Funding', amount: 5000, description: 'Direct Deposit to Atelier Wallet', isTopup: true } })}
               style={{
-                background: 'rgba(255, 255, 255, 0.05)',
-                color: '#ffffff',
-                border: '1px solid rgba(255, 255, 255, 0.12)',
+                background: isDark ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0, 0, 0, 0.05)',
+                color: 'var(--color-text-primary, #ffffff)',
+                border: isDark ? '1px solid rgba(255, 255, 255, 0.12)' : '1px solid rgba(0, 0, 0, 0.12)',
                 borderRadius: '14px',
                 height: '46px',
                 fontFamily: 'Plus Jakarta Sans',
@@ -1151,7 +1153,7 @@ export const ExpertDashboard = () => {
               </div>
               <div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
-                  <h3 className="keep-white" style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '1.15rem', fontWeight: 800, color: '#ffffff', margin: 0 }}>
+                  <h3 style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '1.15rem', fontWeight: 800, color: 'var(--color-text-primary, #ffffff)', margin: 0 }}>
                     Appointments & Schedule
                   </h3>
                   {pendingBookings.length > 0 && (
@@ -1325,7 +1327,7 @@ export const ExpertDashboard = () => {
                   }}>
                     Action Required
                   </span>
-                  <span className="keep-white" style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '0.92rem', fontWeight: 800, color: '#ffffff' }}>
+                  <span style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '0.92rem', fontWeight: 800, color: 'var(--color-text-primary, #ffffff)' }}>
                     {pendingBookings[0].clientName || 'New Client Booking'}
                   </span>
                 </div>
@@ -1403,7 +1405,7 @@ export const ExpertDashboard = () => {
                 <span style={{ fontSize: '0.68rem', fontWeight: 800, color: '#10b981', textTransform: 'uppercase', letterSpacing: '0.06em', fontFamily: 'Plus Jakarta Sans' }}>
                   Next Upcoming Client
                 </span>
-                <h4 className="keep-white" style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '1rem', fontWeight: 800, color: '#ffffff', margin: '0.2rem 0 0.25rem' }}>
+                <h4 style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '1rem', fontWeight: 800, color: 'var(--color-text-primary, #ffffff)', margin: '0.2rem 0 0.25rem' }}>
                   {acceptedBookings[0].clientName || 'Confirmed Client'}
                 </h4>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', fontSize: '0.76rem', color: '#94a3b8', flexWrap: 'wrap' }}>
@@ -1527,7 +1529,7 @@ export const ExpertDashboard = () => {
           <BookOpen size={16} />
         </div>
         <div>
-          <h3 style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '1.1rem', fontWeight: 800, color: '#ffffff', margin: 0, display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+          <h3 style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '1.1rem', fontWeight: 800, color: 'var(--color-text-primary, #ffffff)', margin: 0, display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
             Portfolio Work & Logbook
           </h3>
           <span style={{ fontSize: '0.72rem', color: '#94a3b8' }}>
@@ -1705,7 +1707,7 @@ export const ExpertDashboard = () => {
             <div style={{ width: '56px', height: '56px', borderRadius: '50%', background: 'rgba(245, 185, 66, 0.12)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', color: '#f5b942', marginBottom: '1rem' }}>
               <BookOpen size={28} />
             </div>
-            <h4 style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '1.1rem', fontWeight: 800, color: '#ffffff', margin: '0 0 0.4rem' }}>
+            <h4 style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '1.1rem', fontWeight: 800, color: 'var(--color-text-primary, #ffffff)', margin: '0 0 0.4rem' }}>
               No Work Logged {activePortfolioService !== 'All' ? `for "${activePortfolioService}"` : 'Yet'}
             </h4>
             <p style={{ fontSize: '0.84rem', color: '#64748b', maxWidth: '380px', margin: '0 auto 1.5rem', lineHeight: 1.4 }}>
@@ -1875,6 +1877,7 @@ export const ExpertDashboard = () => {
                     }}
                   >
                     <span
+                      className="keep-white"
                       style={{
                         color: '#ffffff',
                         fontSize: '0.72rem',
@@ -1995,7 +1998,7 @@ export const ExpertDashboard = () => {
                       fontFamily: 'Plus Jakarta Sans',
                       fontSize: '0.88rem',
                       fontWeight: 800,
-                      color: '#ffffff',
+                      color: 'var(--color-text-primary, #ffffff)',
                       margin: 0,
                       cursor: 'pointer',
                       whiteSpace: 'nowrap',
@@ -2230,13 +2233,13 @@ export const ExpertDashboard = () => {
             onChange={(e) => setWorkForm((p) => ({ ...p, title: e.target.value }))}
             style={{
               width: '100%',
-              background: '#10131b',
-              border: '1px solid rgba(255, 255, 255, 0.1)',
+              background: 'var(--color-surface, #ffffff)',
+              border: '1px solid var(--color-border, rgba(255, 255, 255, 0.1))',
               borderRadius: '12px',
               padding: '0.75rem 0.85rem',
               minHeight: '46px',
               boxSizing: 'border-box',
-              color: '#ffffff',
+              color: 'var(--color-text-primary, #ffffff)',
               fontFamily: 'Plus Jakarta Sans',
               fontSize: '16px',
               outline: 'none',
@@ -2281,13 +2284,13 @@ export const ExpertDashboard = () => {
             onChange={(e) => setWorkForm((p) => ({ ...p, service: e.target.value }))}
             style={{
               width: '100%',
-              background: '#10131b',
-              border: '1px solid rgba(255, 255, 255, 0.1)',
+              background: 'var(--color-surface, #ffffff)',
+              border: '1px solid var(--color-border, rgba(255, 255, 255, 0.1))',
               borderRadius: '12px',
               padding: '0.75rem 0.85rem',
               minHeight: '46px',
               boxSizing: 'border-box',
-              color: '#ffffff',
+              color: 'var(--color-text-primary, #ffffff)',
               fontFamily: 'Plus Jakarta Sans',
               fontSize: '16px',
               outline: 'none',
@@ -2317,13 +2320,13 @@ export const ExpertDashboard = () => {
               onChange={(e) => setWorkForm((p) => ({ ...p, duration: e.target.value }))}
               style={{
                 width: '100%',
-                background: '#10131b',
-                border: '1px solid rgba(255, 255, 255, 0.1)',
+                background: 'var(--color-surface, #ffffff)',
+                border: '1px solid var(--color-border, rgba(255, 255, 255, 0.1))',
                 borderRadius: '12px',
                 padding: '0.75rem 0.85rem',
                 minHeight: '46px',
                 boxSizing: 'border-box',
-                color: '#ffffff',
+                color: 'var(--color-text-primary, #ffffff)',
                 fontFamily: 'Plus Jakarta Sans',
                 fontSize: '16px',
                 outline: 'none',
@@ -2342,13 +2345,13 @@ export const ExpertDashboard = () => {
               onChange={(e) => setWorkForm((p) => ({ ...p, price: e.target.value }))}
               style={{
                 width: '100%',
-                background: '#10131b',
-                border: '1px solid rgba(255, 255, 255, 0.1)',
+                background: 'var(--color-surface, #ffffff)',
+                border: '1px solid var(--color-border, rgba(255, 255, 255, 0.1))',
                 borderRadius: '12px',
                 padding: '0.75rem 0.85rem',
                 minHeight: '46px',
                 boxSizing: 'border-box',
-                color: '#ffffff',
+                color: 'var(--color-text-primary, #ffffff)',
                 fontFamily: 'Plus Jakarta Sans',
                 fontSize: '16px',
                 outline: 'none',
@@ -2369,11 +2372,11 @@ export const ExpertDashboard = () => {
             onChange={(e) => setWorkForm((p) => ({ ...p, clientNote: e.target.value }))}
             style={{
               width: '100%',
-              background: '#10131b',
-              border: '1px solid rgba(255, 255, 255, 0.1)',
+              background: 'var(--color-surface, #ffffff)',
+              border: '1px solid var(--color-border, rgba(255, 255, 255, 0.1))',
               borderRadius: '12px',
               padding: '0.75rem 0.85rem',
-              color: '#ffffff',
+              color: 'var(--color-text-primary, #ffffff)',
               fontFamily: 'Plus Jakarta Sans',
               fontSize: '16px',
               boxSizing: 'border-box',
@@ -2474,18 +2477,18 @@ export const ExpertDashboard = () => {
             </span>
           </div>
 
-          <h3 style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '1.15rem', fontWeight: 800, color: '#ffffff', margin: 0 }}>
+          <h3 style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '1.15rem', fontWeight: 800, color: 'var(--color-text-primary, #ffffff)', margin: 0 }}>
             {selectedLogDetail.title || 'Client Transformation'}
           </h3>
         </div>
 
         {/* Duration & Fee Pills */}
         {(selectedLogDetail.duration || selectedLogDetail.price) && (
-          <div style={{ display: 'flex', gap: '0.75rem', background: '#151822', padding: '0.65rem 0.85rem', borderRadius: '12px', border: '1px solid rgba(255,255,255,0.06)' }}>
+          <div style={{ display: 'flex', gap: '0.75rem', background: 'var(--color-card-surface, #151822)', padding: '0.65rem 0.85rem', borderRadius: '12px', border: '1px solid var(--color-border, rgba(255,255,255,0.06))' }}>
             {selectedLogDetail.duration && (
               <div>
                 <div style={{ fontSize: '0.66rem', color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Duration</div>
-                <div style={{ fontSize: '0.85rem', fontWeight: 700, color: '#ffffff', fontFamily: 'Plus Jakarta Sans' }}>{selectedLogDetail.duration}</div>
+                <div style={{ fontSize: '0.85rem', fontWeight: 700, color: 'var(--color-text-primary, #ffffff)', fontFamily: 'Plus Jakarta Sans' }}>{selectedLogDetail.duration}</div>
               </div>
             )}
             {selectedLogDetail.price && (
@@ -2539,9 +2542,9 @@ export const ExpertDashboard = () => {
             type="button"
             onClick={() => setSelectedLogDetail(null)}
             style={{
-              background: '#1c202d',
-              color: '#ffffff',
-              border: '1px solid rgba(255, 255, 255, 0.12)',
+              background: 'var(--color-surface-hover, #1c202d)',
+              color: 'var(--color-text-primary, #ffffff)',
+              border: '1px solid var(--color-border, rgba(255, 255, 255, 0.12))',
               borderRadius: '12px',
               padding: '0.65rem 1.25rem',
               fontFamily: 'Plus Jakarta Sans',

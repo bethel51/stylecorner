@@ -1633,6 +1633,12 @@ button:active, .dashboard-quick-actions button:active {
 /* ── Light Mode Automatic Surface & Contrast Adapters ── */
 [data-theme="light"] [style*="background: #151822"],
 [data-theme="light"] [style*="background:#151822"],
+[data-theme="light"] [style*="background: #141724"],
+[data-theme="light"] [style*="background:#141724"],
+[data-theme="light"] [style*="background: #131622"],
+[data-theme="light"] [style*="background:#131622"],
+[data-theme="light"] [style*="background: #0f121d"],
+[data-theme="light"] [style*="background:#0f121d"],
 [data-theme="light"] [style*="background: #10131b"],
 [data-theme="light"] [style*="background:#10131b"],
 [data-theme="light"] [style*="background: #1c202d"],
@@ -1706,6 +1712,17 @@ button:active, .dashboard-quick-actions button:active {
 }
 
 [data-theme="light"] p[style*="color: #cbd5e1"]:not(.keep-white *),
+[data-theme="light"] span[style*="color: #cbd5e1"]:not(.keep-white *),
+[data-theme="light"] div[style*="color: #cbd5e1"]:not(.keep-white *),
+[data-theme="light"] p[style*="color: #d1d5db"]:not(.keep-white *),
+[data-theme="light"] span[style*="color: #d1d5db"]:not(.keep-white *),
+[data-theme="light"] div[style*="color: #d1d5db"]:not(.keep-white *),
+[data-theme="light"] p[style*="color: #e5e7eb"]:not(.keep-white *),
+[data-theme="light"] span[style*="color: #e5e7eb"]:not(.keep-white *),
+[data-theme="light"] div[style*="color: #e5e7eb"]:not(.keep-white *),
+[data-theme="light"] p[style*="color: #9ca3af"]:not(.keep-white *),
+[data-theme="light"] span[style*="color: #9ca3af"]:not(.keep-white *),
+[data-theme="light"] div[style*="color: #9ca3af"]:not(.keep-white *),
 [data-theme="light"] span[style*="color: #94a3b8"]:not(.keep-white *),
 [data-theme="light"] span[style*="color: #64748b"]:not(.keep-white *),
 [data-theme="light"] span[style*="color: #9AA2B3" i]:not(.keep-white *),
@@ -1713,6 +1730,10 @@ button:active, .dashboard-quick-actions button:active {
 [data-theme="light"] div[style*="color: #94a3b8"]:not(.keep-white *),
 [data-theme="light"] div[style*="color: #64748b"]:not(.keep-white *) {
   color: var(--color-text-secondary, #475569) !important;
+}
+
+[data-theme="light"] strong:not(.keep-white):not(.keep-white *):not(.app-btn *):not(.status-badge *):not([style*="background"]) {
+  color: var(--color-text-primary, #0a0f1d);
 }
 
 /* ═══════════════════════════════════════════════════════════
