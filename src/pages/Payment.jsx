@@ -16,9 +16,16 @@ export const Payment = () => {
     description: 'Style Corner Atelier Order',
   };
 
+  const BOOKING_PAYSTACK_LINK = 'https://paystack.shop/pay/b4vxo8cn6o';
+  const isBooking = Boolean(checkoutData.bookingId);
+  const isOrder = Boolean(checkoutData.orderId);
   const isTopup = Boolean(checkoutData.isTopup || checkoutData.title === 'Wallet Funding');
   const amount = Number(checkoutData.amount || checkoutData.totalPrice || 0);
   const [activeMethod, setActiveMethod] = useState(isTopup ? 'card' : 'wallet'); // 'wallet' | 'card' | 'transfer'
+
+  // Booking Dedicated Page State
+  const [bookingRefInput, setBookingRefInput] = useState('');
+  const [openedPaystackPage, setOpenedPaystackPage] = useState(false);
 
   // Wallet State
   const [walletBalance, setWalletBalance] = useState(0);
@@ -45,6 +52,49 @@ export const Payment = () => {
     fetchWallet();
   }, []);
 
+  // Dedicated Booking Reference Verification (for https://paystack.shop/pay/b4vxo8cn6o)
+  const handleVerifyBookingReference = async (refParam) => {
+    const cleanRef = (refParam || bookingRefInput || '').trim();
+    if (!cleanRef) {
+      showToast('Please enter your Paystack transaction reference from your payment receipt.', 'error');
+      return;
+    }
+    setSubmitting(true);
+    try {
+      await api.verifyPaystackPayment({
+        reference: cleanRef,
+        bookingId: checkoutData.bookingId,
+        amount,
+      });
+      showToast('🎉 Booking payment verified via Paystack! Request sent to specialist to accept.', 'success');
+      try {
+        window.history.replaceState({}, document.title, window.location.pathname);
+      } catch (e) {}
+      navigate('/customer-dashboard', { replace: true });
+    } catch (err) {
+      showToast(err.message || 'Payment verification failed. Please check the reference or contact support.', 'error');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleOpenBookingPaystackPage = () => {
+    setOpenedPaystackPage(true);
+    window.open(BOOKING_PAYSTACK_LINK, '_blank', 'noopener,noreferrer');
+    showToast('Paystack booking portal opened in a new tab. Complete payment and enter your reference here.', 'accent');
+  };
+
+  // Auto-verify if returning from Paystack redirect with reference / trxref
+  useEffect(() => {
+    if (isBooking && checkoutData.bookingId) {
+      const params = new URLSearchParams(location.search);
+      const queryRef = params.get('reference') || params.get('trxref');
+      if (queryRef) {
+        handleVerifyBookingReference(queryRef);
+      }
+    }
+  }, [location.search, isBooking, checkoutData.bookingId]);
+
   const handleWalletPay = async () => {
     if (walletBalance < amount) {
       showToast(`Insufficient balance (₦${walletBalance.toLocaleString()}). Please top up first.`, 'error');
@@ -66,6 +116,14 @@ export const Payment = () => {
 
   const handlePaystackCheckout = async (e) => {
     if (e) e.preventDefault();
+
+    // ── Dedicated Booking Requests Channel (paystack.shop/pay/b4vxo8cn6o) ──
+    if (isBooking) {
+      handleOpenBookingPaystackPage();
+      return;
+    }
+
+    // ── Store Orders Channel (Current Paystack Inline Gateway) ──
     setSubmitting(true);
     try {
       const config = await api.getPaystackConfig();
@@ -97,7 +155,7 @@ export const Payment = () => {
                 showToast(`Wallet credited with ₦${amount.toLocaleString()} via Paystack! 🎉`, 'success');
                 navigate('/wallet', { replace: true });
               } else {
-                showToast(checkoutData.bookingId ? 'Payment verified via Paystack! Specialist will review & accept.' : 'Order payment verified via Paystack! 🎉', 'success');
+                showToast('Order payment verified via Paystack! 🎉', 'success');
                 navigate('/customer-dashboard', { replace: true });
               }
             } catch (err) {
@@ -288,7 +346,7 @@ export const Payment = () => {
 
         {/* ── METHOD 2: DEBIT / CREDIT CARD (PAYSTACK) ── */}
         {activeMethod === 'card' && (
-          <div style={{ background: '#151822', borderRadius: '24px', padding: '1.5rem', border: '1px solid rgba(255,255,255,0.06)', textAlign: 'center' }}>
+          <div style={{ background: 'var(--color-surface, #151822)', borderRadius: '24px', padding: '1.5rem', border: '1px solid var(--color-border, rgba(255,255,255,0.06))', textAlign: 'center' }}>
             <div style={{
               width: '56px', height: '56px', borderRadius: '50%',
               background: 'rgba(9,165,219,0.12)',
@@ -300,14 +358,16 @@ export const Payment = () => {
             </div>
 
             <h3 style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '1.2rem', fontWeight: 800, color: 'var(--color-text-primary, #FFFFFF)', margin: '0 0 0.4rem' }}>
-              Pay via Paystack
+              {isBooking ? 'Pay via Booking Portal' : 'Pay via Paystack'}
             </h3>
-            <p style={{ color: '#9AA2B3', fontSize: '0.82rem', maxWidth: '300px', margin: '0 auto 1.25rem', lineHeight: 1.5 }}>
-              Secure payment — Mastercard, Visa, Verve, Apple Pay, Bank Transfer & USSD.
+            <p style={{ color: '#9AA2B3', fontSize: '0.82rem', maxWidth: '320px', margin: '0 auto 1.25rem', lineHeight: 1.5 }}>
+              {isBooking
+                ? 'Dedicated appointment payment portal — Mastercard, Visa, Verve, Transfer & USSD.'
+                : 'Secure store payment — Mastercard, Visa, Verve, Apple Pay, Bank Transfer & USSD.'}
             </p>
 
             <div style={{
-              background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.06)',
+              background: 'var(--color-surface-hover, rgba(255,255,255,0.04))', border: '1px solid var(--color-border, rgba(255,255,255,0.06))',
               borderRadius: '14px', padding: '0.85rem 1rem', marginBottom: '1.25rem',
               display: 'flex', justifyContent: 'space-between', alignItems: 'center'
             }}>
@@ -317,18 +377,81 @@ export const Payment = () => {
               </span>
             </div>
 
-            <button
-              type="button" onClick={handlePaystackCheckout} disabled={submitting}
-              style={{
-                width: '100%', padding: '1rem', borderRadius: '16px', fontSize: '0.95rem', fontWeight: 800,
-                display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem',
-                background: 'linear-gradient(135deg, #09a5db 0%, #00c3aa 100%)',
-                color: '#fff', border: 'none', cursor: 'pointer',
-              }}
-            >
-              <ShieldCheck size={20} />
-              <span>{submitting ? 'Connecting...' : `Pay ₦${amount.toLocaleString()} with Paystack`}</span>
-            </button>
+            {/* If Booking: Open Dedicated Paystack Page + Reference Input */}
+            {isBooking ? (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
+                <button
+                  type="button"
+                  onClick={handleOpenBookingPaystackPage}
+                  style={{
+                    width: '100%', padding: '1rem', borderRadius: '16px', fontSize: '0.95rem', fontWeight: 800,
+                    display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem',
+                    background: 'linear-gradient(135deg, #09a5db 0%, #00c3aa 100%)',
+                    color: '#fff', border: 'none', cursor: 'pointer',
+                  }}
+                >
+                  <ShieldCheck size={20} />
+                  <span>Open Paystack Booking Portal (₦{amount.toLocaleString()})</span>
+                </button>
+
+                <div style={{
+                  background: 'var(--color-card-surface, rgba(255,255,255,0.03))',
+                  border: '1px solid var(--color-border, rgba(255,255,255,0.08))',
+                  borderRadius: '16px', padding: '1rem', textAlign: 'left'
+                }}>
+                  <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 700, color: 'var(--color-text-primary, #ffffff)', marginBottom: '0.35rem' }}>
+                    Already Paid on Paystack? Enter Reference:
+                  </label>
+                  <p style={{ fontSize: '0.72rem', color: '#94a3b8', margin: '0 0 0.65rem', lineHeight: 1.4 }}>
+                    Paste your transaction reference from your Paystack receipt / email to confirm your appointment:
+                  </p>
+                  <div style={{ display: 'flex', gap: '0.5rem' }}>
+                    <input
+                      type="text"
+                      placeholder="e.g. b4vxo8cn6o-xxxx"
+                      value={bookingRefInput}
+                      onChange={(e) => setBookingRefInput(e.target.value)}
+                      style={{
+                        flex: 1, minHeight: '44px',
+                        background: 'var(--color-surface, #10131b)',
+                        border: '1px solid var(--color-border, rgba(255,255,255,0.15))',
+                        borderRadius: '12px', padding: '0.5rem 0.75rem',
+                        color: 'var(--color-text-primary, #ffffff)',
+                        fontSize: '0.85rem', fontFamily: 'Plus Jakarta Sans', outline: 'none'
+                      }}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => handleVerifyBookingReference()}
+                      disabled={submitting || !bookingRefInput.trim()}
+                      style={{
+                        minHeight: '44px', padding: '0 1rem', borderRadius: '12px',
+                        background: (submitting || !bookingRefInput.trim()) ? 'rgba(9,165,219,0.3)' : '#09a5db',
+                        color: '#ffffff', fontWeight: 800, fontSize: '0.82rem',
+                        border: 'none', cursor: (submitting || !bookingRefInput.trim()) ? 'not-allowed' : 'pointer',
+                        display: 'flex', alignItems: 'center', gap: '0.35rem', whiteSpace: 'nowrap'
+                      }}
+                    >
+                      {submitting ? 'Verifying...' : 'Confirm'}
+                    </button>
+                  </div>
+                </div>
+              </div>
+            ) : (
+              /* If Store Order or Top Up: Current Paystack Inline Gateway */
+              <button
+                type="button" onClick={handlePaystackCheckout} disabled={submitting}
+                style={{
+                  width: '100%', padding: '1rem', borderRadius: '16px', fontSize: '0.95rem', fontWeight: 800,
+                  display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem',
+                  background: 'linear-gradient(135deg, #09a5db 0%, #00c3aa 100%)',
+                  color: '#fff', border: 'none', cursor: 'pointer',
+                }}
+              >
+                <ShieldCheck size={20} />
+                <span>{submitting ? 'Connecting...' : `Pay ₦${amount.toLocaleString()} with Paystack`}</span>
+              </button>
+            )}
 
             <div style={{ marginTop: '0.85rem', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.4rem', color: '#64748b', fontSize: '0.72rem' }}>
               <Lock size={12} />

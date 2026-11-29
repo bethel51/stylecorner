@@ -74,7 +74,11 @@ export const ExpertDashboard = () => {
   // Account Activation States
   const [activating, setActivating] = useState(false);
   const [localActivated, setLocalActivated] = useState(false);
+  const [activationRefInput, setActivationRefInput] = useState('');
+  const [showManualRefInput, setShowManualRefInput] = useState(false);
   const isActivated = (user?.isActivated === true) || localActivated;
+
+  const EXPERT_ACTIVATION_PAYSTACK_LINK = 'https://paystack.shop/pay/b4vxo8cn6o';
 
   // Profile Photos & Modals
   const [showAvatarSheet, setShowAvatarSheet] = useState(false);
@@ -468,52 +472,48 @@ export const ExpertDashboard = () => {
     window.open(`https://wa.me/${intl}?text=${msg}`, '_blank');
   };
 
-  // ── Account Activation Handler (₦3,000 one-time via Paystack) ──────────────
-  const handleActivateAccount = async () => {
+  // ── Account Activation Handlers (₦3,000 via dedicated Paystack Page) ──────────────
+  const handleVerifyActivationReference = async (refParam) => {
+    const cleanRef = (refParam || activationRefInput || '').trim();
+    if (!cleanRef) {
+      showToast('Please enter your Paystack transaction reference from your payment receipt.', 'error');
+      return;
+    }
     setActivating(true);
     try {
-      const config = await api.getPaystackConfig();
-      const pKey = config.publicKey;
-      if (!window.PaystackPop || !pKey) {
-        showToast('Payment gateway unavailable. Please refresh and try again.', 'error');
-        setActivating(false);
-        return;
-      }
-      const ACTIVATION_FEE = 3000;
-      const handler = window.PaystackPop.setup({
-        key: pKey,
-        email: user?.email || 'expert@stylecorner.com',
-        amount: ACTIVATION_FEE * 100,
-        currency: 'NGN',
-        ref: 'ACTIVATE-' + Date.now() + '-' + Math.floor(Math.random() * 9999),
-        callback: function (response) {
-          (async () => {
-            try {
-              const res = await api.activateExpertAccount({
-                reference: response.reference,
-                amount: ACTIVATION_FEE,
-              });
-              setLocalActivated(true);
-              if (updateUser) updateUser(res.user);
-              showToast('🎉 Account activated! You are now live and visible to customers!', 'success');
-            } catch (err) {
-              showToast(err.message || 'Activation verification failed. Please contact support.', 'error');
-            } finally {
-              setActivating(false);
-            }
-          })();
-        },
-        onClose: function () {
-          showToast('Activation payment cancelled.', 'accent');
-          setActivating(false);
-        },
+      const res = await api.activateExpertAccount({
+        reference: cleanRef,
+        amount: 3000,
       });
-      handler.openIframe();
+      setLocalActivated(true);
+      if (updateUser) updateUser(res.user);
+      showToast('🎉 Account activated! You are now live and visible to customers!', 'success');
+      try {
+        window.history.replaceState({}, document.title, window.location.pathname);
+      } catch (e) {}
     } catch (err) {
-      showToast(err.message || 'Could not start activation.', 'error');
+      showToast(err.message || 'Activation verification failed. Please verify your reference or contact support.', 'error');
+    } finally {
       setActivating(false);
     }
   };
+
+  const handleActivateAccount = () => {
+    setShowManualRefInput(true);
+    window.open(EXPERT_ACTIVATION_PAYSTACK_LINK, '_blank', 'noopener,noreferrer');
+    showToast('Paystack payment portal opened. Complete your ₦3,000 payment, then confirm your reference here.', 'accent');
+  };
+
+  // Auto-verify if returning from Paystack redirect with reference / trxref in URL
+  useEffect(() => {
+    if (!isActivated) {
+      const params = new URLSearchParams(window.location.search);
+      const queryRef = params.get('reference') || params.get('trxref');
+      if (queryRef) {
+        handleVerifyActivationReference(queryRef);
+      }
+    }
+  }, [isActivated]);
 
   // ── Activation Lock Screen (shown to unactivated experts) ──────────────────
   if (!isActivated) {
@@ -548,23 +548,84 @@ export const ExpertDashboard = () => {
               </div>
             ))}
           </div>
-          <div style={{ background: 'linear-gradient(135deg, rgba(245,185,66,0.14) 0%, rgba(245,185,66,0.05) 100%)', border: '1.5px solid rgba(245,185,66,0.4)', borderRadius: '18px', padding: '1.1rem 1.25rem', width: '100%', maxWidth: '360px', marginBottom: '1.5rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+
+          <div style={{ background: 'linear-gradient(135deg, rgba(245,185,66,0.14) 0%, rgba(245,185,66,0.05) 100%)', border: '1.5px solid rgba(245,185,66,0.4)', borderRadius: '18px', padding: '1.1rem 1.25rem', width: '100%', maxWidth: '360px', marginBottom: '1.25rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <div style={{ textAlign: 'left' }}>
               <div style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '0.78rem', color: '#9ca3af', fontWeight: 600, marginBottom: '0.2rem' }}>Account Activation Fee</div>
               <div style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '2rem', fontWeight: 900, color: '#f5b942', lineHeight: 1 }}>₦3,000</div>
-              <div style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '0.72rem', color: '#6b7280', marginTop: '0.3rem' }}>Secured by Paystack · Pay once, earn forever</div>
+              <div style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '0.72rem', color: '#6b7280', marginTop: '0.3rem' }}>Dedicated Paystack Payment Portal</div>
             </div>
             <div style={{ background: 'rgba(16,185,129,0.12)', border: '1px solid rgba(16,185,129,0.3)', borderRadius: '10px', padding: '0.4rem 0.75rem' }}>
               <span style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '0.72rem', fontWeight: 800, color: '#10b981' }}>One-Time</span>
             </div>
           </div>
-          <button id="expert-activate-btn" onClick={handleActivateAccount} disabled={activating} style={{ width: '100%', maxWidth: '360px', background: activating ? 'rgba(245,185,66,0.35)' : 'linear-gradient(135deg, #f5b942 0%, #e8a520 100%)', color: '#0c0e14', border: 'none', borderRadius: '16px', padding: '1rem 1.5rem', fontFamily: 'Plus Jakarta Sans', fontWeight: 900, fontSize: '1rem', cursor: activating ? 'not-allowed' : 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.6rem', minHeight: '54px', boxShadow: activating ? 'none' : '0 8px 28px rgba(245,185,66,0.4)', touchAction: 'manipulation' }}>
-            {activating
-              ? <><RefreshCw size={18} style={{ animation: 'spin 1s linear infinite' }} /> Connecting to Paystack...</>
-              : <><ShieldCheck size={18} /> Activate My Account — ₦3,000</>
-            }
+
+          {/* Action Step 1: Open Payment Link */}
+          <button
+            id="expert-activate-btn"
+            onClick={handleActivateAccount}
+            disabled={activating}
+            style={{
+              width: '100%', maxWidth: '360px',
+              background: 'linear-gradient(135deg, #f5b942 0%, #e8a520 100%)',
+              color: '#0c0e14', border: 'none', borderRadius: '16px', padding: '1rem 1.5rem',
+              fontFamily: 'Plus Jakarta Sans', fontWeight: 900, fontSize: '1rem',
+              cursor: activating ? 'not-allowed' : 'pointer',
+              display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.6rem',
+              minHeight: '54px', boxShadow: '0 8px 28px rgba(245,185,66,0.4)',
+              touchAction: 'manipulation', marginBottom: '1rem'
+            }}
+          >
+            <ShieldCheck size={18} /> Pay ₦3,000 on Paystack Portal
           </button>
-          <p style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '0.74rem', color: '#4b5563', marginTop: '1.2rem' }}>
+
+          {/* Action Step 2: Instant Reference Confirmation */}
+          <div style={{
+            width: '100%', maxWidth: '360px',
+            background: 'var(--color-surface, #151822)',
+            border: '1px solid var(--color-border, rgba(255,255,255,0.08))',
+            borderRadius: '16px', padding: '1rem', marginBottom: '1rem', textAlign: 'left'
+          }}>
+            <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 700, color: 'var(--color-text-primary, #ffffff)', marginBottom: '0.35rem' }}>
+              Already Paid? Enter Paystack Reference:
+            </label>
+            <p style={{ fontSize: '0.72rem', color: '#94a3b8', margin: '0 0 0.65rem', lineHeight: 1.4 }}>
+              Paste your transaction reference from your Paystack receipt / email to unlock instantly:
+            </p>
+            <div style={{ display: 'flex', gap: '0.5rem' }}>
+              <input
+                type="text"
+                placeholder="e.g. b4vxo8cn6o-xxxx"
+                value={activationRefInput}
+                onChange={(e) => setActivationRefInput(e.target.value)}
+                style={{
+                  flex: 1, minHeight: '44px',
+                  background: 'var(--color-card-surface, #10131b)',
+                  border: '1px solid var(--color-border, rgba(255,255,255,0.15))',
+                  borderRadius: '12px', padding: '0.5rem 0.75rem',
+                  color: 'var(--color-text-primary, #ffffff)',
+                  fontSize: '0.85rem', fontFamily: 'Plus Jakarta Sans', outline: 'none'
+                }}
+              />
+              <button
+                type="button"
+                onClick={() => handleVerifyActivationReference()}
+                disabled={activating || !activationRefInput.trim()}
+                style={{
+                  minHeight: '44px', padding: '0 1rem', borderRadius: '12px',
+                  background: activating ? 'rgba(245,185,66,0.3)' : '#f5b942',
+                  color: '#0c0e14', fontWeight: 800, fontSize: '0.82rem',
+                  border: 'none', cursor: (activating || !activationRefInput.trim()) ? 'not-allowed' : 'pointer',
+                  display: 'flex', alignItems: 'center', gap: '0.35rem', whiteSpace: 'nowrap'
+                }}
+              >
+                {activating ? <RefreshCw size={14} style={{ animation: 'spin 1s linear infinite' }} /> : <Check size={14} />}
+                Verify & Activate
+              </button>
+            </div>
+          </div>
+
+          <p style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '0.74rem', color: '#4b5563', marginTop: '0.5rem' }}>
             Signed in as <strong style={{ color: '#6b7280' }}>{user?.firstname} {user?.lastname}</strong>
           </p>
           <button onClick={logout} style={{ background: 'none', border: 'none', color: '#6b7280', cursor: 'pointer', fontFamily: 'Plus Jakarta Sans', fontSize: '0.8rem', display: 'flex', alignItems: 'center', gap: '0.35rem', minHeight: '44px', touchAction: 'manipulation' }}>
