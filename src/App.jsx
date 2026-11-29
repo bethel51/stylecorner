@@ -6,6 +6,7 @@ import { ThemeProvider } from './context/ThemeContext';
 import { ProtectedRoute } from './components/common/ProtectedRoute';
 import { ScrollToTop } from './components/common/ScrollToTop';
 import { TermsAcceptanceGate } from './components/common/TermsAcceptanceGate';
+import { PremiumLoadingScreen } from './components/common/PremiumLoadingScreen';
 
 
 // Eager load Home page for instant initial render
@@ -249,6 +250,7 @@ export const App = () => {
       <AuthProvider>
         <CartProvider>
           <BrowserRouter>
+            <PremiumLoadingScreen />
             <ScrollToTop />
             <TermsAcceptanceGate />
             <Suspense fallback={<PageLoader />}>
