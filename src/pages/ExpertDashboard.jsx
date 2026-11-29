@@ -544,61 +544,231 @@ export const ExpertDashboard = () => {
   if (!isActivated) {
     return (
       <PageContainer title="Activate Your Expert Account">
-        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: '70vh', padding: '1.5rem 1rem', textAlign: 'center' }}>
-          <div style={{ width: '88px', height: '88px', borderRadius: '26px', background: 'linear-gradient(135deg, rgba(245,185,66,0.18) 0%, rgba(245,185,66,0.06) 100%)', border: '2px solid rgba(245,185,66,0.45)', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: '1.5rem', boxShadow: '0 0 40px rgba(245,185,66,0.15)' }}>
-            <svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="#f5b942" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <div style={{
+          display: 'flex',
+          flexDirection: 'column',
+          alignItems: 'center',
+          justifyContent: 'flex-start',
+          minHeight: '75vh',
+          width: '100%',
+          maxWidth: '440px',
+          margin: '0 auto',
+          padding: '1.25rem 1rem calc(7rem + env(safe-area-inset-bottom, 0px)) 1rem',
+          boxSizing: 'border-box',
+          textAlign: 'center',
+        }}>
+          {/* Glowing Lock Emblem */}
+          <div style={{
+            width: '84px',
+            height: '84px',
+            borderRadius: '24px',
+            background: 'linear-gradient(135deg, rgba(245,185,66,0.2) 0%, rgba(245,185,66,0.05) 100%)',
+            border: '1.5px solid rgba(245,185,66,0.4)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            marginBottom: '1.25rem',
+            boxShadow: '0 12px 35px rgba(245,185,66,0.2)',
+            position: 'relative',
+          }}>
+            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#f5b942" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
               <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
               <path d="M7 11V7a5 5 0 0 1 10 0v4" />
             </svg>
+            <div style={{
+              position: 'absolute',
+              bottom: '-6px',
+              right: '-6px',
+              background: '#f5b942',
+              color: '#0c0e14',
+              borderRadius: '50%',
+              width: '26px',
+              height: '26px',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              border: '2px solid #0c0e14',
+              boxShadow: '0 2px 8px rgba(0,0,0,0.5)',
+            }}>
+              <Sparkles size={14} />
+            </div>
           </div>
-          <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', background: 'rgba(245,185,66,0.12)', border: '1px solid rgba(245,185,66,0.3)', borderRadius: '50px', padding: '0.3rem 1rem', marginBottom: '1rem' }}>
-            <ShieldCheck size={13} color="#f5b942" />
-            <span style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '0.75rem', fontWeight: 700, color: '#f5b942' }}>One-Time Activation Required</span>
+
+          {/* Pro Pill */}
+          <div style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '0.45rem',
+            background: 'rgba(245,185,66,0.12)',
+            border: '1px solid rgba(245,185,66,0.3)',
+            borderRadius: '50px',
+            padding: '0.35rem 0.95rem',
+            marginBottom: '0.85rem',
+          }}>
+            <ShieldCheck size={14} color="#f5b942" />
+            <span style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '0.74rem', fontWeight: 800, color: '#f5b942', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+              Verified Expert Onboarding
+            </span>
           </div>
-          <h2 style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '1.55rem', fontWeight: 900, color: 'var(--color-text-primary, #ffffff)', marginBottom: '0.7rem', lineHeight: 1.25 }}>Unlock Your Expert Dashboard</h2>
-          <p style={{ fontSize: '0.88rem', color: '#9ca3af', maxWidth: '340px', lineHeight: 1.65, marginBottom: '2rem' }}>
-            Activate with a one-time fee of <span style={{ color: '#f5b942', fontWeight: 800 }}>₦3,000</span> to go live, receive bookings, and start earning from customers near you.
+
+          <h2 style={{
+            fontFamily: 'Plus Jakarta Sans',
+            fontSize: '1.5rem',
+            fontWeight: 900,
+            color: 'var(--color-text-primary, #ffffff)',
+            marginBottom: '0.5rem',
+            lineHeight: 1.25,
+            letterSpacing: '-0.02em',
+          }}>
+            Unlock Your Expert Atelier
+          </h2>
+          <p style={{
+            fontSize: '0.86rem',
+            color: 'var(--color-text-muted, #94a3b8)',
+            maxWidth: '360px',
+            lineHeight: 1.55,
+            marginBottom: '1.5rem',
+            margin: '0 auto 1.5rem auto',
+          }}>
+            Complete your one-time verification to go live across Style Corner, accept bookings, and receive direct client payouts.
           </p>
-          <div style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '20px', padding: '1.1rem 1.25rem', width: '100%', maxWidth: '360px', marginBottom: '1.75rem', textAlign: 'left' }}>
+
+          {/* Atelier Benefits Card */}
+          <div style={{
+            background: 'var(--color-surface, #141724)',
+            border: '1px solid var(--color-border, rgba(255,255,255,0.08))',
+            borderRadius: '20px',
+            padding: '1.15rem 1.25rem',
+            width: '100%',
+            maxWidth: '380px',
+            marginBottom: '1.25rem',
+            textAlign: 'left',
+            boxSizing: 'border-box',
+            boxShadow: '0 8px 30px rgba(0,0,0,0.25)',
+          }}>
+            <div style={{
+              fontSize: '0.72rem',
+              fontFamily: 'Plus Jakarta Sans',
+              fontWeight: 800,
+              color: '#f5b942',
+              textTransform: 'uppercase',
+              letterSpacing: '0.07em',
+              marginBottom: '0.75rem',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '0.4rem',
+            }}>
+              <CheckCircle size={13} color="#f5b942" /> What You Unlock:
+            </div>
             {[
-              { icon: '✅', text: 'Appear in customer search & explore' },
-              { icon: '🤖', text: 'Get matched by the AI Specialist Matcher' },
-              { icon: '📅', text: 'Start receiving booking requests' },
-              { icon: '💰', text: 'Earn directly to your Atelier Wallet' },
-              { icon: '⭐', text: 'Build reviews & grow your reputation' },
+              { title: 'Appear in Search & Explore', desc: 'Clients discover you when browsing nearby stylists.' },
+              { title: 'AI Specialist Matcher', desc: 'Get direct matches matching your niche and pricing.' },
+              { title: 'Accept Client Appointments', desc: 'Full automated calendar booking & notifications.' },
+              { title: 'Atelier Wallet & Payouts', desc: 'Secure escrow earnings with 1-tap bank withdrawal.' },
+              { title: 'Verified Pro Badge & Reviews', desc: 'Build trusted reputation with client ratings.' },
             ].map((item, i, arr) => (
-              <div key={i} style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', padding: '0.5rem 0', borderBottom: i < arr.length - 1 ? '1px solid rgba(255,255,255,0.05)' : 'none' }}>
-                <span style={{ fontSize: '1rem' }}>{item.icon}</span>
-                <span style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '0.84rem', color: '#d1d5db', fontWeight: 600 }}>{item.text}</span>
+              <div
+                key={i}
+                style={{
+                  display: 'flex',
+                  alignItems: 'flex-start',
+                  gap: '0.75rem',
+                  padding: '0.55rem 0',
+                  borderBottom: i < arr.length - 1 ? '1px solid var(--color-border, rgba(255,255,255,0.06))' : 'none',
+                }}
+              >
+                <div style={{
+                  width: '20px',
+                  height: '20px',
+                  borderRadius: '50%',
+                  background: 'rgba(245,185,66,0.15)',
+                  border: '1px solid rgba(245,185,66,0.3)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  flexShrink: 0,
+                  marginTop: '2px',
+                }}>
+                  <Check size={12} color="#f5b942" strokeWidth={3} />
+                </div>
+                <div>
+                  <div style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '0.84rem', color: 'var(--color-text-primary, #ffffff)', fontWeight: 700, lineHeight: 1.3 }}>
+                    {item.title}
+                  </div>
+                  <div style={{ fontSize: '0.72rem', color: 'var(--color-text-muted, #94a3b8)', lineHeight: 1.35, marginTop: '2px' }}>
+                    {item.desc}
+                  </div>
+                </div>
               </div>
             ))}
           </div>
 
-          <div style={{ background: 'linear-gradient(135deg, rgba(245,185,66,0.14) 0%, rgba(245,185,66,0.05) 100%)', border: '1.5px solid rgba(245,185,66,0.4)', borderRadius: '18px', padding: '1.1rem 1.25rem', width: '100%', maxWidth: '360px', marginBottom: '1.25rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          {/* Transparent Pricing Card */}
+          <div style={{
+            background: 'linear-gradient(135deg, rgba(245,185,66,0.12) 0%, rgba(245,185,66,0.03) 100%)',
+            border: '1.5px solid rgba(245,185,66,0.35)',
+            borderRadius: '18px',
+            padding: '1.1rem 1.25rem',
+            width: '100%',
+            maxWidth: '380px',
+            marginBottom: '1rem',
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            boxSizing: 'border-box',
+            boxShadow: '0 4px 20px rgba(0,0,0,0.15)',
+          }}>
             <div style={{ textAlign: 'left' }}>
-              <div style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '0.78rem', color: '#9ca3af', fontWeight: 600, marginBottom: '0.2rem' }}>Account Activation Fee</div>
-              <div style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '2rem', fontWeight: 900, color: '#f5b942', lineHeight: 1 }}>₦3,000</div>
-              <div style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '0.72rem', color: '#6b7280', marginTop: '0.3rem' }}>Secure Payment via Paystack (Card, Transfer, USSD)</div>
+              <div style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '0.75rem', color: 'var(--color-text-muted, #9ca3af)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                One-Time Activation
+              </div>
+              <div style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '1.95rem', fontWeight: 900, color: '#f5b942', lineHeight: 1.1 }}>
+                ₦3,000
+              </div>
+              <div style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '0.72rem', color: 'var(--color-text-muted, #6b7280)', marginTop: '0.2rem' }}>
+                Zero monthly renewal fees • Lifetime access
+              </div>
             </div>
-            <div style={{ background: 'rgba(16,185,129,0.12)', border: '1px solid rgba(16,185,129,0.3)', borderRadius: '10px', padding: '0.4rem 0.75rem' }}>
-              <span style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '0.72rem', fontWeight: 800, color: '#10b981' }}>One-Time</span>
+            <div style={{
+              background: 'rgba(16,185,129,0.12)',
+              border: '1px solid rgba(16,185,129,0.35)',
+              borderRadius: '12px',
+              padding: '0.45rem 0.8rem',
+              textAlign: 'center',
+            }}>
+              <div style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '0.75rem', fontWeight: 800, color: '#10b981' }}>
+                Lifetime
+              </div>
+              <div style={{ fontSize: '0.65rem', color: '#6ee7b7' }}>Access</div>
             </div>
           </div>
 
-          {/* Action Step 1: Inline Paystack Gateway */}
+          {/* Action Step 1: Pay ₦3,000 via Paystack */}
           <button
             id="expert-activate-btn"
             onClick={handleActivateAccount}
             disabled={activating}
             style={{
-              width: '100%', maxWidth: '360px',
+              width: '100%',
+              maxWidth: '380px',
               background: 'linear-gradient(135deg, #f5b942 0%, #e8a520 100%)',
-              color: '#0c0e14', border: 'none', borderRadius: '16px', padding: '1rem 1.5rem',
-              fontFamily: 'Plus Jakarta Sans', fontWeight: 900, fontSize: '1rem',
+              color: '#0c0e14',
+              border: 'none',
+              borderRadius: '16px',
+              padding: '1rem 1.25rem',
+              fontFamily: 'Plus Jakarta Sans',
+              fontWeight: 900,
+              fontSize: '0.98rem',
               cursor: activating ? 'not-allowed' : 'pointer',
-              display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.6rem',
-              minHeight: '54px', boxShadow: '0 8px 28px rgba(245,185,66,0.4)',
-              touchAction: 'manipulation', marginBottom: '1rem'
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: '0.6rem',
+              minHeight: '52px',
+              boxShadow: '0 8px 28px rgba(245,185,66,0.35)',
+              touchAction: 'manipulation',
+              marginBottom: '1rem',
+              boxSizing: 'border-box',
             }}
           >
             {activating ? (
@@ -609,32 +779,43 @@ export const ExpertDashboard = () => {
             <span>{activating ? 'Connecting to Paystack...' : 'Pay ₦3,000 & Activate Account'}</span>
           </button>
 
-          {/* Action Step 2: Instant Reference Confirmation (Fallback) */}
+          {/* Action Step 2: Instant Reference Confirmation (Fallback for Transfer / USSD) */}
           <div style={{
-            width: '100%', maxWidth: '360px',
-            background: 'var(--color-surface, #151822)',
+            width: '100%',
+            maxWidth: '380px',
+            background: 'var(--color-surface, #141724)',
             border: '1px solid var(--color-border, rgba(255,255,255,0.08))',
-            borderRadius: '16px', padding: '1rem', marginBottom: '1rem', textAlign: 'left'
+            borderRadius: '16px',
+            padding: '1rem 1.15rem',
+            marginBottom: '1.25rem',
+            textAlign: 'left',
+            boxSizing: 'border-box',
           }}>
-            <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 700, color: 'var(--color-text-primary, #ffffff)', marginBottom: '0.35rem' }}>
+            <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 800, color: 'var(--color-text-primary, #ffffff)', marginBottom: '0.3rem', fontFamily: 'Plus Jakarta Sans' }}>
               Already Paid? Enter Paystack Reference:
             </label>
-            <p style={{ fontSize: '0.72rem', color: '#94a3b8', margin: '0 0 0.65rem', lineHeight: 1.4 }}>
-              If you completed payment via bank transfer or redirect, paste your reference to verify:
+            <p style={{ fontSize: '0.72rem', color: 'var(--color-text-muted, #94a3b8)', margin: '0 0 0.75rem', lineHeight: 1.45 }}>
+              If you completed payment via bank transfer, USSD, or direct receipt, verify here to unlock immediately:
             </p>
-            <div style={{ display: 'flex', gap: '0.5rem' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.55rem', width: '100%' }}>
               <input
                 type="text"
                 placeholder="e.g. ACT-xxxx or Paystack ref"
                 value={activationRefInput}
                 onChange={(e) => setActivationRefInput(e.target.value)}
                 style={{
-                  flex: 1, minHeight: '44px',
-                  background: 'var(--color-card-surface, #10131b)',
+                  width: '100%',
+                  minWidth: 0,
+                  minHeight: '46px',
+                  background: 'var(--color-card-surface, #0f121a)',
                   border: '1px solid var(--color-border, rgba(255,255,255,0.15))',
-                  borderRadius: '12px', padding: '0.5rem 0.75rem',
+                  borderRadius: '12px',
+                  padding: '0.65rem 0.85rem',
                   color: 'var(--color-text-primary, #ffffff)',
-                  fontSize: '0.85rem', fontFamily: 'Plus Jakarta Sans', outline: 'none'
+                  fontSize: '0.85rem',
+                  fontFamily: 'Plus Jakarta Sans',
+                  outline: 'none',
+                  boxSizing: 'border-box',
                 }}
               />
               <button
@@ -642,25 +823,80 @@ export const ExpertDashboard = () => {
                 onClick={() => handleVerifyActivationReference()}
                 disabled={activating || !activationRefInput.trim()}
                 style={{
-                  minHeight: '44px', padding: '0 1rem', borderRadius: '12px',
-                  background: activating ? 'rgba(245,185,66,0.3)' : '#f5b942',
-                  color: '#0c0e14', fontWeight: 800, fontSize: '0.82rem',
-                  border: 'none', cursor: (activating || !activationRefInput.trim()) ? 'not-allowed' : 'pointer',
-                  display: 'flex', alignItems: 'center', gap: '0.35rem', whiteSpace: 'nowrap'
+                  width: '100%',
+                  minHeight: '46px',
+                  padding: '0 1rem',
+                  borderRadius: '12px',
+                  background: (activating || !activationRefInput.trim()) ? 'rgba(245,185,66,0.25)' : '#f5b942',
+                  color: (activating || !activationRefInput.trim()) ? '#94a3b8' : '#0c0e14',
+                  fontWeight: 800,
+                  fontSize: '0.84rem',
+                  fontFamily: 'Plus Jakarta Sans',
+                  border: 'none',
+                  cursor: (activating || !activationRefInput.trim()) ? 'not-allowed' : 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: '0.45rem',
+                  boxSizing: 'border-box',
+                  transition: 'all 0.15s ease',
                 }}
               >
-                {activating ? <RefreshCw size={14} style={{ animation: 'spin 1s linear infinite' }} /> : <Check size={14} />}
-                Verify & Activate
+                {activating ? <RefreshCw size={15} style={{ animation: 'spin 1s linear infinite' }} /> : <Check size={15} strokeWidth={2.5} />}
+                <span>Verify Reference & Unlock</span>
               </button>
             </div>
           </div>
 
-          <p style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '0.74rem', color: '#4b5563', marginTop: '0.5rem' }}>
-            Signed in as <strong style={{ color: '#6b7280' }}>{user?.firstname} {user?.lastname}</strong>
-          </p>
-          <button onClick={logout} style={{ background: 'none', border: 'none', color: '#6b7280', cursor: 'pointer', fontFamily: 'Plus Jakarta Sans', fontSize: '0.8rem', display: 'flex', alignItems: 'center', gap: '0.35rem', minHeight: '44px', touchAction: 'manipulation' }}>
-            <LogOut size={14} /> Sign out
-          </button>
+          {/* User Status & Sign Out */}
+          <div style={{
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            gap: '0.35rem',
+            marginTop: '0.25rem',
+          }}>
+            <div style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '0.5rem',
+              padding: '0.35rem 0.85rem',
+              borderRadius: '50px',
+              background: 'rgba(255,255,255,0.04)',
+              border: '1px solid rgba(255,255,255,0.06)',
+            }}>
+              <Avatar
+                src={user?.avatarUrl || ''}
+                name={`${user?.firstname || ''} ${user?.lastname || ''}`}
+                size={22}
+                borderRadius="50%"
+              />
+              <span style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '0.76rem', color: 'var(--color-text-muted, #94a3b8)' }}>
+                Signed in as <strong style={{ color: 'var(--color-text-primary, #ffffff)' }}>{user?.firstname} {user?.lastname}</strong>
+              </span>
+            </div>
+
+            <button
+              onClick={logout}
+              style={{
+                background: 'none',
+                border: 'none',
+                color: '#94a3b8',
+                cursor: 'pointer',
+                fontFamily: 'Plus Jakarta Sans',
+                fontSize: '0.8rem',
+                fontWeight: 600,
+                display: 'flex',
+                alignItems: 'center',
+                gap: '0.4rem',
+                minHeight: '44px',
+                padding: '0.5rem 1rem',
+                touchAction: 'manipulation',
+              }}
+            >
+              <LogOut size={14} /> Sign out / Switch Account
+            </button>
+          </div>
         </div>
       </PageContainer>
     );
@@ -668,7 +904,7 @@ export const ExpertDashboard = () => {
 
   return (
     <PageContainer title="Expert Dashboard">
-      <div className="expert-dashboard-container" style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem', paddingBottom: '2.5rem' }}>
+      <div className="expert-dashboard-container" style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem', paddingBottom: 'calc(6rem + env(safe-area-inset-bottom, 0px))' }}>
 
         {/* ── 1. Hero Atelier Specialist Profile Banner ── */}
 

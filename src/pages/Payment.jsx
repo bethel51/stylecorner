@@ -253,7 +253,7 @@ export const Payment = () => {
 
   return (
     <PageContainer title="Secure Checkout Payment" showBack={true}>
-      <div style={{ maxWidth: '460px', margin: '0 auto', paddingBottom: '2rem' }}>
+      <div style={{ maxWidth: '460px', margin: '0 auto', paddingBottom: 'calc(6.5rem + env(safe-area-inset-bottom, 0px))' }}>
         
         {/* Order Summary Box */}
         <div
@@ -422,17 +422,17 @@ export const Payment = () => {
                 <p style={{ fontSize: '0.72rem', color: '#94a3b8', margin: '0 0 0.65rem', lineHeight: 1.4 }}>
                   If you completed payment via bank transfer or redirect, paste your reference to confirm:
                 </p>
-                <div style={{ display: 'flex', gap: '0.5rem' }}>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.55rem', width: '100%' }}>
                   <input
                     type="text"
                     placeholder="e.g. BKG-xxxx or Paystack ref"
                     value={bookingRefInput}
                     onChange={(e) => setBookingRefInput(e.target.value)}
                     style={{
-                      flex: 1, minHeight: '44px',
+                      width: '100%', minHeight: '44px', boxSizing: 'border-box', minWidth: 0,
                       background: 'var(--color-surface, #10131b)',
                       border: '1px solid var(--color-border, rgba(255,255,255,0.15))',
-                      borderRadius: '12px', padding: '0.5rem 0.75rem',
+                      borderRadius: '12px', padding: '0.6rem 0.75rem',
                       color: 'var(--color-text-primary, #ffffff)',
                       fontSize: '0.85rem', fontFamily: 'Plus Jakarta Sans', outline: 'none'
                     }}
@@ -442,14 +442,15 @@ export const Payment = () => {
                     onClick={() => handleVerifyBookingReference()}
                     disabled={submitting || !bookingRefInput.trim()}
                     style={{
-                      minHeight: '44px', padding: '0 1rem', borderRadius: '12px',
+                      width: '100%', minHeight: '44px', padding: '0 1rem', borderRadius: '12px',
                       background: (submitting || !bookingRefInput.trim()) ? 'rgba(9,165,219,0.3)' : '#09a5db',
-                      color: '#ffffff', fontWeight: 800, fontSize: '0.82rem',
+                      color: '#ffffff', fontWeight: 800, fontSize: '0.84rem',
                       border: 'none', cursor: (submitting || !bookingRefInput.trim()) ? 'not-allowed' : 'pointer',
-                      display: 'flex', alignItems: 'center', gap: '0.35rem', whiteSpace: 'nowrap'
+                      display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.35rem',
+                      boxSizing: 'border-box'
                     }}
                   >
-                    {submitting ? 'Verifying...' : 'Confirm'}
+                    {submitting ? 'Verifying...' : 'Confirm Reference'}
                   </button>
                 </div>
               </div>
@@ -515,17 +516,17 @@ export const Payment = () => {
                 <p style={{ fontSize: '0.72rem', color: '#94a3b8', margin: '0 0 0.65rem', lineHeight: 1.4 }}>
                   If you paid via bank transfer or USSD, enter your transaction reference:
                 </p>
-                <div style={{ display: 'flex', gap: '0.5rem' }}>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.55rem', width: '100%' }}>
                   <input
                     type="text"
                     placeholder="e.g. BKG-xxxx or Paystack ref"
                     value={bookingRefInput}
                     onChange={(e) => setBookingRefInput(e.target.value)}
                     style={{
-                      flex: 1, minHeight: '44px',
+                      width: '100%', minHeight: '44px', boxSizing: 'border-box', minWidth: 0,
                       background: 'var(--color-surface, #10131b)',
                       border: '1px solid var(--color-border, rgba(255,255,255,0.15))',
-                      borderRadius: '12px', padding: '0.5rem 0.75rem',
+                      borderRadius: '12px', padding: '0.6rem 0.75rem',
                       color: 'var(--color-text-primary, #ffffff)',
                       fontSize: '0.85rem', fontFamily: 'Plus Jakarta Sans', outline: 'none'
                     }}
@@ -535,14 +536,15 @@ export const Payment = () => {
                     onClick={() => handleVerifyBookingReference()}
                     disabled={submitting || !bookingRefInput.trim()}
                     style={{
-                      minHeight: '44px', padding: '0 1rem', borderRadius: '12px',
+                      width: '100%', minHeight: '44px', padding: '0 1rem', borderRadius: '12px',
                       background: (submitting || !bookingRefInput.trim()) ? 'rgba(245,185,66,0.3)' : '#F5B942',
-                      color: '#0C0E14', fontWeight: 800, fontSize: '0.82rem',
+                      color: '#0C0E14', fontWeight: 800, fontSize: '0.84rem',
                       border: 'none', cursor: (submitting || !bookingRefInput.trim()) ? 'not-allowed' : 'pointer',
-                      display: 'flex', alignItems: 'center', gap: '0.35rem', whiteSpace: 'nowrap'
+                      display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.35rem',
+                      boxSizing: 'border-box'
                     }}
                   >
-                    {submitting ? 'Verifying...' : 'Confirm'}
+                    {submitting ? 'Verifying...' : 'Confirm Reference'}
                   </button>
                 </div>
               </div>
