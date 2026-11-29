@@ -223,9 +223,72 @@ async function notifySpecialistOfPaidBooking(booking) {
 const app = express();
 const PORT = process.env.PORT || 5000;
 
+// Trust reverse proxy (Render, Heroku, Railway, Nginx) so req.ip and rate-limiting work properly
+app.set('trust proxy', 1);
+
 // Middleware
 app.use(cors());
 app.use(express.json());
+
+// ── In-Memory Sliding-Window Rate Limiter Middleware ──────────────────────────
+function createRateLimiter({ windowMs = 15 * 60 * 1000, max = 20, message = 'Too many requests. Please try again later.' }) {
+  const store = new Map();
+
+  const timer = setInterval(() => {
+    const now = Date.now();
+    for (const [key, item] of store.entries()) {
+      if (now - item.resetTime > windowMs) {
+        store.delete(key);
+      }
+    }
+  }, 5 * 60 * 1000);
+  if (timer.unref) timer.unref();
+
+  return (req, res, next) => {
+    const rawIp = req.ip || req.headers['x-forwarded-for']?.split(',')[0]?.trim() || req.socket?.remoteAddress || '127.0.0.1';
+    const key = `${rawIp}:${req.baseUrl || ''}${req.path}`;
+    const now = Date.now();
+
+    let record = store.get(key);
+    if (!record || now - record.resetTime > windowMs) {
+      record = { count: 0, resetTime: now };
+    }
+
+    record.count += 1;
+    store.set(key, record);
+
+    if (record.count > max) {
+      const retryAfterSeconds = Math.ceil((windowMs - (now - record.resetTime)) / 1000);
+      res.setHeader('Retry-After', retryAfterSeconds);
+      return res.status(429).json({
+        error: message,
+        retryAfter: retryAfterSeconds
+      });
+    }
+    next();
+  };
+}
+
+const authLimiter = createRateLimiter({
+  windowMs: 15 * 60 * 1000,
+  max: 30,
+  message: 'Too many authentication attempts. Please wait a few minutes before trying again.'
+});
+
+const otpLimiter = createRateLimiter({
+  windowMs: 15 * 60 * 1000,
+  max: 10,
+  message: 'Too many verification code attempts. Please wait 15 minutes before requesting a new code.'
+});
+
+const contactLimiter = createRateLimiter({
+  windowMs: 15 * 60 * 1000,
+  max: 5,
+  message: 'Too many messages sent. Please wait before submitting another contact inquiry.'
+});
+
+// Reservation slot hold window for unpaid bookings (15 minutes)
+const UNPAID_BOOKING_HOLD_MS = 15 * 60 * 1000;
 
 // MongoDB Connection
 mongoose.set('bufferCommands', false); // Disable command buffering so queries fail fast if not connected
@@ -301,7 +364,7 @@ async function getUniqueReferralCode(firstname) {
 }
 
 // Register User
-app.post('/api/auth/register', async (req, res) => {
+app.post('/api/auth/register', authLimiter, async (req, res) => {
   try {
     const { firstname, lastname, email, password, phone, role, services, state, lga, address, businessAddress, location, referralCode, ref } = req.body;
     const cleanEmail = (email || '').trim().toLowerCase();
@@ -402,7 +465,7 @@ app.post('/api/auth/register', async (req, res) => {
 });
 
 // Verify OTP
-app.post('/api/auth/verify', async (req, res) => {
+app.post('/api/auth/verify', otpLimiter, async (req, res) => {
   try {
     const { email, code } = req.body;
     const cleanEmail = (email || '').trim().toLowerCase();
@@ -440,7 +503,7 @@ app.post('/api/auth/verify', async (req, res) => {
 });
 
 // Resend OTP Code
-app.post('/api/auth/resend-otp', async (req, res) => {
+app.post('/api/auth/resend-otp', otpLimiter, async (req, res) => {
   try {
     const { email } = req.body;
     const cleanEmail = (email || '').trim().toLowerCase();
@@ -470,7 +533,7 @@ app.post('/api/auth/resend-otp', async (req, res) => {
 });
 
 // Login User
-app.post('/api/auth/login', async (req, res) => {
+app.post('/api/auth/login', authLimiter, async (req, res) => {
   try {
     const { email, password, role } = req.body;
     const cleanEmail = (email || '').trim().toLowerCase();
@@ -533,7 +596,7 @@ app.post('/api/auth/login', async (req, res) => {
 });
 
 // Request Password Reset OTP
-app.post('/api/auth/forgot-password', async (req, res) => {
+app.post('/api/auth/forgot-password', authLimiter, async (req, res) => {
   try {
     const { email } = req.body;
     if (!email) return res.status(400).json({ error: 'Email address is required' });
@@ -565,7 +628,7 @@ app.post('/api/auth/forgot-password', async (req, res) => {
 });
 
 // Verify Password Reset OTP
-app.post('/api/auth/verify-reset-otp', async (req, res) => {
+app.post('/api/auth/verify-reset-otp', otpLimiter, async (req, res) => {
   try {
     const { email, otpCode } = req.body;
     if (!email || !otpCode) return res.status(400).json({ error: 'Email and OTP code are required.' });
@@ -589,7 +652,7 @@ app.post('/api/auth/verify-reset-otp', async (req, res) => {
 });
 
 // Complete Password Reset
-app.post('/api/auth/reset-password', async (req, res) => {
+app.post('/api/auth/reset-password', otpLimiter, async (req, res) => {
   try {
     const { email, otpCode, newPassword } = req.body;
     if (!email || !otpCode || !newPassword) {
@@ -1309,7 +1372,7 @@ app.get('/api/bookings/busy-slots', async (req, res) => {
       status: { $in: ['pending', 'accepted', 'confirmed'] },
       $or: [
         { paymentStatus: { $in: ['paid_wallet', 'paid_paystack', 'paid'] } },
-        { createdAt: { $gte: new Date(Date.now() - 30 * 60 * 1000) } } // Only hold slot for 30 mins if unpaid
+        { createdAt: { $gte: new Date(Date.now() - UNPAID_BOOKING_HOLD_MS) } } // Only hold slot for 15 mins if unpaid
       ]
     };
 
@@ -1402,7 +1465,7 @@ app.post('/api/bookings', authenticateToken, async (req, res) => {
         {
           $or: [
             { paymentStatus: { $in: ['paid_wallet', 'paid_paystack', 'paid'] } },
-            { createdAt: { $gte: new Date(Date.now() - 30 * 60 * 1000) } }
+            { createdAt: { $gte: new Date(Date.now() - UNPAID_BOOKING_HOLD_MS) } }
           ]
         }
       ]
@@ -2881,7 +2944,7 @@ app.post('/api/messages/inquiry', authenticateToken, async (req, res) => {
 });
 
 // Contact Us Form Submission
-app.post('/api/contact', async (req, res) => {
+app.post('/api/contact', contactLimiter, async (req, res) => {
   try {
     const { name, email, message } = req.body;
     if (!name || !email || !message) {

@@ -17,15 +17,30 @@ export const Payment = () => {
   };
 
   const BOOKING_PAYSTACK_LINK = 'https://paystack.shop/pay/b4vxo8cn6o';
-  const isBooking = Boolean(checkoutData.bookingId);
+  // Recover booking context from sessionStorage if page is refreshed or returning from external Paystack redirect
+  const savedBookingId = typeof sessionStorage !== 'undefined' ? sessionStorage.getItem('sc_pending_booking_id') : null;
+  const savedBookingAmount = typeof sessionStorage !== 'undefined' ? sessionStorage.getItem('sc_pending_booking_amount') : null;
+  const savedBookingTitle = typeof sessionStorage !== 'undefined' ? sessionStorage.getItem('sc_pending_booking_title') : null;
+
+  const effectiveBookingId = checkoutData.bookingId || savedBookingId || undefined;
+  const isBooking = Boolean(effectiveBookingId);
   const isOrder = Boolean(checkoutData.orderId);
   const isTopup = Boolean(checkoutData.isTopup || checkoutData.title === 'Wallet Funding');
-  const amount = Number(checkoutData.amount || checkoutData.totalPrice || 0);
+  const amount = Number(checkoutData.amount || checkoutData.totalPrice || (isBooking && savedBookingAmount ? savedBookingAmount : 0));
   const [activeMethod, setActiveMethod] = useState(isTopup ? 'card' : 'wallet'); // 'wallet' | 'card' | 'transfer'
 
   // Booking Dedicated Page State
   const [bookingRefInput, setBookingRefInput] = useState('');
   const [openedPaystackPage, setOpenedPaystackPage] = useState(false);
+
+  // Sync booking details to sessionStorage for resilient return from Paystack
+  useEffect(() => {
+    if (checkoutData.bookingId) {
+      sessionStorage.setItem('sc_pending_booking_id', checkoutData.bookingId);
+      if (amount) sessionStorage.setItem('sc_pending_booking_amount', String(amount));
+      if (checkoutData.title) sessionStorage.setItem('sc_pending_booking_title', checkoutData.title);
+    }
+  }, [checkoutData.bookingId, amount, checkoutData.title]);
 
   // Wallet State
   const [walletBalance, setWalletBalance] = useState(0);
@@ -63,9 +78,15 @@ export const Payment = () => {
     try {
       await api.verifyPaystackPayment({
         reference: cleanRef,
-        bookingId: checkoutData.bookingId,
+        bookingId: effectiveBookingId,
         amount,
       });
+      // Clear saved booking session storage once successfully verified
+      try {
+        sessionStorage.removeItem('sc_pending_booking_id');
+        sessionStorage.removeItem('sc_pending_booking_amount');
+        sessionStorage.removeItem('sc_pending_booking_title');
+      } catch (_) {}
       showToast('🎉 Booking payment verified via Paystack! Request sent to specialist to accept.', 'success');
       try {
         window.history.replaceState({}, document.title, window.location.pathname);
@@ -86,14 +107,14 @@ export const Payment = () => {
 
   // Auto-verify if returning from Paystack redirect with reference / trxref
   useEffect(() => {
-    if (isBooking && checkoutData.bookingId) {
+    if (isBooking && effectiveBookingId) {
       const params = new URLSearchParams(location.search);
       const queryRef = params.get('reference') || params.get('trxref');
       if (queryRef) {
         handleVerifyBookingReference(queryRef);
       }
     }
-  }, [location.search, isBooking, checkoutData.bookingId]);
+  }, [location.search, isBooking, effectiveBookingId]);
 
   const handleWalletPay = async () => {
     if (walletBalance < amount) {
@@ -104,8 +125,13 @@ export const Payment = () => {
 
     setSubmitting(true);
     try {
-      await api.payWithWallet(amount, checkoutData.orderId, checkoutData.bookingId, checkoutData.description || checkoutData.title);
-      showToast(checkoutData.bookingId ? 'Payment verified! Request sent to specialist to accept.' : 'Order payment verified via Atelier Wallet! 🎉', 'success');
+      await api.payWithWallet(amount, checkoutData.orderId, effectiveBookingId, checkoutData.description || checkoutData.title);
+      try {
+        sessionStorage.removeItem('sc_pending_booking_id');
+        sessionStorage.removeItem('sc_pending_booking_amount');
+        sessionStorage.removeItem('sc_pending_booking_title');
+      } catch (_) {}
+      showToast(effectiveBookingId ? 'Payment verified! Request sent to specialist to accept.' : 'Order payment verified via Atelier Wallet! 🎉', 'success');
       navigate('/customer-dashboard', { replace: true });
     } catch (err) {
       showToast(err.message || 'Payment failed', 'error');
