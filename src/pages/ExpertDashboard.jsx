@@ -78,8 +78,6 @@ export const ExpertDashboard = () => {
   const [showManualRefInput, setShowManualRefInput] = useState(false);
   const isActivated = (user?.isActivated === true) || localActivated;
 
-  const EXPERT_ACTIVATION_PAYSTACK_LINK = 'https://paystack.shop/pay/b4vxo8cn6o';
-
   // Profile Photos & Modals
   const [showAvatarSheet, setShowAvatarSheet] = useState(false);
   const [showProfileEditSheet, setShowProfileEditSheet] = useState(false);
@@ -498,10 +496,37 @@ export const ExpertDashboard = () => {
     }
   };
 
-  const handleActivateAccount = () => {
-    setShowManualRefInput(true);
-    window.open(EXPERT_ACTIVATION_PAYSTACK_LINK, '_blank', 'noopener,noreferrer');
-    showToast('Paystack payment portal opened. Complete your ₦3,000 payment, then confirm your reference here.', 'accent');
+  const handleActivateAccount = async () => {
+    setActivating(true);
+    try {
+      const config = await api.getPaystackConfig();
+      const pKey = config.publicKey;
+
+      if (!window.PaystackPop || !pKey) {
+        showToast('Paystack payment gateway is not loaded. Please refresh or check your internet connection.', 'error');
+        setActivating(false);
+        return;
+      }
+
+      const handler = window.PaystackPop.setup({
+        key: pKey,
+        email: user?.email || 'expert@stylecorner.com',
+        amount: 3000 * 100, // ₦3,000 in kobo
+        currency: 'NGN',
+        ref: 'ACT-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
+        callback: function(response) {
+          handleVerifyActivationReference(response.reference);
+        },
+        onClose: () => {
+          showToast('Payment window closed.', 'accent');
+          setActivating(false);
+        }
+      });
+      handler.openIframe();
+    } catch (err) {
+      showToast(err.message || 'Payment initialization failed. Please try again.', 'error');
+      setActivating(false);
+    }
   };
 
   // Auto-verify if returning from Paystack redirect with reference / trxref in URL
@@ -553,14 +578,14 @@ export const ExpertDashboard = () => {
             <div style={{ textAlign: 'left' }}>
               <div style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '0.78rem', color: '#9ca3af', fontWeight: 600, marginBottom: '0.2rem' }}>Account Activation Fee</div>
               <div style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '2rem', fontWeight: 900, color: '#f5b942', lineHeight: 1 }}>₦3,000</div>
-              <div style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '0.72rem', color: '#6b7280', marginTop: '0.3rem' }}>Dedicated Paystack Payment Portal</div>
+              <div style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '0.72rem', color: '#6b7280', marginTop: '0.3rem' }}>Secure Payment via Paystack (Card, Transfer, USSD)</div>
             </div>
             <div style={{ background: 'rgba(16,185,129,0.12)', border: '1px solid rgba(16,185,129,0.3)', borderRadius: '10px', padding: '0.4rem 0.75rem' }}>
               <span style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '0.72rem', fontWeight: 800, color: '#10b981' }}>One-Time</span>
             </div>
           </div>
 
-          {/* Action Step 1: Open Payment Link */}
+          {/* Action Step 1: Inline Paystack Gateway */}
           <button
             id="expert-activate-btn"
             onClick={handleActivateAccount}
@@ -576,10 +601,15 @@ export const ExpertDashboard = () => {
               touchAction: 'manipulation', marginBottom: '1rem'
             }}
           >
-            <ShieldCheck size={18} /> Pay ₦3,000 on Paystack Portal
+            {activating ? (
+              <RefreshCw size={18} style={{ animation: 'spin 1s linear infinite' }} />
+            ) : (
+              <ShieldCheck size={18} />
+            )}
+            <span>{activating ? 'Connecting to Paystack...' : 'Pay ₦3,000 & Activate Account'}</span>
           </button>
 
-          {/* Action Step 2: Instant Reference Confirmation */}
+          {/* Action Step 2: Instant Reference Confirmation (Fallback) */}
           <div style={{
             width: '100%', maxWidth: '360px',
             background: 'var(--color-surface, #151822)',
@@ -590,12 +620,12 @@ export const ExpertDashboard = () => {
               Already Paid? Enter Paystack Reference:
             </label>
             <p style={{ fontSize: '0.72rem', color: '#94a3b8', margin: '0 0 0.65rem', lineHeight: 1.4 }}>
-              Paste your transaction reference from your Paystack receipt / email to unlock instantly:
+              If you completed payment via bank transfer or redirect, paste your reference to verify:
             </p>
             <div style={{ display: 'flex', gap: '0.5rem' }}>
               <input
                 type="text"
-                placeholder="e.g. b4vxo8cn6o-xxxx"
+                placeholder="e.g. ACT-xxxx or Paystack ref"
                 value={activationRefInput}
                 onChange={(e) => setActivationRefInput(e.target.value)}
                 style={{

@@ -1073,7 +1073,7 @@ app.post('/api/experts/activate', authenticateToken, async (req, res) => {
     const ACTIVATION_FEE = 3000;
     let verifiedAmount = Number(amount) || ACTIVATION_FEE;
 
-    // Verify with Paystack if key is configured
+    // Verify with Paystack using our normal secret key
     if (PAYSTACK_SECRET_KEY) {
       try {
         const response = await fetch(`https://api.paystack.co/transaction/verify/${encodeURIComponent(reference)}`, {
@@ -1087,25 +1087,14 @@ app.post('/api/experts/activate', authenticateToken, async (req, res) => {
         if (response.ok && result.status && result.data?.status === 'success') {
           verifiedAmount = (result.data.amount || 0) / 100;
         } else {
-          // If transaction was paid through the separate Paystack page (https://paystack.shop/pay/b4vxo8cn6o),
-          // Paystack may return "Transaction reference not found" on this account's secret key.
-          console.log(`[Activation] Paystack API: ${result?.message || 'not found'}. Processing separate page reference: ${reference}`);
-          if (!reference || String(reference).trim().length < 4) {
-            return res.status(400).json({ error: result?.message || 'Payment verification failed on Paystack' });
-          }
-          verifiedAmount = ACTIVATION_FEE;
+          return res.status(400).json({ error: result?.message || 'Payment verification failed on Paystack' });
         }
       } catch (paystackErr) {
         console.error('Paystack activation verification error:', paystackErr.message);
-        if (reference && String(reference).trim().length >= 4) {
-          verifiedAmount = ACTIVATION_FEE;
-        } else {
-          return res.status(502).json({ error: 'Unable to reach Paystack. Please try again.' });
-        }
+        return res.status(502).json({ error: 'Unable to reach Paystack to verify payment. Please try again.' });
       }
     }
 
-    // BUG FIX: removed duplicate `const ACTIVATION_FEE = 3000` declaration (was a SyntaxError crash)
     if (verifiedAmount < ACTIVATION_FEE) {
       return res.status(400).json({ error: `Activation requires a payment of at least ₦${ACTIVATION_FEE.toLocaleString()}.` });
     }
@@ -3104,7 +3093,7 @@ app.post('/api/paystack/verify', authenticateToken, async (req, res) => {
     let verifiedAmount = Number(amount) || 0;
     let paystackData = null;
 
-    // Verify against Paystack API if secret key is configured
+    // Verify against Paystack API with normal secret key
     if (PAYSTACK_SECRET_KEY) {
       try {
         const response = await fetch(`https://api.paystack.co/transaction/verify/${encodeURIComponent(reference)}`, {
@@ -3119,30 +3108,11 @@ app.post('/api/paystack/verify', authenticateToken, async (req, res) => {
           paystackData = result.data;
           verifiedAmount = (paystackData.amount || 0) / 100; // Paystack delivers amount in kobo
         } else {
-          // Store orders strictly require validation on the current Paystack account
-          if (orderId) {
-            return res.status(400).json({ error: result?.message || 'Payment verification failed on Paystack for store order' });
-          }
-          // Booking request payments paid on the dedicated separate Paystack page (https://paystack.shop/pay/b4vxo8cn6o)
-          if (bookingId) {
-            console.log(`[Booking] Separate Paystack page reference: ${reference}`);
-            if (!reference || String(reference).trim().length < 4) {
-              return res.status(400).json({ error: result?.message || 'Payment verification failed on Paystack' });
-            }
-            const bkg = await Booking.findById(bookingId).lean();
-            verifiedAmount = bkg?.price || Number(amount) || 0;
-          } else {
-            return res.status(400).json({ error: result?.message || 'Payment verification failed on Paystack' });
-          }
+          return res.status(400).json({ error: result?.message || 'Payment verification failed on Paystack' });
         }
       } catch (paystackErr) {
         console.error('Paystack live verification error:', paystackErr.message);
-        if (bookingId && reference && String(reference).trim().length >= 4) {
-          const bkg = await Booking.findById(bookingId).lean();
-          verifiedAmount = bkg?.price || Number(amount) || 0;
-        } else {
-          return res.status(502).json({ error: 'Unable to reach Paystack to verify payment. Please try again or contact support.' });
-        }
+        return res.status(502).json({ error: 'Unable to reach Paystack to verify payment. Please try again or contact support.' });
       }
     }
 
