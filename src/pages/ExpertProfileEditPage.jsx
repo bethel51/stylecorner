@@ -14,12 +14,14 @@ import {
 } from 'lucide-react';
 import { PageContainer } from '../components/common/PageContainer';
 import { useAuth } from '../context/AuthContext';
+import { useTheme } from '../context/ThemeContext';
 import { uploadToCloudinary } from '../services/cloudinary';
 import { LocationSelector } from '../components/store/LocationSelector';
 
 export const ExpertProfileEditPage = () => {
   const navigate = useNavigate();
   const { user, updateProfile, showToast } = useAuth();
+  const { isDark } = useTheme();
 
   const [savingProfile, setSavingProfile] = useState(false);
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
@@ -127,11 +129,11 @@ export const ExpertProfileEditPage = () => {
               display: 'inline-flex',
               alignItems: 'center',
               gap: '0.45rem',
-              background: 'rgba(255, 255, 255, 0.05)',
-              border: '1px solid rgba(255, 255, 255, 0.1)',
+              background: isDark ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0,0,0,0.04)',
+              border: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : '1px solid rgba(0,0,0,0.08)',
               borderRadius: '12px',
               padding: '0.55rem 0.95rem',
-              color: '#e2e8f0',
+              color: isDark ? '#e2e8f0' : '#0F172A',
               fontFamily: 'Plus Jakarta Sans',
               fontSize: '0.84rem',
               fontWeight: 700,
@@ -145,10 +147,10 @@ export const ExpertProfileEditPage = () => {
 
         {/* Page Title */}
         <div style={{ marginBottom: '1.5rem' }}>
-          <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', color: '#f5b942', fontSize: '0.76rem', fontWeight: 800, fontFamily: 'Plus Jakarta Sans', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: '0.35rem' }}>
+          <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', color: isDark ? '#f5b942' : '#b47806', fontSize: '0.76rem', fontWeight: 800, fontFamily: 'Plus Jakarta Sans', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: '0.35rem' }}>
             <Sparkles size={13} /> Specialist Identity & Studio Info
           </div>
-          <h1 style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '1.9rem', fontWeight: 900, color: '#ffffff', margin: 0, lineHeight: 1.2 }}>
+          <h1 style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '1.9rem', fontWeight: 900, color: isDark ? '#ffffff' : '#0F172A', margin: 0, lineHeight: 1.2 }}>
             Edit Profile & Studio Location
           </h1>
           <p style={{ color: '#94a3b8', fontSize: '0.86rem', marginTop: '0.35rem', marginBottom: 0 }}>
@@ -159,15 +161,15 @@ export const ExpertProfileEditPage = () => {
         {/* Photos Card */}
         <div
           style={{
-            background: '#151824',
+            background: isDark ? '#151824' : '#ffffff',
             borderRadius: '24px',
-            border: '1px solid rgba(255, 255, 255, 0.08)',
+            border: isDark ? '1px solid rgba(255, 255, 255, 0.08)' : '1px solid rgba(0,0,0,0.08)',
             padding: '1.5rem',
             marginBottom: '1.5rem',
-            boxShadow: '0 8px 24px -10px rgba(0, 0, 0, 0.5)',
+            boxShadow: isDark ? '0 8px 24px -10px rgba(0, 0, 0, 0.5)' : '0 4px 16px rgba(0,0,0,0.05)',
           }}
         >
-          <h3 style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '1.05rem', fontWeight: 800, color: '#ffffff', margin: '0 0 1rem' }}>
+          <h3 style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '1.05rem', fontWeight: 800, color: isDark ? '#ffffff' : '#0F172A', margin: '0 0 1rem' }}>
             Profile & Banner Visuals
           </h3>
 
@@ -207,7 +209,7 @@ export const ExpertProfileEditPage = () => {
                   alignItems: 'center',
                   justifyContent: 'center',
                   cursor: uploadingAvatar ? 'wait' : 'pointer',
-                  border: '2px solid #151824',
+                  border: isDark ? '2px solid #151824' : '2px solid #ffffff',
                   boxShadow: '0 2px 8px rgba(0,0,0,0.4)',
                 }}
                 title="Change Avatar Photo"
@@ -224,7 +226,7 @@ export const ExpertProfileEditPage = () => {
             </div>
 
             <div style={{ flex: 1, minWidth: '180px' }}>
-              <div style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '0.94rem', fontWeight: 800, color: '#ffffff' }}>
+              <div style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '0.94rem', fontWeight: 800, color: isDark ? '#ffffff' : '#0F172A' }}>
                 {uploadingAvatar ? 'Uploading avatar…' : 'Specialist Avatar Photo'}
               </div>
               <p style={{ fontSize: '0.76rem', color: '#94a3b8', margin: '0.2rem 0 0.5rem', lineHeight: 1.4 }}>
@@ -264,16 +266,17 @@ export const ExpertProfileEditPage = () => {
           
           <div
             style={{
-              background: '#151824',
+              background: isDark ? '#151824' : '#ffffff',
               borderRadius: '24px',
-              border: '1px solid rgba(255, 255, 255, 0.08)',
+              border: isDark ? '1px solid rgba(255, 255, 255, 0.08)' : '1px solid rgba(0, 0, 0, 0.08)',
               padding: '1.5rem',
               display: 'flex',
               flexDirection: 'column',
               gap: '1rem',
+              boxShadow: isDark ? 'none' : '0 4px 16px rgba(0,0,0,0.04)',
             }}
           >
-            <h3 style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '1.05rem', fontWeight: 800, color: '#ffffff', margin: 0 }}>
+            <h3 style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '1.05rem', fontWeight: 800, color: isDark ? '#ffffff' : '#0F172A', margin: 0 }}>
               Specialist Information
             </h3>
 
@@ -286,7 +289,12 @@ export const ExpertProfileEditPage = () => {
                   value={expertProfileForm.firstname}
                   onChange={(e) => setExpertProfileForm((p) => ({ ...p, firstname: e.target.value }))}
                   className="app-input"
-                  style={{ fontSize: '16px', background: '#0e111a', border: '1px solid rgba(255,255,255,0.1)' }}
+                  style={{
+                    fontSize: '16px',
+                    background: isDark ? '#0e111a' : '#f8fafc',
+                    border: isDark ? '1px solid rgba(255,255,255,0.1)' : '1px solid rgba(0,0,0,0.1)',
+                    color: isDark ? '#ffffff' : '#0F172A',
+                  }}
                   required
                 />
               </div>
@@ -298,7 +306,12 @@ export const ExpertProfileEditPage = () => {
                   value={expertProfileForm.lastname}
                   onChange={(e) => setExpertProfileForm((p) => ({ ...p, lastname: e.target.value }))}
                   className="app-input"
-                  style={{ fontSize: '16px', background: '#0e111a', border: '1px solid rgba(255,255,255,0.1)' }}
+                  style={{
+                    fontSize: '16px',
+                    background: isDark ? '#0e111a' : '#f8fafc',
+                    border: isDark ? '1px solid rgba(255,255,255,0.1)' : '1px solid rgba(0,0,0,0.1)',
+                    color: isDark ? '#ffffff' : '#0F172A',
+                  }}
                 />
               </div>
             </div>
@@ -312,7 +325,12 @@ export const ExpertProfileEditPage = () => {
                 onChange={(e) => setExpertProfileForm((p) => ({ ...p, phone: e.target.value }))}
                 className="app-input"
                 placeholder="e.g. +234 801 234 5678"
-                style={{ fontSize: '16px', background: '#0e111a', border: '1px solid rgba(255,255,255,0.1)' }}
+                style={{
+                  fontSize: '16px',
+                  background: isDark ? '#0e111a' : '#f8fafc',
+                  border: isDark ? '1px solid rgba(255,255,255,0.1)' : '1px solid rgba(0,0,0,0.1)',
+                  color: isDark ? '#ffffff' : '#0F172A',
+                }}
                 required
               />
             </div>
@@ -326,7 +344,12 @@ export const ExpertProfileEditPage = () => {
                 onChange={(e) => setExpertProfileForm((p) => ({ ...p, title: e.target.value }))}
                 className="app-input"
                 placeholder="e.g. Master Stylist & Colorist, Certified Lash Aesthetician"
-                style={{ fontSize: '16px', background: '#0e111a', border: '1px solid rgba(255,255,255,0.1)' }}
+                style={{
+                  fontSize: '16px',
+                  background: isDark ? '#0e111a' : '#f8fafc',
+                  border: isDark ? '1px solid rgba(255,255,255,0.1)' : '1px solid rgba(0,0,0,0.1)',
+                  color: isDark ? '#ffffff' : '#0F172A',
+                }}
                 required
               />
             </div>
@@ -340,7 +363,13 @@ export const ExpertProfileEditPage = () => {
                 onChange={(e) => setExpertProfileForm((p) => ({ ...p, bio: e.target.value }))}
                 className="app-input"
                 placeholder="Share your experience, specialties, techniques, and why clients love booking with you..."
-                style={{ fontSize: '16px', background: '#0e111a', border: '1px solid rgba(255,255,255,0.1)', resize: 'vertical' }}
+                style={{
+                  fontSize: '16px',
+                  background: isDark ? '#0e111a' : '#f8fafc',
+                  border: isDark ? '1px solid rgba(255,255,255,0.1)' : '1px solid rgba(0,0,0,0.1)',
+                  color: isDark ? '#ffffff' : '#0F172A',
+                  resize: 'vertical',
+                }}
               />
             </div>
           </div>
@@ -348,22 +377,23 @@ export const ExpertProfileEditPage = () => {
           {/* Location Card */}
           <div
             style={{
-              background: '#151824',
+              background: isDark ? '#151824' : '#ffffff',
               borderRadius: '24px',
-              border: '1px solid rgba(255, 255, 255, 0.08)',
+              border: isDark ? '1px solid rgba(255, 255, 255, 0.08)' : '1px solid rgba(0, 0, 0, 0.08)',
               padding: '1.5rem',
               display: 'flex',
               flexDirection: 'column',
               gap: '1rem',
+              boxShadow: isDark ? 'none' : '0 4px 16px rgba(0,0,0,0.04)',
             }}
           >
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', color: '#f5b942', fontWeight: 800, fontFamily: 'Plus Jakarta Sans' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', color: isDark ? '#f5b942' : '#b47806', fontWeight: 800, fontFamily: 'Plus Jakarta Sans' }}>
               <MapPin size={16} />
-              <h3 style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '1.05rem', fontWeight: 800, color: '#ffffff', margin: 0 }}>
+              <h3 style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '1.05rem', fontWeight: 800, color: isDark ? '#ffffff' : '#0F172A', margin: 0 }}>
                 Business Location & Operating Area
               </h3>
             </div>
-            <p style={{ color: '#94a3b8', fontSize: '0.8rem', margin: '0 0 0.5rem', lineHeight: 1.4 }}>
+            <p style={{ color: isDark ? '#94a3b8' : '#64748b', fontSize: '0.8rem', margin: '0 0 0.5rem', lineHeight: 1.4 }}>
               This location determines which local clients see your availability when searching for nearby specialists.
             </p>
 
@@ -377,7 +407,12 @@ export const ExpertProfileEditPage = () => {
                 onChange={(e) => setExpertProfileForm((p) => ({ ...p, businessAddress: e.target.value }))}
                 className="app-input"
                 placeholder="e.g. 23 Allen Avenue, Ikeja, Lagos"
-                style={{ fontSize: '16px', background: '#0e111a', border: '1px solid rgba(255,255,255,0.1)' }}
+                style={{
+                  fontSize: '16px',
+                  background: isDark ? '#0e111a' : '#f8fafc',
+                  border: isDark ? '1px solid rgba(255,255,255,0.1)' : '1px solid rgba(0,0,0,0.1)',
+                  color: isDark ? '#ffffff' : '#0F172A',
+                }}
               />
             </div>
           </div>

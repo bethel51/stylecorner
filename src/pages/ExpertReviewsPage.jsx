@@ -18,11 +18,13 @@ import {
 } from 'lucide-react';
 import { PageContainer } from '../components/common/PageContainer';
 import { useAuth } from '../context/AuthContext';
+import { useTheme } from '../context/ThemeContext';
 import { api } from '../services/api';
 
 export const ExpertReviewsPage = () => {
   const navigate = useNavigate();
   const { user, showToast } = useAuth();
+  const { isDark } = useTheme();
 
   const [reviews, setReviews] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -124,11 +126,11 @@ export const ExpertReviewsPage = () => {
               display: 'inline-flex',
               alignItems: 'center',
               gap: '0.45rem',
-              background: 'rgba(255, 255, 255, 0.05)',
-              border: '1px solid rgba(255, 255, 255, 0.1)',
+              background: isDark ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0,0,0,0.04)',
+              border: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : '1px solid rgba(0,0,0,0.08)',
               borderRadius: '12px',
               padding: '0.55rem 0.95rem',
-              color: '#e2e8f0',
+              color: isDark ? '#e2e8f0' : '#0F172A',
               fontFamily: 'Plus Jakarta Sans',
               fontSize: '0.84rem',
               fontWeight: 700,
@@ -167,8 +169,8 @@ export const ExpertReviewsPage = () => {
                 width: '38px',
                 height: '38px',
                 borderRadius: '12px',
-                background: 'rgba(255, 255, 255, 0.05)',
-                border: '1px solid rgba(255, 255, 255, 0.1)',
+                background: isDark ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0,0,0,0.04)',
+                border: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : '1px solid rgba(0,0,0,0.08)',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
@@ -187,7 +189,7 @@ export const ExpertReviewsPage = () => {
           <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', color: '#f5b942', fontSize: '0.76rem', fontWeight: 800, fontFamily: 'Plus Jakarta Sans', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: '0.35rem' }}>
             <Sparkles size={13} /> Specialist Reputation & Trust
           </div>
-          <h1 style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '1.9rem', fontWeight: 900, color: '#ffffff', margin: 0, lineHeight: 1.2 }}>
+          <h1 style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '1.9rem', fontWeight: 900, color: isDark ? '#ffffff' : '#0F172A', margin: 0, lineHeight: 1.2 }}>
             Client Reviews & Ratings
           </h1>
           <p style={{ color: '#94a3b8', fontSize: '0.86rem', marginTop: '0.35rem', marginBottom: 0 }}>
@@ -198,12 +200,12 @@ export const ExpertReviewsPage = () => {
         {/* Hero Rating Summary Card */}
         <div
           style={{
-            background: 'linear-gradient(135deg, rgba(245, 185, 66, 0.12) 0%, #151824 45%, #0f121a 100%)',
+            background: isDark ? 'linear-gradient(135deg, rgba(245, 185, 66, 0.12) 0%, #151824 45%, #0f121a 100%)' : 'linear-gradient(135deg, rgba(245, 185, 66, 0.08) 0%, #ffffff 45%, #fdfbf7 100%)',
             border: '1.5px solid rgba(245, 185, 66, 0.3)',
             borderRadius: '24px',
             padding: '1.5rem',
             marginBottom: '1.5rem',
-            boxShadow: '0 16px 36px -12px rgba(0, 0, 0, 0.6), 0 0 20px rgba(245, 185, 66, 0.06)',
+            boxShadow: isDark ? '0 16px 36px -12px rgba(0, 0, 0, 0.6), 0 0 20px rgba(245, 185, 66, 0.06)' : '0 8px 24px rgba(0,0,0,0.06)',
             display: 'grid',
             gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))',
             gap: '1.5rem',
@@ -245,17 +247,17 @@ export const ExpertReviewsPage = () => {
               <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem', background: 'rgba(16, 185, 129, 0.15)', border: '1px solid rgba(16, 185, 129, 0.3)', color: '#10b981', padding: '0.2rem 0.55rem', borderRadius: '50px', fontSize: '0.72rem', fontWeight: 800, fontFamily: 'Plus Jakarta Sans', marginBottom: '0.35rem' }}>
                 <ShieldCheck size={12} /> 100% Verified Clients
               </div>
-              <h3 style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '1.15rem', fontWeight: 800, color: '#ffffff', margin: 0 }}>
+              <h3 style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '1.15rem', fontWeight: 800, color: isDark ? '#ffffff' : '#0F172A', margin: 0 }}>
                 Overall Specialist Rating
               </h3>
               <p style={{ fontSize: '0.78rem', color: '#94a3b8', margin: '0.2rem 0 0' }}>
-                Calculated from <strong style={{ color: '#ffffff' }}>{totalReviews}</strong> {totalReviews === 1 ? 'verified review' : 'verified reviews'}
+                Calculated from <strong style={{ color: isDark ? '#ffffff' : '#0F172A' }}>{totalReviews}</strong> {totalReviews === 1 ? 'verified review' : 'verified reviews'}
               </p>
             </div>
           </div>
 
           {/* Star Rating Breakdown Bars */}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem', borderLeft: '1px solid rgba(255, 255, 255, 0.08)', paddingLeft: '1.25rem' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem', borderLeft: isDark ? '1px solid rgba(255, 255, 255, 0.08)' : '1px solid rgba(0,0,0,0.08)', paddingLeft: '1.25rem' }}>
             {[5, 4, 3, 2, 1].map((star) => {
               const count = starCounts[star] || 0;
               const percent = totalReviews > 0 ? (count / totalReviews) * 100 : 0;
@@ -296,15 +298,16 @@ export const ExpertReviewsPage = () => {
               onChange={(e) => setSearchQuery(e.target.value)}
               style={{
                 width: '100%',
-                background: '#151824',
-                border: '1px solid rgba(255, 255, 255, 0.1)',
+                background: isDark ? '#151824' : '#ffffff',
+                border: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : '1px solid rgba(0, 0, 0, 0.1)',
                 borderRadius: '14px',
                 padding: '0.75rem 1rem 0.75rem 2.6rem',
-                color: '#ffffff',
+                color: isDark ? '#ffffff' : '#0F172A',
                 fontFamily: 'Plus Jakarta Sans',
                 fontSize: '0.88rem',
                 outline: 'none',
                 boxSizing: 'border-box',
+                boxShadow: isDark ? 'none' : '0 2px 8px rgba(0,0,0,0.03)',
               }}
             />
           </div>
@@ -325,9 +328,11 @@ export const ExpertReviewsPage = () => {
                   key={chip.id}
                   onClick={() => setStarFilter(chip.id)}
                   style={{
-                    background: active ? '#f5b942' : '#151824',
-                    color: active ? '#0c0e14' : '#94a3b8',
-                    border: active ? '1px solid #f5b942' : '1px solid rgba(255, 255, 255, 0.08)',
+                    background: active ? '#f5b942' : (isDark ? '#151824' : '#ffffff'),
+                    color: active ? '#0c0e14' : (isDark ? '#94a3b8' : '#64748b'),
+                    border: active
+                      ? '1px solid #f5b942'
+                      : (isDark ? '1px solid rgba(255, 255, 255, 0.08)' : '1px solid rgba(0, 0, 0, 0.08)'),
                     borderRadius: '50px',
                     padding: '0.4rem 0.85rem',
                     fontFamily: 'Plus Jakarta Sans',
@@ -335,6 +340,7 @@ export const ExpertReviewsPage = () => {
                     fontWeight: 800,
                     cursor: 'pointer',
                     whiteSpace: 'nowrap',
+                    boxShadow: isDark ? 'none' : '0 2px 6px rgba(0,0,0,0.02)',
                     transition: 'all 0.15s ease',
                   }}
                 >
@@ -352,10 +358,10 @@ export const ExpertReviewsPage = () => {
               <div
                 key={n}
                 style={{
-                  background: '#151824',
+                  background: isDark ? '#151824' : '#ffffff',
                   borderRadius: '18px',
                   padding: '1.25rem',
-                  border: '1px solid rgba(255, 255, 255, 0.06)',
+                  border: isDark ? '1px solid rgba(255, 255, 255, 0.06)' : '1px solid rgba(0, 0, 0, 0.06)',
                   height: '110px',
                   opacity: 0.5,
                   animation: 'pulse 1.5s ease-in-out infinite',
@@ -366,20 +372,21 @@ export const ExpertReviewsPage = () => {
         ) : filteredReviews.length === 0 ? (
           <div
             style={{
-              background: '#151824',
+              background: isDark ? '#151824' : '#ffffff',
               borderRadius: '22px',
               padding: '3.5rem 1.5rem',
               textAlign: 'center',
-              border: '1px solid rgba(255, 255, 255, 0.08)',
+              border: isDark ? '1px solid rgba(255, 255, 255, 0.08)' : '1px solid rgba(0, 0, 0, 0.08)',
+              boxShadow: isDark ? 'none' : '0 4px 20px rgba(0, 0, 0, 0.04)',
             }}
           >
             <div style={{ width: '64px', height: '64px', borderRadius: '50%', background: 'rgba(245, 185, 66, 0.12)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 1rem', color: '#f5b942' }}>
               <Star size={32} />
             </div>
-            <h3 style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '1.25rem', fontWeight: 800, color: '#ffffff', margin: '0 0 0.4rem' }}>
+            <h3 style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '1.25rem', fontWeight: 800, color: isDark ? '#ffffff' : '#0F172A', margin: '0 0 0.4rem' }}>
               {searchQuery || starFilter !== 'all' ? 'No matching reviews found' : 'No client reviews yet'}
             </h3>
-            <p style={{ color: '#94a3b8', fontSize: '0.86rem', maxWidth: '420px', margin: '0 auto 1.5rem', lineHeight: 1.5 }}>
+            <p style={{ color: isDark ? '#94a3b8' : '#64748b', fontSize: '0.86rem', maxWidth: '420px', margin: '0 auto 1.5rem', lineHeight: 1.5 }}>
               {searchQuery || starFilter !== 'all'
                 ? 'Try adjusting your search terms or filter selection.'
                 : 'As verified clients complete their scheduled appointments with you, their ratings and reviews will automatically appear on this page.'}
@@ -421,11 +428,11 @@ export const ExpertReviewsPage = () => {
                 <div
                   key={r._id || idx}
                   style={{
-                    background: '#151824',
+                    background: isDark ? '#151824' : '#ffffff',
                     borderRadius: '20px',
                     padding: '1.25rem',
-                    border: '1px solid rgba(255, 255, 255, 0.08)',
-                    boxShadow: '0 8px 24px -10px rgba(0, 0, 0, 0.4)',
+                    border: isDark ? '1px solid rgba(255, 255, 255, 0.08)' : '1px solid rgba(0, 0, 0, 0.08)',
+                    boxShadow: isDark ? '0 8px 24px -10px rgba(0, 0, 0, 0.4)' : '0 4px 16px rgba(0, 0, 0, 0.04)',
                     transition: 'border-color 0.2s ease',
                   }}
                 >
@@ -453,7 +460,7 @@ export const ExpertReviewsPage = () => {
                       </div>
                       <div>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexWrap: 'wrap' }}>
-                          <span style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '0.98rem', fontWeight: 800, color: '#ffffff' }}>
+                          <span style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '0.98rem', fontWeight: 800, color: isDark ? '#ffffff' : '#0F172A' }}>
                             {r.customerName || 'Verified Client'}
                           </span>
                           <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.2rem', background: 'rgba(16, 185, 129, 0.12)', color: '#10b981', fontSize: '0.68rem', fontWeight: 800, fontFamily: 'Plus Jakarta Sans', padding: '0.1rem 0.45rem', borderRadius: '50px' }}>
@@ -461,7 +468,7 @@ export const ExpertReviewsPage = () => {
                           </span>
                         </div>
                         <div style={{ fontSize: '0.72rem', color: '#64748b', marginTop: '0.15rem' }}>
-                          Service: <span style={{ color: '#94a3b8', fontWeight: 600 }}>{r.serviceName || r.service || 'Specialist Appointment'}</span> • {r.createdAt ? new Date(r.createdAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) : 'Recent'}
+                          Service: <span style={{ color: isDark ? '#94a3b8' : '#475569', fontWeight: 600 }}>{r.serviceName || r.service || 'Specialist Appointment'}</span> • {r.createdAt ? new Date(r.createdAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) : 'Recent'}
                         </div>
                       </div>
                     </div>
@@ -492,11 +499,11 @@ export const ExpertReviewsPage = () => {
                   {r.comment && (
                     <div
                       style={{
-                        background: 'rgba(255, 255, 255, 0.03)',
-                        border: '1px solid rgba(255, 255, 255, 0.05)',
+                        background: isDark ? 'rgba(255, 255, 255, 0.03)' : 'rgba(0, 0, 0, 0.02)',
+                        border: isDark ? '1px solid rgba(255, 255, 255, 0.05)' : '1px solid rgba(0, 0, 0, 0.06)',
                         borderRadius: '12px',
                         padding: '0.85rem 1rem',
-                        color: '#e2e8f0',
+                        color: isDark ? '#e2e8f0' : '#334155',
                         fontSize: '0.86rem',
                         lineHeight: 1.5,
                         fontStyle: 'italic',

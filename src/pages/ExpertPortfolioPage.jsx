@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { PageContainer } from '../components/common/PageContainer';
 import { useAuth } from '../context/AuthContext';
+import { useTheme } from '../context/ThemeContext';
 import { api } from '../services/api';
 import { uploadToCloudinary } from '../services/cloudinary';
 
@@ -34,6 +35,7 @@ const portfolioServices = [
 export const ExpertPortfolioPage = () => {
   const navigate = useNavigate();
   const { user, showToast } = useAuth();
+  const { isDark } = useTheme();
 
   const [portfolio, setPortfolio] = useState([]);
   const [selectedCategory, setSelectedCategory] = useState('All');
@@ -145,11 +147,11 @@ export const ExpertPortfolioPage = () => {
               display: 'inline-flex',
               alignItems: 'center',
               gap: '0.45rem',
-              background: 'rgba(255, 255, 255, 0.05)',
-              border: '1px solid rgba(255, 255, 255, 0.1)',
+              background: isDark ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0,0,0,0.04)',
+              border: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : '1px solid rgba(0,0,0,0.08)',
               borderRadius: '12px',
               padding: '0.55rem 0.95rem',
-              color: '#e2e8f0',
+              color: isDark ? '#e2e8f0' : '#0F172A',
               fontFamily: 'Plus Jakarta Sans',
               fontSize: '0.84rem',
               fontWeight: 700,
@@ -166,8 +168,8 @@ export const ExpertPortfolioPage = () => {
               display: 'inline-flex',
               alignItems: 'center',
               gap: '0.45rem',
-              background: showAddForm ? 'rgba(255, 255, 255, 0.1)' : '#f5b942',
-              color: showAddForm ? '#ffffff' : '#0c0e14',
+              background: showAddForm ? (isDark ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0,0,0,0.08)') : '#f5b942',
+              color: showAddForm ? (isDark ? '#ffffff' : '#0F172A') : '#0c0e14',
               border: 'none',
               borderRadius: '12px',
               padding: '0.55rem 1rem',
@@ -185,13 +187,13 @@ export const ExpertPortfolioPage = () => {
 
         {/* Page Title */}
         <div style={{ marginBottom: '1.5rem' }}>
-          <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', color: '#f5b942', fontSize: '0.76rem', fontWeight: 800, fontFamily: 'Plus Jakarta Sans', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: '0.35rem' }}>
+          <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', color: isDark ? '#f5b942' : '#b47806', fontSize: '0.76rem', fontWeight: 800, fontFamily: 'Plus Jakarta Sans', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: '0.35rem' }}>
             <BookOpen size={13} /> Visual Proof & Lookbook Showcase
           </div>
-          <h1 style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '1.9rem', fontWeight: 900, color: '#ffffff', margin: 0, lineHeight: 1.2 }}>
+          <h1 style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '1.9rem', fontWeight: 900, color: isDark ? '#ffffff' : '#0F172A', margin: 0, lineHeight: 1.2 }}>
             Portfolio Work & Logbook
           </h1>
-          <p style={{ color: '#94a3b8', fontSize: '0.86rem', marginTop: '0.35rem', marginBottom: 0 }}>
+          <p style={{ color: isDark ? '#94a3b8' : '#64748b', fontSize: '0.86rem', marginTop: '0.35rem', marginBottom: 0 }}>
             Document client hairstyles, beauty transformations, styling durations, and techniques published directly to your public lookbook.
           </p>
         </div>
@@ -200,22 +202,24 @@ export const ExpertPortfolioPage = () => {
         {showAddForm && (
           <div
             style={{
-              background: 'linear-gradient(135deg, rgba(245, 185, 66, 0.08) 0%, #151824 35%, #0f121a 100%)',
+              background: isDark
+                ? 'linear-gradient(135deg, rgba(245, 185, 66, 0.08) 0%, #151824 35%, #0f121a 100%)'
+                : 'linear-gradient(135deg, rgba(245, 185, 66, 0.08) 0%, #ffffff 35%, #fdfbf7 100%)',
               border: '1.5px solid rgba(245, 185, 66, 0.35)',
               borderRadius: '24px',
               padding: '1.5rem',
               marginBottom: '2rem',
-              boxShadow: '0 12px 32px -10px rgba(0, 0, 0, 0.5)',
+              boxShadow: isDark ? '0 12px 32px -10px rgba(0, 0, 0, 0.5)' : '0 6px 24px rgba(0,0,0,0.06)',
             }}
           >
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1rem' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                 <Sparkles size={16} color="#f5b942" />
-                <h3 style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '1.15rem', fontWeight: 800, color: '#ffffff', margin: 0 }}>
+                <h3 style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '1.15rem', fontWeight: 800, color: isDark ? '#ffffff' : '#0F172A', margin: 0 }}>
                   Log Client Transformation
                 </h3>
               </div>
-              <span style={{ fontSize: '0.74rem', color: '#f5b942', fontWeight: 700, fontFamily: 'Plus Jakarta Sans' }}>
+              <span style={{ fontSize: '0.74rem', color: isDark ? '#f5b942' : '#b47806', fontWeight: 700, fontFamily: 'Plus Jakarta Sans' }}>
                 Publishes to Public Lookbook
               </span>
             </div>
@@ -303,7 +307,7 @@ export const ExpertPortfolioPage = () => {
 
               {/* Title */}
               <div>
-                <label style={{ fontSize: '0.78rem', color: '#94a3b8', fontWeight: 700, display: 'block', marginBottom: '0.35rem' }}>
+                <label style={{ fontSize: '0.78rem', color: isDark ? '#94a3b8' : '#64748b', fontWeight: 700, display: 'block', marginBottom: '0.35rem' }}>
                   Transformation Title <span style={{ color: '#ef4444' }}>*</span>
                 </label>
                 <input
@@ -313,11 +317,11 @@ export const ExpertPortfolioPage = () => {
                   onChange={(e) => setWorkForm((p) => ({ ...p, title: e.target.value }))}
                   style={{
                     width: '100%',
-                    background: '#0e111a',
-                    border: '1px solid rgba(255, 255, 255, 0.12)',
+                    background: isDark ? '#0e111a' : '#f8fafc',
+                    border: isDark ? '1px solid rgba(255, 255, 255, 0.12)' : '1px solid rgba(0, 0, 0, 0.1)',
                     borderRadius: '12px',
                     padding: '0.8rem 1rem',
-                    color: '#ffffff',
+                    color: isDark ? '#ffffff' : '#0F172A',
                     fontFamily: 'Plus Jakarta Sans',
                     fontSize: '16px',
                     outline: 'none',
@@ -334,9 +338,9 @@ export const ExpertPortfolioPage = () => {
                       type="button"
                       onClick={() => setWorkForm((p) => ({ ...p, title: chip }))}
                       style={{
-                        background: 'rgba(255,255,255,0.05)',
-                        border: '1px solid rgba(255,255,255,0.08)',
-                        color: '#94a3b8',
+                        background: isDark ? 'rgba(255,255,255,0.05)' : '#f1f5f9',
+                        border: isDark ? '1px solid rgba(255,255,255,0.08)' : '1px solid rgba(0,0,0,0.08)',
+                        color: isDark ? '#94a3b8' : '#64748b',
                         fontSize: '0.72rem',
                         padding: '0.35rem 0.75rem',
                         borderRadius: '50px',
@@ -352,7 +356,7 @@ export const ExpertPortfolioPage = () => {
 
               {/* Service Category */}
               <div>
-                <label style={{ fontSize: '0.78rem', color: '#94a3b8', fontWeight: 700, display: 'block', marginBottom: '0.35rem' }}>
+                <label style={{ fontSize: '0.78rem', color: isDark ? '#94a3b8' : '#64748b', fontWeight: 700, display: 'block', marginBottom: '0.35rem' }}>
                   Service Category <span style={{ color: '#ef4444' }}>*</span>
                 </label>
                 <select
@@ -360,11 +364,11 @@ export const ExpertPortfolioPage = () => {
                   onChange={(e) => setWorkForm((p) => ({ ...p, service: e.target.value }))}
                   style={{
                     width: '100%',
-                    background: '#0e111a',
-                    border: '1px solid rgba(255, 255, 255, 0.12)',
+                    background: isDark ? '#0e111a' : '#f8fafc',
+                    border: isDark ? '1px solid rgba(255, 255, 255, 0.12)' : '1px solid rgba(0, 0, 0, 0.1)',
                     borderRadius: '12px',
                     padding: '0.8rem 1rem',
-                    color: '#ffffff',
+                    color: isDark ? '#ffffff' : '#0F172A',
                     fontFamily: 'Plus Jakarta Sans',
                     fontSize: '16px',
                     outline: 'none',
@@ -372,11 +376,11 @@ export const ExpertPortfolioPage = () => {
                   }}
                 >
                   {portfolioServices.filter((s) => s !== 'All').map((svc) => (
-                    <option key={svc} value={svc} style={{ background: '#151822', color: '#ffffff' }}>
+                    <option key={svc} value={svc} style={{ background: isDark ? '#151822' : '#ffffff', color: isDark ? '#ffffff' : '#0F172A' }}>
                       {svc}
                     </option>
                   ))}
-                  <option value="General" style={{ background: '#151822', color: '#ffffff' }}>
+                  <option value="General" style={{ background: isDark ? '#151822' : '#ffffff', color: isDark ? '#ffffff' : '#0F172A' }}>
                     General / Bespoke Styling
                   </option>
                 </select>
@@ -385,7 +389,7 @@ export const ExpertPortfolioPage = () => {
               {/* Row: Duration & Price */}
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.85rem' }}>
                 <div>
-                  <label style={{ fontSize: '0.78rem', color: '#94a3b8', fontWeight: 700, display: 'block', marginBottom: '0.35rem' }}>
+                  <label style={{ fontSize: '0.78rem', color: isDark ? '#94a3b8' : '#64748b', fontWeight: 700, display: 'block', marginBottom: '0.35rem' }}>
                     Duration
                   </label>
                   <input
@@ -395,11 +399,11 @@ export const ExpertPortfolioPage = () => {
                     onChange={(e) => setWorkForm((p) => ({ ...p, duration: e.target.value }))}
                     style={{
                       width: '100%',
-                      background: '#0e111a',
-                      border: '1px solid rgba(255, 255, 255, 0.12)',
+                      background: isDark ? '#0e111a' : '#f8fafc',
+                      border: isDark ? '1px solid rgba(255, 255, 255, 0.12)' : '1px solid rgba(0, 0, 0, 0.1)',
                       borderRadius: '12px',
                       padding: '0.8rem 1rem',
-                      color: '#ffffff',
+                      color: isDark ? '#ffffff' : '#0F172A',
                       fontFamily: 'Plus Jakarta Sans',
                       fontSize: '16px',
                       outline: 'none',
@@ -409,7 +413,7 @@ export const ExpertPortfolioPage = () => {
                 </div>
 
                 <div>
-                  <label style={{ fontSize: '0.78rem', color: '#94a3b8', fontWeight: 700, display: 'block', marginBottom: '0.35rem' }}>
+                  <label style={{ fontSize: '0.78rem', color: isDark ? '#94a3b8' : '#64748b', fontWeight: 700, display: 'block', marginBottom: '0.35rem' }}>
                     Fee / Value (₦)
                   </label>
                   <input
@@ -419,11 +423,11 @@ export const ExpertPortfolioPage = () => {
                     onChange={(e) => setWorkForm((p) => ({ ...p, price: e.target.value }))}
                     style={{
                       width: '100%',
-                      background: '#0e111a',
-                      border: '1px solid rgba(255, 255, 255, 0.12)',
+                      background: isDark ? '#0e111a' : '#f8fafc',
+                      border: isDark ? '1px solid rgba(255, 255, 255, 0.12)' : '1px solid rgba(0, 0, 0, 0.1)',
                       borderRadius: '12px',
                       padding: '0.8rem 1rem',
-                      color: '#ffffff',
+                      color: isDark ? '#ffffff' : '#0F172A',
                       fontFamily: 'Plus Jakarta Sans',
                       fontSize: '16px',
                       outline: 'none',
@@ -435,7 +439,7 @@ export const ExpertPortfolioPage = () => {
 
               {/* Client & Technique Notes */}
               <div>
-                <label style={{ fontSize: '0.78rem', color: '#94a3b8', fontWeight: 700, display: 'block', marginBottom: '0.35rem' }}>
+                <label style={{ fontSize: '0.78rem', color: isDark ? '#94a3b8' : '#64748b', fontWeight: 700, display: 'block', marginBottom: '0.35rem' }}>
                   Technique, Products & Client Notes (Optional)
                 </label>
                 <textarea
@@ -445,17 +449,16 @@ export const ExpertPortfolioPage = () => {
                   onChange={(e) => setWorkForm((p) => ({ ...p, clientNote: e.target.value }))}
                   style={{
                     width: '100%',
-                    background: '#0e111a',
-                    border: '1px solid rgba(255, 255, 255, 0.12)',
+                    background: isDark ? '#0e111a' : '#f8fafc',
+                    border: isDark ? '1px solid rgba(255, 255, 255, 0.12)' : '1px solid rgba(0, 0, 0, 0.1)',
                     borderRadius: '12px',
                     padding: '0.8rem 1rem',
-                    color: '#ffffff',
+                    color: isDark ? '#ffffff' : '#0F172A',
                     fontFamily: 'Plus Jakarta Sans',
                     fontSize: '16px',
                     outline: 'none',
                     boxSizing: 'border-box',
                     resize: 'vertical',
-                    lineHeight: 1.4,
                   }}
                 />
               </div>
@@ -506,9 +509,9 @@ export const ExpertPortfolioPage = () => {
                 key={cat}
                 onClick={() => setSelectedCategory(cat)}
                 style={{
-                  background: active ? '#f5b942' : '#151824',
-                  color: active ? '#0c0e14' : '#94a3b8',
-                  border: active ? '1px solid #f5b942' : '1px solid rgba(255, 255, 255, 0.08)',
+                  background: active ? '#f5b942' : (isDark ? '#151824' : '#ffffff'),
+                  color: active ? '#0c0e14' : (isDark ? '#94a3b8' : '#64748b'),
+                  border: active ? '1px solid #f5b942' : (isDark ? '1px solid rgba(255, 255, 255, 0.08)' : '1px solid rgba(0, 0, 0, 0.08)'),
                   borderRadius: '50px',
                   padding: '0.4rem 0.95rem',
                   fontFamily: 'Plus Jakarta Sans',
@@ -516,6 +519,7 @@ export const ExpertPortfolioPage = () => {
                   fontWeight: 800,
                   cursor: 'pointer',
                   whiteSpace: 'nowrap',
+                  boxShadow: isDark ? 'none' : '0 2px 6px rgba(0,0,0,0.02)',
                   transition: 'all 0.15s ease',
                 }}
               >
@@ -529,20 +533,21 @@ export const ExpertPortfolioPage = () => {
         {filteredPortfolio.length === 0 ? (
           <div
             style={{
-              background: '#151824',
+              background: isDark ? '#151824' : '#ffffff',
               borderRadius: '22px',
               padding: '3.5rem 1.5rem',
               textAlign: 'center',
-              border: '1px solid rgba(255, 255, 255, 0.08)',
+              border: isDark ? '1px solid rgba(255, 255, 255, 0.08)' : '1px solid rgba(0, 0, 0, 0.08)',
+              boxShadow: isDark ? 'none' : '0 4px 20px rgba(0, 0, 0, 0.04)',
             }}
           >
             <div style={{ width: '64px', height: '64px', borderRadius: '50%', background: 'rgba(245, 185, 66, 0.12)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 1rem', color: '#f5b942' }}>
               <BookOpen size={32} />
             </div>
-            <h3 style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '1.2rem', fontWeight: 800, color: '#ffffff', margin: '0 0 0.35rem' }}>
+            <h3 style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '1.2rem', fontWeight: 800, color: isDark ? '#ffffff' : '#0F172A', margin: '0 0 0.35rem' }}>
               No lookbook transformations logged
             </h3>
-            <p style={{ color: '#94a3b8', fontSize: '0.85rem', maxWidth: '400px', margin: '0 auto 1.5rem', lineHeight: 1.5 }}>
+            <p style={{ color: isDark ? '#94a3b8' : '#64748b', fontSize: '0.85rem', maxWidth: '400px', margin: '0 auto 1.5rem', lineHeight: 1.5 }}>
               Showcase your talent and artistic techniques by documenting client styling sessions.
             </p>
             <button
@@ -560,6 +565,7 @@ export const ExpertPortfolioPage = () => {
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: '0.4rem',
+                boxShadow: '0 4px 14px rgba(245, 185, 66, 0.3)',
               }}
             >
               <Plus size={16} /> Log First Transformation
@@ -581,18 +587,18 @@ export const ExpertPortfolioPage = () => {
                 <div
                   key={itemId}
                   style={{
-                    background: '#151824',
+                    background: isDark ? '#151824' : '#ffffff',
                     borderRadius: '20px',
-                    border: '1px solid rgba(255, 255, 255, 0.08)',
+                    border: isDark ? '1px solid rgba(255, 255, 255, 0.08)' : '1px solid rgba(0, 0, 0, 0.08)',
                     overflow: 'hidden',
                     display: 'flex',
                     flexDirection: 'column',
-                    boxShadow: '0 8px 24px -10px rgba(0, 0, 0, 0.4)',
+                    boxShadow: isDark ? '0 8px 24px -10px rgba(0, 0, 0, 0.4)' : '0 4px 16px rgba(0, 0, 0, 0.04)',
                     transition: 'transform 0.15s ease',
                   }}
                 >
                   {/* Image */}
-                  <div style={{ position: 'relative', width: '100%', height: '180px', background: '#0e111a' }}>
+                  <div style={{ position: 'relative', width: '100%', height: '180px', background: isDark ? '#0e111a' : '#f1f5f9' }}>
                     <img
                       src={img}
                       alt={item.title || 'Client work'}
@@ -643,19 +649,19 @@ export const ExpertPortfolioPage = () => {
 
                   {/* Body Content */}
                   <div style={{ padding: '1rem', display: 'flex', flexDirection: 'column', flex: 1, gap: '0.45rem' }}>
-                    <h4 style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '0.98rem', fontWeight: 800, color: '#ffffff', margin: 0 }}>
+                    <h4 style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '0.98rem', fontWeight: 800, color: isDark ? '#ffffff' : '#0F172A', margin: 0 }}>
                       {item.title || 'Client Work'}
                     </h4>
 
                     {(item.duration || item.price) && (
-                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '0.76rem', color: '#94a3b8', marginTop: '0.2rem' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '0.76rem', color: isDark ? '#94a3b8' : '#64748b', marginTop: '0.2rem' }}>
                         {item.duration && (
                           <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.25rem' }}>
                             <Clock size={12} color="#f5b942" /> {item.duration}
                           </span>
                         )}
                         {item.price && (
-                          <span style={{ fontFamily: 'Plus Jakarta Sans', fontWeight: 900, color: '#f5b942', fontSize: '0.88rem' }}>
+                          <span style={{ fontFamily: 'Plus Jakarta Sans', fontWeight: 900, color: isDark ? '#f5b942' : '#b47806', fontSize: '0.88rem' }}>
                             {item.price.startsWith('₦') ? item.price : `₦${item.price}`}
                           </span>
                         )}
@@ -663,7 +669,7 @@ export const ExpertPortfolioPage = () => {
                     )}
 
                     {(item.clientNote || item.description) && (
-                      <p style={{ margin: '0.25rem 0 0', fontSize: '0.78rem', color: '#cbd5e1', lineHeight: 1.4, fontStyle: 'italic', background: 'rgba(255, 255, 255, 0.03)', padding: '0.5rem', borderRadius: '8px' }}>
+                      <p style={{ margin: '0.25rem 0 0', fontSize: '0.78rem', color: isDark ? '#cbd5e1' : '#475569', lineHeight: 1.4, fontStyle: 'italic', background: isDark ? 'rgba(255, 255, 255, 0.03)' : '#f8fafc', padding: '0.5rem', borderRadius: '8px' }}>
                         "{item.clientNote || item.description}"
                       </p>
                     )}

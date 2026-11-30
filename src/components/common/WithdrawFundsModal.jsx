@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { PopupModal } from './PopupModal';
 import { api } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
+import { useTheme } from '../../context/ThemeContext';
 import {
   CheckCircle,
   AlertTriangle,
@@ -20,6 +21,7 @@ export const WithdrawFundsModal = ({
   onSuccess,
 }) => {
   const { user, showToast } = useAuth();
+  const { isDark } = useTheme();
 
   const [withdrawAmount, setWithdrawAmount] = useState('');
   const [banksList, setBanksList] = useState([]);
@@ -222,7 +224,7 @@ export const WithdrawFundsModal = ({
             <div
               style={{
                 fontSize: '0.72rem',
-                color: windowInfo.isOpen ? '#a7f3d0' : '#cbd5e1',
+                color: windowInfo.isOpen ? '#a7f3d0' : (isDark ? '#cbd5e1' : '#64748b'),
                 marginTop: '0.15rem',
                 lineHeight: 1.4,
               }}
@@ -237,7 +239,7 @@ export const WithdrawFundsModal = ({
         {/* Current Withdrawable Balance Banner */}
         <div
           style={{
-            background: '#1a1e2b',
+            background: isDark ? '#1a1e2b' : '#fefce8',
             border: '1px solid rgba(245, 185, 66, 0.3)',
             borderRadius: '14px',
             padding: '0.75rem 1rem',
@@ -251,7 +253,7 @@ export const WithdrawFundsModal = ({
             <div style={{ fontSize: '0.68rem', color: '#94a3b8', fontWeight: 800, textTransform: 'uppercase' }}>
               Withdrawable Balance
             </div>
-            <div style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '1.25rem', fontWeight: 900, color: '#ffffff' }}>
+            <div style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '1.25rem', fontWeight: 900, color: isDark ? '#ffffff' : '#0F172A' }}>
               ₦{Number(walletBalance).toLocaleString()}
             </div>
           </div>
@@ -328,7 +330,7 @@ export const WithdrawFundsModal = ({
         {resolvingAccount && (
           <div
             style={{
-              background: '#1a1e2b',
+              background: isDark ? '#1a1e2b' : '#fffbeb',
               border: '1px dashed rgba(245, 185, 66, 0.4)',
               borderRadius: '12px',
               padding: '0.75rem',

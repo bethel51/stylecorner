@@ -1271,7 +1271,7 @@ export const ExpertDashboard = () => {
 
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: '0.75rem' }}>
             <button
-              onClick={() => setShowWithdrawModal(true)}
+              onClick={() => navigate('/expert-withdraw')}
               style={{
                 background: 'linear-gradient(135deg, #f5b942 0%, #e0a32d 100%)',
                 color: '#0c0e14',
@@ -1294,7 +1294,7 @@ export const ExpertDashboard = () => {
             </button>
 
             <button
-              onClick={() => navigate('/payment', { state: { title: 'Wallet Funding', amount: 5000, description: 'Direct Deposit to Atelier Wallet', isTopup: true } })}
+              onClick={() => navigate('/expert-topup')}
               style={{
                 background: isDark ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0, 0, 0, 0.05)',
                 color: 'var(--color-text-primary, #ffffff)',

@@ -51,6 +51,10 @@ const routeLoaders = {
   '/expert-appointments': () => import('./pages/ExpertAppointmentsPage'),
   '/expert/chat': () => import('./pages/ExpertChatPage'),
   '/expert-chat': () => import('./pages/ExpertChatPage'),
+  '/expert/withdraw': () => import('./pages/ExpertWithdrawPage'),
+  '/expert-withdraw': () => import('./pages/ExpertWithdrawPage'),
+  '/expert/topup': () => import('./pages/ExpertTopUpPage'),
+  '/expert-topup': () => import('./pages/ExpertTopUpPage'),
   '/order-tracking': () => import('./pages/OrderTrackingPage'),
 };
 
@@ -114,6 +118,8 @@ const ExpertProfileEditPage = safeLazy(() => import('./pages/ExpertProfileEditPa
 const ExpertPortfolioPage = safeLazy(() => import('./pages/ExpertPortfolioPage').then(m => ({ default: m.ExpertPortfolioPage || m.default })));
 const ExpertAppointmentsPage = safeLazy(() => import('./pages/ExpertAppointmentsPage').then(m => ({ default: m.ExpertAppointmentsPage || m.default })));
 const ExpertChatPage = safeLazy(() => import('./pages/ExpertChatPage').then(m => ({ default: m.ExpertChatPage || m.default })));
+const ExpertWithdrawPage = safeLazy(() => import('./pages/ExpertWithdrawPage').then(m => ({ default: m.ExpertWithdrawPage || m.default })));
+const ExpertTopUpPage = safeLazy(() => import('./pages/ExpertTopUpPage').then(m => ({ default: m.ExpertTopUpPage || m.default })));
 const OrderTrackingPage = safeLazy(() => import('./pages/OrderTrackingPage').then(m => ({ default: m.OrderTrackingPage || m.default })));
 
 // High-Performance Smooth PageLoader (Theme Responsive & 60fps)
@@ -435,6 +441,38 @@ export const App = () => {
                 element={
                   <ProtectedRoute requiredRole="staff">
                     <ExpertChatPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/expert-withdraw"
+                element={
+                  <ProtectedRoute requiredRole="staff">
+                    <ExpertWithdrawPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/expert/withdraw"
+                element={
+                  <ProtectedRoute requiredRole="staff">
+                    <ExpertWithdrawPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/expert-topup"
+                element={
+                  <ProtectedRoute requiredRole="staff">
+                    <ExpertTopUpPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/expert/topup"
+                element={
+                  <ProtectedRoute requiredRole="staff">
+                    <ExpertTopUpPage />
                   </ProtectedRoute>
                 }
               />

@@ -19,12 +19,14 @@ import {
 } from 'lucide-react';
 import { PageContainer } from '../components/common/PageContainer';
 import { useAuth } from '../context/AuthContext';
+import { useTheme } from '../context/ThemeContext';
 import { api } from '../services/api';
 import { WithdrawFundsModal } from '../components/common/WithdrawFundsModal';
 
 export const ExpertTransactionsPage = () => {
   const navigate = useNavigate();
   const { user, showToast } = useAuth();
+  const { isDark } = useTheme();
 
   const [walletBalance, setWalletBalance] = useState(0);
   const [transactions, setTransactions] = useState([]);
@@ -146,11 +148,11 @@ export const ExpertTransactionsPage = () => {
               display: 'inline-flex',
               alignItems: 'center',
               gap: '0.45rem',
-              background: 'rgba(255, 255, 255, 0.05)',
-              border: '1px solid rgba(255, 255, 255, 0.1)',
+              background: isDark ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0,0,0,0.04)',
+              border: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : '1px solid rgba(0,0,0,0.08)',
               borderRadius: '12px',
               padding: '0.55rem 0.95rem',
-              color: '#e2e8f0',
+              color: isDark ? '#e2e8f0' : '#0F172A',
               fontFamily: 'Plus Jakarta Sans',
               fontSize: '0.84rem',
               fontWeight: 700,
@@ -168,11 +170,11 @@ export const ExpertTransactionsPage = () => {
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: '0.4rem',
-                background: 'rgba(255, 255, 255, 0.05)',
-                border: '1px solid rgba(255, 255, 255, 0.1)',
+                background: isDark ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0,0,0,0.04)',
+                border: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : '1px solid rgba(0,0,0,0.08)',
                 borderRadius: '12px',
                 padding: '0.55rem 0.95rem',
-                color: '#e2e8f0',
+                color: isDark ? '#e2e8f0' : '#0F172A',
                 fontFamily: 'Plus Jakarta Sans',
                 fontSize: '0.82rem',
                 fontWeight: 700,
@@ -189,12 +191,12 @@ export const ExpertTransactionsPage = () => {
                 width: '38px',
                 height: '38px',
                 borderRadius: '12px',
-                background: 'rgba(255, 255, 255, 0.05)',
-                border: '1px solid rgba(255, 255, 255, 0.1)',
+                background: isDark ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0,0,0,0.04)',
+                border: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : '1px solid rgba(0,0,0,0.08)',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                color: '#94a3b8',
+                color: isDark ? '#94a3b8' : '#64748b',
                 cursor: 'pointer',
               }}
               title="Refresh ledger"
@@ -206,13 +208,13 @@ export const ExpertTransactionsPage = () => {
 
         {/* Page Title */}
         <div style={{ marginBottom: '1.5rem' }}>
-          <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', color: '#f5b942', fontSize: '0.76rem', fontWeight: 800, fontFamily: 'Plus Jakarta Sans', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: '0.35rem' }}>
+          <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', color: isDark ? '#f5b942' : '#b47806', fontSize: '0.76rem', fontWeight: 800, fontFamily: 'Plus Jakarta Sans', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: '0.35rem' }}>
             <Wallet size={13} /> Financial Ledger & Payout Statements
           </div>
-          <h1 style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '1.9rem', fontWeight: 900, color: '#ffffff', margin: 0, lineHeight: 1.2 }}>
+          <h1 style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '1.9rem', fontWeight: 900, color: isDark ? '#ffffff' : '#0F172A', margin: 0, lineHeight: 1.2 }}>
             Wallet Transaction History
           </h1>
-          <p style={{ color: '#94a3b8', fontSize: '0.86rem', marginTop: '0.35rem', marginBottom: 0 }}>
+          <p style={{ color: isDark ? '#94a3b8' : '#64748b', fontSize: '0.86rem', marginTop: '0.35rem', marginBottom: 0 }}>
             Complete audit trail of all service earnings, appointment credits, top-ups, and bank withdrawals.
           </p>
         </div>
@@ -220,20 +222,24 @@ export const ExpertTransactionsPage = () => {
         {/* Financial Summary Card */}
         <div
           style={{
-            background: 'radial-gradient(circle at 85% 20%, rgba(245, 185, 66, 0.18) 0%, transparent 60%), linear-gradient(135deg, #151824 0%, #0d1017 100%)',
+            background: isDark
+              ? 'radial-gradient(circle at 85% 20%, rgba(245, 185, 66, 0.18) 0%, transparent 60%), linear-gradient(135deg, #151824 0%, #0d1017 100%)'
+              : 'radial-gradient(circle at 85% 20%, rgba(245, 185, 66, 0.12) 0%, transparent 60%), linear-gradient(135deg, #ffffff 0%, #fdfbf7 100%)',
             border: '1.5px solid rgba(245, 185, 66, 0.32)',
             borderRadius: '24px',
             padding: '1.5rem',
             marginBottom: '1.5rem',
-            boxShadow: '0 16px 36px -12px rgba(0, 0, 0, 0.6), 0 0 24px rgba(245, 185, 66, 0.08)',
+            boxShadow: isDark
+              ? '0 16px 36px -12px rgba(0, 0, 0, 0.6), 0 0 24px rgba(245, 185, 66, 0.08)'
+              : '0 8px 24px rgba(245, 185, 66, 0.1)',
           }}
         >
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '1rem', marginBottom: '1.25rem' }}>
             <div>
-              <span style={{ color: '#94a3b8', fontSize: '0.74rem', fontFamily: 'Plus Jakarta Sans', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+              <span style={{ color: isDark ? '#94a3b8' : '#64748b', fontSize: '0.74rem', fontFamily: 'Plus Jakarta Sans', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.06em' }}>
                 Available Balance
               </span>
-              <div style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '2.3rem', fontWeight: 900, color: '#ffffff', lineHeight: 1.1, marginTop: '0.2rem' }}>
+              <div style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '2.3rem', fontWeight: 900, color: isDark ? '#ffffff' : '#0F172A', lineHeight: 1.1, marginTop: '0.2rem' }}>
                 ₦{Number(walletBalance || 0).toLocaleString()}
               </div>
               <div style={{ fontSize: '0.72rem', color: '#10b981', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: '0.25rem', marginTop: '0.35rem' }}>
@@ -244,18 +250,9 @@ export const ExpertTransactionsPage = () => {
             {/* Action buttons */}
             <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap' }}>
               <button
-                onClick={() => {
-                  navigate('/payment', {
-                    state: {
-                      title: 'Wallet Funding',
-                      amount: 5000,
-                      description: 'Direct Deposit to Atelier Wallet',
-                      isTopup: true,
-                    },
-                  });
-                }}
+                onClick={() => navigate('/expert-topup')}
                 style={{
-                  background: '#f5b942',
+                  background: 'linear-gradient(135deg, #f5b942 0%, #e0a32d 100%)',
                   border: 'none',
                   color: '#0c0e14',
                   borderRadius: '12px',
@@ -274,11 +271,11 @@ export const ExpertTransactionsPage = () => {
               </button>
 
               <button
-                onClick={() => setShowWithdrawModal(true)}
+                onClick={() => navigate('/expert-withdraw')}
                 style={{
-                  background: 'rgba(255, 255, 255, 0.06)',
-                  border: '1px solid rgba(255, 255, 255, 0.15)',
-                  color: '#ffffff',
+                  background: isDark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(0, 0, 0, 0.04)',
+                  border: isDark ? '1px solid rgba(255, 255, 255, 0.15)' : '1px solid rgba(0, 0, 0, 0.1)',
+                  color: isDark ? '#ffffff' : '#0F172A',
                   borderRadius: '12px',
                   padding: '0.65rem 1rem',
                   fontSize: '0.82rem',
@@ -301,24 +298,24 @@ export const ExpertTransactionsPage = () => {
               display: 'grid',
               gridTemplateColumns: '1fr 1fr',
               gap: '0.85rem',
-              borderTop: '1px solid rgba(255, 255, 255, 0.08)',
+              borderTop: isDark ? '1px solid rgba(255, 255, 255, 0.08)' : '1px solid rgba(0, 0, 0, 0.08)',
               paddingTop: '1rem',
             }}
           >
-            <div style={{ background: 'rgba(16, 185, 129, 0.08)', border: '1px solid rgba(16, 185, 129, 0.2)', borderRadius: '16px', padding: '0.85rem 1rem' }}>
-              <div style={{ fontSize: '0.72rem', color: '#10b981', fontWeight: 800, fontFamily: 'Plus Jakarta Sans', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+            <div style={{ background: isDark ? 'rgba(16, 185, 129, 0.08)' : '#f0fdf4', border: '1px solid rgba(16, 185, 129, 0.25)', borderRadius: '16px', padding: '0.85rem 1rem' }}>
+              <div style={{ fontSize: '0.72rem', color: isDark ? '#10b981' : '#15803d', fontWeight: 800, fontFamily: 'Plus Jakarta Sans', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
                 Total Inflow / Earnings
               </div>
-              <div style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '1.25rem', fontWeight: 900, color: '#10b981', marginTop: '0.2rem' }}>
+              <div style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '1.25rem', fontWeight: 900, color: isDark ? '#10b981' : '#16a34a', marginTop: '0.2rem' }}>
                 +₦{totalInflow.toLocaleString()}
               </div>
             </div>
 
-            <div style={{ background: 'rgba(239, 68, 68, 0.08)', border: '1px solid rgba(239, 68, 68, 0.2)', borderRadius: '16px', padding: '0.85rem 1rem' }}>
-              <div style={{ fontSize: '0.72rem', color: '#f87171', fontWeight: 800, fontFamily: 'Plus Jakarta Sans', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+            <div style={{ background: isDark ? 'rgba(239, 68, 68, 0.08)' : '#fef2f2', border: '1px solid rgba(239, 68, 68, 0.25)', borderRadius: '16px', padding: '0.85rem 1rem' }}>
+              <div style={{ fontSize: '0.72rem', color: isDark ? '#f87171' : '#b91c1c', fontWeight: 800, fontFamily: 'Plus Jakarta Sans', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
                 Total Outflow / Payouts
               </div>
-              <div style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '1.25rem', fontWeight: 900, color: '#f87171', marginTop: '0.2rem' }}>
+              <div style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '1.25rem', fontWeight: 900, color: isDark ? '#f87171' : '#dc2626', marginTop: '0.2rem' }}>
                 -₦{totalOutflow.toLocaleString()}
               </div>
             </div>
@@ -337,15 +334,16 @@ export const ExpertTransactionsPage = () => {
               onChange={(e) => setSearchQuery(e.target.value)}
               style={{
                 width: '100%',
-                background: '#151824',
-                border: '1px solid rgba(255, 255, 255, 0.1)',
+                background: isDark ? '#151824' : '#ffffff',
+                border: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : '1px solid rgba(0, 0, 0, 0.1)',
                 borderRadius: '14px',
                 padding: '0.75rem 1rem 0.75rem 2.6rem',
-                color: '#ffffff',
+                color: isDark ? '#ffffff' : '#0F172A',
                 fontFamily: 'Plus Jakarta Sans',
                 fontSize: '0.88rem',
                 outline: 'none',
                 boxSizing: 'border-box',
+                boxShadow: isDark ? 'none' : '0 2px 8px rgba(0,0,0,0.03)',
               }}
             />
           </div>
@@ -363,9 +361,9 @@ export const ExpertTransactionsPage = () => {
                   key={chip.id}
                   onClick={() => setFilterType(chip.id)}
                   style={{
-                    background: active ? '#f5b942' : '#151824',
-                    color: active ? '#0c0e14' : '#94a3b8',
-                    border: active ? '1px solid #f5b942' : '1px solid rgba(255, 255, 255, 0.08)',
+                    background: active ? '#f5b942' : (isDark ? '#151824' : '#ffffff'),
+                    color: active ? '#0c0e14' : (isDark ? '#94a3b8' : '#64748b'),
+                    border: active ? '1px solid #f5b942' : (isDark ? '1px solid rgba(255, 255, 255, 0.08)' : '1px solid rgba(0, 0, 0, 0.08)'),
                     borderRadius: '50px',
                     padding: '0.4rem 0.95rem',
                     fontFamily: 'Plus Jakarta Sans',
@@ -373,6 +371,7 @@ export const ExpertTransactionsPage = () => {
                     fontWeight: 800,
                     cursor: 'pointer',
                     whiteSpace: 'nowrap',
+                    boxShadow: isDark ? 'none' : '0 2px 6px rgba(0,0,0,0.02)',
                     transition: 'all 0.15s ease',
                   }}
                 >
@@ -390,10 +389,10 @@ export const ExpertTransactionsPage = () => {
               <div
                 key={n}
                 style={{
-                  background: '#151824',
+                  background: isDark ? '#151824' : '#ffffff',
                   borderRadius: '16px',
                   padding: '1rem',
-                  border: '1px solid rgba(255, 255, 255, 0.06)',
+                  border: isDark ? '1px solid rgba(255, 255, 255, 0.06)' : '1px solid rgba(0, 0, 0, 0.06)',
                   height: '70px',
                   opacity: 0.5,
                   animation: 'pulse 1.5s ease-in-out infinite',
@@ -404,20 +403,21 @@ export const ExpertTransactionsPage = () => {
         ) : filteredTransactions.length === 0 ? (
           <div
             style={{
-              background: '#151824',
+              background: isDark ? '#151824' : '#ffffff',
               borderRadius: '22px',
               padding: '3.5rem 1.5rem',
               textAlign: 'center',
-              border: '1px solid rgba(255, 255, 255, 0.08)',
+              border: isDark ? '1px solid rgba(255, 255, 255, 0.08)' : '1px solid rgba(0, 0, 0, 0.08)',
+              boxShadow: isDark ? 'none' : '0 4px 20px rgba(0,0,0,0.04)',
             }}
           >
             <div style={{ width: '64px', height: '64px', borderRadius: '50%', background: 'rgba(245, 185, 66, 0.12)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 1rem', color: '#f5b942' }}>
               <Wallet size={32} />
             </div>
-            <h3 style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '1.2rem', fontWeight: 800, color: '#ffffff', margin: '0 0 0.35rem' }}>
+            <h3 style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '1.2rem', fontWeight: 800, color: isDark ? '#ffffff' : '#0F172A', margin: '0 0 0.35rem' }}>
               {searchQuery || filterType !== 'all' ? 'No matching transactions' : 'No transaction history recorded yet'}
             </h3>
-            <p style={{ color: '#94a3b8', fontSize: '0.85rem', maxWidth: '400px', margin: '0 auto 1.5rem', lineHeight: 1.5 }}>
+            <p style={{ color: isDark ? '#94a3b8' : '#64748b', fontSize: '0.85rem', maxWidth: '400px', margin: '0 auto 1.5rem', lineHeight: 1.5 }}>
               {searchQuery || filterType !== 'all'
                 ? 'Try clearing your search query or switching your transaction filter tab.'
                 : 'When client appointments are marked as completed, fees are settled, or funds are withdrawn, details will appear here instantly.'}
@@ -460,14 +460,15 @@ export const ExpertTransactionsPage = () => {
                 <div
                   key={t._id || idx}
                   style={{
-                    background: '#151824',
+                    background: isDark ? '#151824' : '#ffffff',
                     borderRadius: '16px',
                     padding: '1rem 1.15rem',
-                    border: '1px solid rgba(255, 255, 255, 0.07)',
+                    border: isDark ? '1px solid rgba(255, 255, 255, 0.07)' : '1px solid rgba(0, 0, 0, 0.07)',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'space-between',
                     gap: '1rem',
+                    boxShadow: isDark ? 'none' : '0 2px 10px rgba(0,0,0,0.03)',
                     transition: 'border-color 0.15s ease',
                   }}
                 >
@@ -496,7 +497,7 @@ export const ExpertTransactionsPage = () => {
                           fontFamily: 'Plus Jakarta Sans',
                           fontSize: '0.92rem',
                           fontWeight: 800,
-                          color: '#ffffff',
+                          color: isDark ? '#ffffff' : '#0F172A',
                           marginBottom: '0.2rem',
                           wordBreak: 'break-word',
                         }}
