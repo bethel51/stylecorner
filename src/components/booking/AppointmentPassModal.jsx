@@ -4,6 +4,7 @@ import {
   ExternalLink, Download, Share2, Copy, Sparkles, ShieldCheck 
 } from 'lucide-react';
 import AppointmentQrCode from './AppointmentQrCode';
+import { Avatar } from '../common/Avatar';
 import { getGoogleCalendarUrl, downloadIcsFile } from '../../utils/calendar';
 import api from '../../services/api';
 
@@ -265,10 +266,16 @@ export const AppointmentPassModal = ({ booking, isOpen, onClose, onCheckInSucces
                   fontFamily: 'Plus Jakarta Sans',
                   display: 'flex',
                   alignItems: 'center',
-                  gap: '0.3rem',
+                  gap: '0.4rem',
                 }}
               >
-                <User size={13} /> {booking.stylist || 'Stylist'}
+                <Avatar
+                  src={booking.stylistAvatar || booking.stylistId?.avatarUrl || ''}
+                  name={booking.stylist || 'Stylist'}
+                  size={20}
+                  borderRadius="50%"
+                />
+                <span>{booking.stylist || 'Stylist'}</span>
               </strong>
             </div>
 

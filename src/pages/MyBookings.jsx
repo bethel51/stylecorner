@@ -32,6 +32,7 @@ import { useTheme } from '../context/ThemeContext';
 import { api } from '../services/api';
 import { PageContainer } from '../components/common/PageContainer';
 import { StatusBadge } from '../components/common/StatusBadge';
+import { Avatar } from '../components/common/Avatar';
 import { SkeletonList } from '../components/common/SkeletonLoader';
 import { PopupModal } from '../components/common/PopupModal';
 import { AppointmentPassModal } from '../components/booking/AppointmentPassModal';
@@ -1026,24 +1027,13 @@ export const MyBookings = () => {
                     }}
                   >
                     {/* Specialist / Client */}
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem' }}>
-                      <div
-                        style={{
-                          width: '32px',
-                          height: '32px',
-                          borderRadius: '50%',
-                          background: 'rgba(245, 185, 66, 0.14)',
-                          color: '#f5b942',
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          fontWeight: 800,
-                          fontSize: '0.82rem',
-                          flexShrink: 0,
-                        }}
-                      >
-                        <User size={16} />
-                      </div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
+                      <Avatar
+                        src={isStaff ? (b.clientAvatar || '') : (b.stylistAvatar || b.stylistId?.avatarUrl || '')}
+                        name={isStaff ? (b.clientName || 'Client') : (b.stylist || 'Specialist')}
+                        size={34}
+                        borderRadius="50%"
+                      />
                       <div style={{ overflow: 'hidden' }}>
                         <div style={{ fontSize: '0.68rem', color: '#94a3b8', textTransform: 'uppercase', fontWeight: 700 }}>
                           {isStaff ? 'Client' : 'Specialist'}
@@ -1387,6 +1377,14 @@ export const MyBookings = () => {
         {reviewBooking && (
           <form onSubmit={handleSubmitReview}>
             <div style={{ textAlign: 'center', marginBottom: '1.25rem' }}>
+              <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '0.75rem' }}>
+                <Avatar
+                  src={reviewBooking.stylistAvatar || reviewBooking.stylistId?.avatarUrl || ''}
+                  name={reviewBooking.stylist || 'Specialist'}
+                  size={58}
+                  borderRadius="50%"
+                />
+              </div>
               <div style={{ fontSize: '0.82rem', color: '#94a3b8', textTransform: 'uppercase', fontWeight: 700 }}>
                 {reviewBooking.service}
               </div>

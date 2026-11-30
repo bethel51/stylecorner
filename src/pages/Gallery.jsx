@@ -23,6 +23,7 @@ import { PageContainer } from '../components/common/PageContainer';
 import { api } from '../services/api';
 import { getFavorites, toggleFavorite as toggleFavUtil, subscribeToFavorites } from '../utils/favorites';
 import { SkeletonGrid } from '../components/common/SkeletonLoader';
+import { Avatar } from '../components/common/Avatar';
 import { useTheme } from '../context/ThemeContext';
 
 export const Gallery = () => {
@@ -691,9 +692,18 @@ export const Gallery = () => {
                             whiteSpace: 'nowrap',
                             overflow: 'hidden',
                             textOverflow: 'ellipsis',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '0.35rem',
                           }}
                         >
-                          By {item.stylist}
+                          <Avatar
+                            src={item.expertAvatar || ''}
+                            name={item.stylist || 'Specialist'}
+                            size={20}
+                            borderRadius="50%"
+                          />
+                          <span>By {item.stylist}</span>
                         </span>
 
                         {item.duration && (
@@ -961,8 +971,14 @@ export const Gallery = () => {
                   <div style={{ fontSize: '1.15rem', fontWeight: 900, color: '#ffffff', fontFamily: 'Plus Jakarta Sans' }}>
                     {selectedStyle.title}
                   </div>
-                  <div style={{ fontSize: '0.78rem', color: '#f5b942', fontWeight: 700, marginTop: '0.2rem' }}>
-                    By {selectedStyle.stylist} • {selectedStyle.studio}
+                  <div style={{ fontSize: '0.78rem', color: '#f5b942', fontWeight: 700, marginTop: '0.35rem', display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
+                    <Avatar
+                      src={selectedStyle.expertAvatar || ''}
+                      name={selectedStyle.stylist || 'Specialist'}
+                      size={24}
+                      borderRadius="50%"
+                    />
+                    <span>By {selectedStyle.stylist} • {selectedStyle.studio}</span>
                   </div>
                 </div>
               </div>

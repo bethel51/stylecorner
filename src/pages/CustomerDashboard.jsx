@@ -602,7 +602,17 @@ export const CustomerDashboard = () => {
                     }}
                   >
                     <Avatar
-                      src={upcoming.stylistImage}
+                      src={
+                        upcoming.stylistAvatar ||
+                        upcoming.stylistImage ||
+                        upcoming.stylistId?.avatarUrl ||
+                        localExperts.find(
+                          (e) =>
+                            (upcoming.stylistId && String(e.id) === String(upcoming.stylistId)) ||
+                            (upcoming.stylist && e.name.toLowerCase() === upcoming.stylist.toLowerCase())
+                        )?.avatar ||
+                        ''
+                      }
                       name={upcoming.stylist || 'Stylist'}
                       size={60}
                       borderRadius="18px"
@@ -1355,9 +1365,25 @@ export const CustomerDashboard = () => {
                           <h4 style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '0.92rem', fontWeight: 800, color: 'var(--color-text-primary, #ffffff)', margin: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                             {b.service}
                           </h4>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '0.3rem', marginTop: '0.2rem', fontSize: '0.72rem', color: '#64748b', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                            <Sparkles size={10} color="#d4af37" style={{ flexShrink: 0 }} />
-                            <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>Specialist: <strong style={{ color: '#94a3b8' }}>{b.stylist}</strong></span>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', marginTop: '0.25rem', fontSize: '0.74rem', color: '#64748b' }}>
+                            <Avatar
+                              src={
+                                b.stylistAvatar ||
+                                b.stylistId?.avatarUrl ||
+                                localExperts.find(
+                                  (e) =>
+                                    (b.stylistId && String(e.id) === String(b.stylistId)) ||
+                                    (b.stylist && e.name.toLowerCase() === b.stylist.toLowerCase())
+                                )?.avatar ||
+                                ''
+                              }
+                              name={b.stylist || 'Specialist'}
+                              size={20}
+                              borderRadius="50%"
+                            />
+                            <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                              Specialist: <strong style={{ color: 'var(--color-text-primary, #ffffff)' }}>{b.stylist}</strong>
+                            </span>
                           </div>
                         </div>
                         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '0.25rem', flexShrink: 0 }}>

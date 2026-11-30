@@ -27,6 +27,7 @@ import {
 } from 'lucide-react';
 import { PageContainer } from '../components/common/PageContainer';
 import { PopupModal } from '../components/common/PopupModal';
+import { Avatar } from '../components/common/Avatar';
 import { useAuth } from '../context/AuthContext';
 import { api } from '../services/api';
 import { uploadToCloudinary } from '../services/cloudinary';
@@ -197,6 +198,7 @@ export const ExpertProfile = () => {
                 const merged = {
                   ...dynamicProfile,
                   ...parsed,
+                  avatar: matched?.avatarUrl || user?.avatarUrl || parsed.avatar || dynamicProfile.avatar || '',
                   services: normalizeServices(parsed.services || dynamicProfile.services),
                   portfolio: parsed.portfolio || dynamicProfile.portfolio
                 };
@@ -556,24 +558,23 @@ export const ExpertProfile = () => {
               width: '78px',
               height: '78px',
               borderRadius: '50%',
-              background: expert.avatar
-                ? `url(${expert.avatar}) center/cover no-repeat`
-                : 'linear-gradient(135deg, #f5b942 0%, #c99326 100%)',
-              border: '4px solid #151822',
+              cursor: isViewingMyself ? 'pointer' : 'default',
+              display: 'block',
               boxShadow: '0 8px 24px rgba(0,0,0,0.5)',
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              color: '#0c0e14',
-              fontFamily: 'Plus Jakarta Sans',
-              fontWeight: 800,
-              fontSize: '1.65rem',
             }}
-            title="Tap to change profile picture"
+            title={isViewingMyself ? "Tap to change profile picture" : expert.name}
           >
-            {!expert.avatar && (expert.name ? expert.name.split(' ').map(n=>n[0]).slice(0,2).join('').toUpperCase() : 'E')}
-            <input type="file" accept="image/*" onChange={handleUploadAvatar} style={{ display: 'none' }} />
+            <Avatar
+              src={expert.avatar || expert.avatarUrl || ''}
+              name={expert.name || 'Specialist'}
+              size={78}
+              borderRadius="50%"
+              border="4px solid #151822"
+              fontSize="1.65rem"
+            />
+            {isViewingMyself && (
+              <input type="file" accept="image/*" onChange={handleUploadAvatar} style={{ display: 'none' }} />
+            )}
             <div style={{
               position: 'absolute',
               bottom: 0,

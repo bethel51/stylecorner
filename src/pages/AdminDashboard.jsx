@@ -50,6 +50,7 @@ import { useAuth } from '../context/AuthContext';
 import { api } from '../services/api';
 import { uploadToCloudinary } from '../services/cloudinary';
 import { StatusBadge } from '../components/common/StatusBadge';
+import { Avatar } from '../components/common/Avatar';
 import { OrderTrackingSheet } from '../components/store/OrderTrackingSheet';
 import { NotificationSheet } from '../components/common/NotificationSheet';
 import { exportOrdersToCSV, exportBookingsToCSV } from '../utils/exportUtils';
@@ -1570,14 +1571,13 @@ export const AdminDashboard = () => {
                     }}>
                       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.75rem' }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem' }}>
-                          <div style={{
-                            width: '46px', height: '46px', borderRadius: '50%', flexShrink: 0,
-                            background: u.avatarUrl ? `url(${u.avatarUrl}) center/cover no-repeat` : (isStaff ? 'linear-gradient(135deg, #d4af37, #b5952f)' : 'linear-gradient(135deg, #334155, #1e293b)'),
-                            border: isStaff ? '2px solid #f5b942' : '1px solid rgba(255,255,255,0.15)',
-                            display: 'flex', alignItems: 'center', justifyContent: 'center',
-                          }}>
-                            {!u.avatarUrl && <span style={{ fontSize: '1rem', fontWeight: 800, color: '#fff' }}>{u.firstname?.charAt(0) || 'U'}</span>}
-                          </div>
+                          <Avatar
+                            src={u.avatarUrl || ''}
+                            name={fullName}
+                            size={46}
+                            borderRadius="50%"
+                            border={isStaff ? '2px solid #f5b942' : '1px solid rgba(255,255,255,0.15)'}
+                          />
                           <div>
                             <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap' }}>
                               <h4 style={{ color: '#ffffff', fontFamily: 'Plus Jakarta Sans', fontWeight: 800, margin: 0, fontSize: '0.98rem' }}>

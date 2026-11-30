@@ -550,6 +550,7 @@ export const Booking = () => {
       clientPhone: user.phone || 'N/A',
       stylist: currentSpecialist.name,
       stylistId: currentSpecialist.id || undefined,
+      stylistAvatar: currentSpecialist.image || currentSpecialist.avatarUrl || '',
       service: appliedVoucher ? `${selectedService} [Voucher Applied]` : selectedService,
       location: location,
       price: totalPrice,
@@ -1611,10 +1612,16 @@ export const Booking = () => {
                 <span style={{ color: 'var(--color-text-primary, #ffffff)', fontWeight: 800, fontSize: '0.88rem' }}>{selectedService}</span>
               </div>
 
-              <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.75rem' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
                 <span style={{ color: 'var(--color-text-secondary, #94a3b8)', fontSize: '0.82rem' }}>Specialist:</span>
-                <span style={{ color: 'var(--color-text-primary, #ffffff)', fontWeight: 800, fontSize: '0.88rem', display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
-                  {stylist}
+                <span style={{ color: 'var(--color-text-primary, #ffffff)', fontWeight: 800, fontSize: '0.88rem', display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
+                  <Avatar
+                    src={selectedSpecialist?.image || selectedSpecialist?.avatarUrl || ''}
+                    name={stylist}
+                    size={24}
+                    borderRadius="50%"
+                  />
+                  <span>{stylist}</span>
                   <ShieldCheck size={14} color="#f5b942" />
                 </span>
               </div>

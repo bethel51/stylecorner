@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 
 /**
  * Luxury Initials & Profile Avatar Component
@@ -17,6 +17,11 @@ export const Avatar = ({
 }) => {
   const [imgError, setImgError] = useState(false);
 
+  // CRITICAL: Reset error state whenever src changes (e.g. after photo upload)
+  useEffect(() => {
+    setImgError(false);
+  }, [src]);
+
   // Compute initials (up to 2 characters)
   const getInitials = (n) => {
     if (!n) return 'U';
@@ -30,8 +35,11 @@ export const Avatar = ({
   const initials = getInitials(name);
   const calculatedFontSize = fontSize || `${Math.max(12, Math.round(size * 0.38))}px`;
 
+  // Safely extract URL if src is a string or an object with url/secure_url
+  const rawUrl = typeof src === 'string' ? src.trim() : (src?.url || src?.secure_url || '');
+
   // If a valid image URL is supplied and hasn't errored
-  const hasValidImage = src && typeof src === 'string' && src.trim().length > 0 && !imgError && !src.includes('photo-1534528741775-53994a69daeb');
+  const hasValidImage = Boolean(rawUrl && rawUrl.length > 0 && !imgError && !rawUrl.includes('photo-1534528741775-53994a69daeb'));
 
   if (hasValidImage) {
     return (
@@ -53,8 +61,10 @@ export const Avatar = ({
         }}
       >
         <img
-          src={src}
+          src={rawUrl}
           alt={name}
+          crossOrigin="anonymous"
+          referrerPolicy="no-referrer"
           onError={() => setImgError(true)}
           style={{
             width: '100%',

@@ -12,6 +12,7 @@ import {
   ChevronDown,
 } from 'lucide-react';
 import { api } from '../../services/api';
+import { Avatar } from '../common/Avatar';
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
@@ -216,15 +217,13 @@ export const BookingChatSheet = ({ booking, currentUserEmail, viewerRole, isOpen
 
           {/* Title + close */}
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.7rem' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem' }}>
-              <div style={{
-                width: 36, height: 36, borderRadius: '50%',
-                background: 'linear-gradient(135deg, #a78bfa 0%, #7c3aed 100%)',
-                display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0,
-                boxShadow: '0 4px 14px rgba(124,58,237,0.4)',
-              }}>
-                <MessageSquare size={17} color="#fff" />
-              </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
+              <Avatar
+                src={isCustomer ? (booking.stylistAvatar || booking.stylistId?.avatarUrl || '') : (booking.clientAvatar || '')}
+                name={otherParty}
+                size={38}
+                borderRadius="50%"
+              />
               <div>
                 <div style={{ fontFamily: 'Plus Jakarta Sans, sans-serif', fontWeight: 800, fontSize: '0.98rem', color: 'var(--color-text-primary, #f1f5f9)', lineHeight: 1.15 }}>
                   Booking Chat

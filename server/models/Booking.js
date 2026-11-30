@@ -7,6 +7,8 @@ const bookingSchema = new mongoose.Schema({
   stylist: { type: String, required: true },
   stylistId: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
   stylistEmail: { type: String },
+  stylistAvatar: { type: String, default: '' },
+  clientAvatar: { type: String, default: '' },
   service: { type: String, required: true },
   location: { type: String },
   price: { type: Number, required: true },

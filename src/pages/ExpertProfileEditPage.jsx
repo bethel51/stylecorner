@@ -13,6 +13,7 @@ import {
   Building,
 } from 'lucide-react';
 import { PageContainer } from '../components/common/PageContainer';
+import { Avatar } from '../components/common/Avatar';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import { uploadToCloudinary } from '../services/cloudinary';
@@ -176,25 +177,14 @@ export const ExpertProfileEditPage = () => {
           <div style={{ display: 'flex', alignItems: 'center', gap: '1.25rem', flexWrap: 'wrap' }}>
             {/* Avatar Preview & Upload */}
             <div style={{ position: 'relative', display: 'inline-block' }}>
-              <div
-                style={{
-                  width: '84px',
-                  height: '84px',
-                  borderRadius: '22px',
-                  background: expertProfileForm.avatarUrl ? `url(${expertProfileForm.avatarUrl}) center/cover no-repeat` : 'linear-gradient(135deg, #f5b942 0%, #c48b17 100%)',
-                  border: '2px solid rgba(245, 185, 66, 0.5)',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  color: '#0c0e14',
-                  fontFamily: 'Plus Jakarta Sans',
-                  fontSize: '1.8rem',
-                  fontWeight: 900,
-                  overflow: 'hidden',
-                }}
-              >
-                {!expertProfileForm.avatarUrl && (user?.firstname?.[0] || 'S')}
-              </div>
+              <Avatar
+                src={expertProfileForm.avatarUrl}
+                name={`${user?.firstname || ''} ${user?.lastname || ''}`}
+                size={84}
+                borderRadius="22px"
+                border="2px solid rgba(245, 185, 66, 0.5)"
+                fontSize="1.8rem"
+              />
               <label
                 style={{
                   position: 'absolute',

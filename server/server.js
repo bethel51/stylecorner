@@ -1022,6 +1022,7 @@ app.get('/api/gallery', async (req, res) => {
               id: item._id ? item._id.toString() : `${expert._id}-${idx}`,
               expertId: expert._id,
               stylist: expertName,
+              expertAvatar: expert.avatarUrl || '',
               studio: studio,
               location: location,
               category: item.service || 'General',
@@ -1413,15 +1414,19 @@ app.get('/api/bookings', authenticateToken, async (req, res) => {
       query = {}; // Admin can see all bookings
     }
 
-    const bookings = await Booking.find(query).sort({ createdAt: -1 });
-    // Backfill any missing checkInCode so every client has a pass code
+    const bookings = await Booking.find(query).populate('stylistId', 'avatarUrl firstname lastname').sort({ createdAt: -1 });
+    // Backfill any missing checkInCode and resolve specialist avatar so client sees expert's uploaded photo
     const enriched = await Promise.all(bookings.map(async (b) => {
       if (!b.checkInCode) {
         b.checkInCode = generateCheckInCode();
         if (!b.checkInStatus) b.checkInStatus = 'pending';
         try { await b.save(); } catch (_) {}
       }
-      return b;
+      const bObj = b.toObject ? b.toObject() : { ...b };
+      if (!bObj.stylistAvatar && bObj.stylistId && typeof bObj.stylistId === 'object' && bObj.stylistId.avatarUrl) {
+        bObj.stylistAvatar = bObj.stylistId.avatarUrl;
+      }
+      return bObj;
     }));
     res.status(200).json(enriched);
   } catch (error) {
@@ -1486,10 +1491,20 @@ app.post('/api/bookings', authenticateToken, async (req, res) => {
       }
     }
 
+    let resolvedStylistAvatar = req.body.stylistAvatar || '';
+    if (!resolvedStylistAvatar && resolvedStylistId) {
+      try {
+        const specUser = await User.findById(resolvedStylistId).select('avatarUrl');
+        if (specUser?.avatarUrl) resolvedStylistAvatar = specUser.avatarUrl;
+      } catch (_) {}
+    }
+
     const bookingPayload = {
       ...req.body,
       stylistId: resolvedStylistId,
       stylistEmail: resolvedStylistEmail,
+      stylistAvatar: resolvedStylistAvatar,
+      clientAvatar: req.user.avatarUrl || req.body.clientAvatar || '',
       checkInCode: req.body.checkInCode || generateCheckInCode(),
       checkInStatus: 'pending',
       status: 'pending',
