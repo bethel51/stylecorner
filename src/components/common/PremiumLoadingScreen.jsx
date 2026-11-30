@@ -126,8 +126,22 @@ export const PremiumLoadingScreen = () => {
     try {
       sessionStorage.removeItem('sc_intro_shown');
     } catch {}
+    // Remove splash class so app can apply its own theme background
+    document.body.classList.remove('splash-active');
     setIsVisible(false);
   };
+
+  // Add/remove body class so CSS can force pitch-black behind the overlay
+  useEffect(() => {
+    if (isVisible) {
+      document.body.classList.add('splash-active');
+    } else {
+      document.body.classList.remove('splash-active');
+    }
+    return () => {
+      document.body.classList.remove('splash-active');
+    };
+  }, [isVisible]);
 
   if (!isVisible) return null;
 
@@ -150,9 +164,15 @@ export const PremiumLoadingScreen = () => {
           }}
           style={{
             position: 'fixed',
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
             inset: 0,
             zIndex: 9999999,
             backgroundColor: '#07080b',
+            background: '#07080b',
+            minHeight: '100dvh',
             display: 'flex',
             flexDirection: 'column',
             alignItems: 'center',
@@ -161,6 +181,7 @@ export const PremiumLoadingScreen = () => {
             pointerEvents: phase === 'exit' ? 'none' : 'auto',
             userSelect: 'none',
             WebkitUserSelect: 'none',
+            WebkitOverflowScrolling: 'touch',
           }}
         >
           {/* Subtle Ambient Radial Gold Glow */}

@@ -99,6 +99,15 @@
   -webkit-tap-highlight-color: transparent;
 }
 
+/* ── Splash Screen: force pitch-black behind the loading overlay ──
+   The PremiumLoadingScreen adds .splash-active to <body>; this ensures
+   no light-mode background bleeds through the fixed overlay on iOS Safari. */
+body.splash-active,
+body.splash-active #root {
+  background-color: #07080b !important;
+  background: #07080b !important;
+}
+
 html {
   width: 100%;
   -webkit-text-size-adjust: 100%;
