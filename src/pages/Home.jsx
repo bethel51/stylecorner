@@ -3,7 +3,6 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { RoleSelection } from './RoleSelection';
 import { SEOHead } from '../components/common/SEOHead';
-import { PushNotificationManager } from '../components/common/PushNotificationManager';
 
 export const Home = () => {
   const { isAuthenticated, role } = useAuth();
@@ -27,7 +26,6 @@ export const Home = () => {
         title="Style Corner | Premium Salon, Barber & Beauty Atelier"
         description="Connect with verified barbers, hair braiders, lash techs, nail artists, and wig stylists. Secure escrow booking and seamless service across Lagos and Ibadan."
       />
-      <PushNotificationManager />
       <RoleSelection />
     </>
   );
