@@ -1,4 +1,4 @@
-﻿import React, { useState, useRef } from "react";
+import React, { useState, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   ArrowRight,
@@ -6,7 +6,6 @@ import {
   User,
   ChevronLeft,
   ChevronRight,
-  Sparkles,
   ShieldCheck,
   QrCode,
   Wallet,
@@ -123,7 +122,6 @@ export const Home = () => {
 
   /* ─── Slide animation offsets ─────────────────────────────── */
   const slideOut = direction === "left"  ? "-8%"  : direction === "right" ? "8%"  : "0%";
-  const slideIn  = direction === "left"  ? "8%"   : direction === "right" ? "-8%" : "0%";
 
   const cardStyle = {
     position: "absolute",
@@ -230,8 +228,11 @@ export const Home = () => {
 
       {/* ── Full viewport wrapper ── */}
       <div
+        onTouchStart={onTouchStart}
+        onTouchEnd={onTouchEnd}
         style={{
           minHeight: "100vh",
+          height: "100dvh",
           width: "100%",
           background: isDark
             ? "radial-gradient(circle at 50% 10%, #0E1118 0%, #07080B 90%)"
@@ -344,18 +345,19 @@ export const Home = () => {
 
         {/* ── Carousel hero section ── */}
         <div
+          onTouchStart={onTouchStart}
+          onTouchEnd={onTouchEnd}
           style={{
             flex: 1,
             display: "flex",
             flexDirection: "column",
             alignItems: "center",
             justifyContent: "center",
-            padding: "1.5rem 1.25rem",
+            padding: "1.25rem 1.25rem 0.75rem",
             boxSizing: "border-box",
             position: "relative",
+            minHeight: 0,
           }}
-          onTouchStart={onTouchStart}
-          onTouchEnd={onTouchEnd}
         >
           {/* Ambient glow that changes per role */}
           <div
@@ -377,13 +379,13 @@ export const Home = () => {
             }}
           />
 
-          {/* ── Card container (fixed height so nav arrows stay stable) ── */}
+          {/* ── Card container ── */}
           <div
             style={{
               width: "100%",
               maxWidth: "420px",
               position: "relative",
-              minHeight: "420px",
+              minHeight: "clamp(300px, 55vw, 420px)",
             }}
           >
             {ROLES.map((r, i) => {
@@ -423,16 +425,17 @@ export const Home = () => {
                         : `linear-gradient(160deg, rgba(255,255,255,0.95) 0%, rgba(248,245,238,0.6) 100%)`,
                       border: `1.5px solid ${isDark ? "rgba(255,255,255,0.08)" : "rgba(0,0,0,0.07)"}`,
                       borderRadius: "28px",
-                      padding: "2rem 1.75rem 1.75rem",
+                      padding: "clamp(1.25rem, 4vw, 2rem) clamp(1rem, 4vw, 1.75rem) clamp(1.25rem, 4vw, 1.75rem)",
                       backdropFilter: "blur(16px)",
                       WebkitBackdropFilter: "blur(16px)",
                       boxShadow: isDark
                         ? "0 24px 60px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.06)"
                         : "0 16px 48px rgba(0,0,0,0.08), inset 0 1px 0 rgba(255,255,255,0.9)",
                       boxSizing: "border-box",
+                      overflow: "hidden",
                       display: "flex",
                       flexDirection: "column",
-                      gap: "1.25rem",
+                      gap: "1.1rem",
                     }}
                   >
                     {/* Top row: icon + badge */}
