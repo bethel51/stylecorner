@@ -41,17 +41,14 @@ const PARTICLES = [
   { id: 10, x: 95, y: -20, size: 2.5, delay: 0.3 },
 ];
 
-export const PremiumLoadingScreen = () => {
-  // Session storage check: Show only on initial launch, not on page-to-page navigation
-  const alreadyShown = useMemo(() => {
-    try {
-      return sessionStorage.getItem('sc_intro_shown') === 'true';
-    } catch {
-      return false;
-    }
-  }, []);
+// Module-level in-memory flag:
+// Resets to false whenever the web application initially loads or is refreshed.
+// Remains true across all in-app route transitions, ensuring it does NOT replay when navigating between pages.
+let hasPlayedInitialAppLoad = false;
 
-  const [isVisible, setIsVisible] = useState(!alreadyShown);
+export const PremiumLoadingScreen = () => {
+  // Always plays when the application initially loads; does NOT replay on in-app page navigation
+  const [isVisible, setIsVisible] = useState(!hasPlayedInitialAppLoad);
   const [phase, setPhase] = useState('initial'); // 'initial' | 'scatter' | 'reassemble' | 'reveal' | 'exit'
   const [isMobile, setIsMobile] = useState(
     typeof window !== 'undefined' ? window.innerWidth < 640 : false
@@ -71,7 +68,10 @@ export const PremiumLoadingScreen = () => {
   }, []);
 
   useEffect(() => {
-    if (alreadyShown) return;
+    if (hasPlayedInitialAppLoad) {
+      setIsVisible(false);
+      return;
+    }
 
     // If user prefers reduced motion, fast-track cleanly
     if (prefersReducedMotion) {
@@ -119,11 +119,12 @@ export const PremiumLoadingScreen = () => {
       clearTimeout(tComplete);
       clearTimeout(tFailsafe);
     };
-  }, [alreadyShown, prefersReducedMotion]);
+  }, [prefersReducedMotion]);
 
   const handleComplete = () => {
+    hasPlayedInitialAppLoad = true;
     try {
-      sessionStorage.setItem('sc_intro_shown', 'true');
+      sessionStorage.removeItem('sc_intro_shown');
     } catch {}
     setIsVisible(false);
   };
