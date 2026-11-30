@@ -6,73 +6,49 @@ import { api } from '../services/api';
 import { PageContainer } from '../components/common/PageContainer';
 import { SUPPORTED_STATES } from '../utils/locations';
 
-// Custom SVG Icons for the 6 services
-const LashIcon = () => (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" width="20" height="20">
-    <ellipse cx="12" cy="13" rx="7" ry="4" stroke="currentColor" fill="none" />
-    <path d="M5 13 C8 8 16 8 19 13" />
-    <path d="M7 11 L6 8" />
-    <path d="M10 10 L10 7" />
-    <path d="M14 10 L14 7" />
-    <path d="M17 11 L18 8" />
-    <circle cx="12" cy="13.5" r="1.5" fill="currentColor" />
-  </svg>
-);
-
-const NailIcon = () => (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" width="20" height="20">
-    <rect x="7" y="3" width="10" height="15" rx="3" />
-    <path d="M7 11 H17" />
-    <rect x="9.5" y="4" width="5" height="4" rx="1.5" fill="currentColor" fillOpacity="0.4" />
-    <path d="M6 21 H18" />
-  </svg>
-);
-
-const BraiderIcon = () => (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" width="20" height="20">
-    <circle cx="12" cy="6" r="3" />
-    <path d="M9 9 C9 13 8 17 9 21" />
-    <path d="M15 9 C15 13 16 17 15 21" />
-    <path d="M10 12 L14 15" />
-    <path d="M14 12 L10 15" />
-    <path d="M10 17 L14 20" />
-  </svg>
-);
-
-const BarberIcon = () => (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" width="20" height="20">
-    <path d="M6 3 L10 12 L6 21" />
-    <path d="M18 3 L14 12 L18 21" />
-    <line x1="8.5" y1="12" x2="15.5" y2="12" />
-    <rect x="5" y="19" width="14" height="2" rx="1" />
-  </svg>
-);
-
-const MakeupIcon = () => (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" width="20" height="20">
-    <path d="M8 21 L16 21" />
-    <path d="M9 13 L15 13" />
-    <path d="M10 13 L10 7 C10 4.8 11 3 12 3 C13 3 14 4.8 14 7 L14 13" fill="currentColor" fillOpacity="0.3" />
-    <rect x="8" y="13" width="8" height="8" rx="2" />
-  </svg>
-);
-
-const WigIcon = () => (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" width="20" height="20">
-    <path d="M5 14 C4 8 8 4 12 4 C16 4 20 8 19 14" />
-    <path d="M5 14 C4 18 6 21 8 21" />
-    <path d="M19 14 C20 18 18 21 16 21" />
-    <path d="M8 8 C10 6 14 6 16 8" />
-  </svg>
-);
-
 const EXPERT_SERVICES = [
-  { id: 'lash_tech', label: 'Lash Tech', icon: LashIcon, color: '#F5B942', desc: 'Classic, hybrid & volume silk lash extensions' },
-  { id: 'nail_tech', label: 'Nail Tech', icon: NailIcon, color: '#e879f9', desc: 'Gel extensions, nail architecture & 3D art' },
-  { id: 'hair_braider', label: 'Hair Braider & Stylist', icon: BraiderIcon, color: '#34d399', desc: 'Knotless box braids, goddess braids & twists' },
-  { id: 'barber', label: 'Barber', icon: BarberIcon, color: '#60a5fa', desc: 'Precision fades, line-ups & beard sculpting' },
-  { id: 'makeup_artist', label: 'Makeup Artist', icon: MakeupIcon, color: '#f87171', desc: 'Bridal glam, soft natural beat & sculpted brows' },
-  { id: 'wig_installer', label: 'Wig Installer & Revamper', icon: WigIcon, color: '#a78bfa', desc: 'Lace melting, custom frontal install & revamp' },
+  {
+    id: 'lash_tech',
+    label: 'Lash Tech',
+    image: '/images/crafts/lash_tech.jpg',
+    color: '#F5B942',
+    desc: 'Classic, hybrid & volume silk lash extensions',
+  },
+  {
+    id: 'nail_tech',
+    label: 'Nail Tech',
+    image: '/images/crafts/nail_tech.jpg',
+    color: '#F5B942',
+    desc: 'Gel extensions, nail architecture & 3D art',
+  },
+  {
+    id: 'hair_braider',
+    label: 'Hair Braider & Stylist',
+    image: '/images/crafts/hair_braider.jpg',
+    color: '#F5B942',
+    desc: 'Knotless box braids, goddess braids & twists',
+  },
+  {
+    id: 'barber',
+    label: 'Barber',
+    image: '/images/crafts/barber.jpg',
+    color: '#F5B942',
+    desc: 'Precision fades, line-ups & beard sculpting',
+  },
+  {
+    id: 'makeup_artist',
+    label: 'Makeup Artist',
+    image: '/images/crafts/makeup_artist.jpg',
+    color: '#F5B942',
+    desc: 'Bridal glam, soft natural beat & sculpted brows',
+  },
+  {
+    id: 'wig_installer',
+    label: 'Wig Installer & Revamper',
+    image: '/images/crafts/wig_installer.jpg',
+    color: '#F5B942',
+    desc: 'Lace melting, custom frontal install & revamp',
+  },
 ];
 
 const MAX_SERVICES = 1;
@@ -373,24 +349,24 @@ export const Signup = () => {
               <div
                 style={{
                   marginTop: '1.25rem',
-                  padding: '1.15rem',
-                  borderRadius: '18px',
-                  background: 'rgba(245,185,66,0.05)',
-                  border: '1px solid rgba(245,185,66,0.25)',
+                  padding: '1.2rem 1.1rem',
+                  borderRadius: '20px',
+                  background: 'rgba(245, 185, 66, 0.04)',
+                  border: '1px solid rgba(245, 185, 66, 0.25)',
                 }}
               >
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.35rem' }}>
-                  <label style={{ margin: 0, color: 'var(--color-text-primary, #FFFFFF)', fontWeight: 800, fontSize: '0.86rem', fontFamily: 'Plus Jakarta Sans' }}>
+                  <label style={{ margin: 0, color: 'var(--color-text-primary, #FFFFFF)', fontWeight: 800, fontSize: '0.88rem', fontFamily: 'Plus Jakarta Sans, sans-serif' }}>
                     Select Your Specialty Craft *
                   </label>
                   <span
                     style={{
                       fontSize: '0.72rem',
-                      fontWeight: 900,
-                      color: selectedServices.length === 1 ? '#10b981' : '#F5B942',
-                      fontFamily: 'Plus Jakarta Sans',
-                      background: selectedServices.length === 1 ? 'rgba(16,185,129,0.15)' : 'rgba(245,185,66,0.15)',
-                      padding: '0.2rem 0.65rem',
+                      fontWeight: 800,
+                      color: selectedServices.length === 1 ? '#10b981' : '#B47806',
+                      fontFamily: 'Plus Jakarta Sans, sans-serif',
+                      background: selectedServices.length === 1 ? 'rgba(16,185,129,0.12)' : 'rgba(245,185,66,0.14)',
+                      padding: '0.22rem 0.75rem',
                       borderRadius: '50px',
                       border: selectedServices.length === 1 ? '1px solid rgba(16,185,129,0.35)' : '1px solid rgba(245,185,66,0.35)',
                     }}
@@ -399,14 +375,13 @@ export const Signup = () => {
                   </span>
                 </div>
 
-                <p style={{ fontSize: '0.76rem', color: '#9AA2B3', margin: '0 0 0.85rem', lineHeight: 1.4 }}>
+                <p style={{ fontSize: '0.76rem', color: 'var(--color-text-secondary, #9AA2B3)', margin: '0 0 0.85rem', lineHeight: 1.45 }}>
                   Choose the single primary service you provide as a StyleCorner expert:
                 </p>
 
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: '0.55rem' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: '0.65rem' }}>
                   {EXPERT_SERVICES.map((service) => {
                     const isSelected = selectedServices.includes(service.label);
-                    const IconComp = service.icon;
 
                     return (
                       <button
@@ -417,65 +392,91 @@ export const Signup = () => {
                           display: 'flex',
                           alignItems: 'center',
                           justifyContent: 'space-between',
-                          gap: '0.75rem',
-                          padding: '0.75rem 0.9rem',
-                          borderRadius: '14px',
-                          border: isSelected ? `2px solid ${service.color}` : '1px solid rgba(255,255,255,0.08)',
+                          gap: '0.85rem',
+                          padding: '0.65rem 0.85rem',
+                          borderRadius: '16px',
+                          border: isSelected ? '2px solid #F5B942' : '1px solid var(--color-border, rgba(255,255,255,0.08))',
                           backgroundColor: isSelected ? 'rgba(245,185,66,0.12)' : 'rgba(255,255,255,0.03)',
                           cursor: 'pointer',
                           textAlign: 'left',
-                          transition: 'all 0.18s ease',
-                          boxShadow: isSelected ? `0 0 16px ${service.color}25` : 'none',
+                          transition: 'all 0.18s cubic-bezier(0.16, 1, 0.3, 1)',
+                          boxShadow: isSelected ? '0 6px 20px rgba(245,185,66,0.22)' : 'none',
+                          WebkitTapHighlightColor: 'transparent',
                         }}
                       >
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', minWidth: 0 }}>
-                          <div
+                        {/* Craft Image Badge */}
+                        <div
+                          style={{
+                            width: '74px',
+                            height: '52px',
+                            borderRadius: '13px',
+                            overflow: 'hidden',
+                            background: '#FAF6EF',
+                            border: isSelected ? '1.5px solid rgba(245, 185, 66, 0.45)' : '1px solid rgba(245, 185, 66, 0.2)',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            flexShrink: 0,
+                            boxShadow: '0 2px 6px rgba(0, 0, 0, 0.05)',
+                          }}
+                        >
+                          <img
+                            src={service.image}
+                            alt={service.label}
                             style={{
-                              width: '36px',
-                              height: '36px',
-                              borderRadius: '10px',
-                              background: isSelected ? service.color + '25' : 'rgba(255,255,255,0.05)',
-                              color: isSelected ? service.color : '#94a3b8',
-                              display: 'flex',
-                              alignItems: 'center',
-                              justifyContent: 'center',
-                              flexShrink: 0,
+                              width: '100%',
+                              height: '100%',
+                              objectFit: 'cover',
+                              display: 'block',
                             }}
-                          >
-                            <IconComp />
-                          </div>
-                          <div style={{ minWidth: 0 }}>
-                            <span
-                              style={{
-                                display: 'block',
-                                fontSize: '0.84rem',
-                                fontWeight: isSelected ? 800 : 600,
-                                color: isSelected ? service.color : '#FFFFFF',
-                                fontFamily: 'Plus Jakarta Sans',
-                              }}
-                            >
-                              {service.label}
-                            </span>
-                            <span style={{ display: 'block', fontSize: '0.7rem', color: '#9AA2B3' }}>
-                              {service.desc}
-                            </span>
-                          </div>
+                          />
                         </div>
 
+                        {/* Title & Description */}
+                        <div style={{ flex: 1, minWidth: 0 }}>
+                          <span
+                            style={{
+                              display: 'block',
+                              fontSize: '0.88rem',
+                              fontWeight: isSelected ? 800 : 700,
+                              color: isSelected ? '#F5B942' : 'var(--color-text-primary, #FFFFFF)',
+                              fontFamily: 'Outfit, sans-serif',
+                              lineHeight: 1.25,
+                              marginBottom: '0.2rem',
+                            }}
+                          >
+                            {service.label}
+                          </span>
+                          <span
+                            style={{
+                              display: 'block',
+                              fontSize: '0.72rem',
+                              color: 'var(--color-text-secondary, #9AA2B3)',
+                              lineHeight: 1.35,
+                              fontFamily: 'Plus Jakarta Sans, sans-serif',
+                            }}
+                          >
+                            {service.desc}
+                          </span>
+                        </div>
+
+                        {/* Radio selection circle */}
                         <div
                           style={{
                             width: '22px',
                             height: '22px',
                             borderRadius: '50%',
-                            border: isSelected ? `2px solid ${service.color}` : '1.5px solid rgba(255,255,255,0.2)',
-                            background: isSelected ? service.color : 'transparent',
+                            border: isSelected ? '2px solid #F5B942' : '1.5px solid var(--color-border, rgba(255,255,255,0.25))',
+                            background: isSelected ? '#F5B942' : 'transparent',
                             display: 'flex',
                             alignItems: 'center',
                             justifyContent: 'center',
                             flexShrink: 0,
+                            boxShadow: isSelected ? '0 0 0 3px rgba(245,185,66,0.25)' : 'none',
+                            transition: 'all 0.18s ease',
                           }}
                         >
-                          {isSelected && <Check size={13} color="#0c0e14" strokeWidth={3} />}
+                          {isSelected && <Check size={13} color="#08090C" strokeWidth={3.2} />}
                         </div>
                       </button>
                     );
