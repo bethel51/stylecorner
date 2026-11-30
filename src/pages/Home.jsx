@@ -1,4 +1,4 @@
-import React, { useState, useRef } from "react";
+import React, { useState, useRef, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   ArrowRight,
@@ -14,6 +14,7 @@ import {
   Moon,
   Compass,
   Check,
+  Sparkles,
 } from "lucide-react";
 import { SEOHead } from "../components/common/SEOHead";
 import { useAuth } from "../context/AuthContext";
@@ -21,7 +22,6 @@ import { useTheme } from "../context/ThemeContext";
 import { PageContainer } from "../components/common/PageContainer";
 import { PushNotificationManager } from "../components/common/PushNotificationManager";
 import { preloadRoute } from "../App";
-import { useEffect } from "react";
 
 /* ─── Role data ───────────────────────────────────────────────── */
 const ROLES = [
@@ -32,18 +32,22 @@ const ROLES = [
     tagline: "Your personal beauty concierge.",
     description:
       "Browse verified specialists, book appointments and get matched by AI — all from one place.",
-    badge: { text: "Book Sessions", color: "#10b981", bg: "rgba(16,185,129,0.14)", border: "rgba(16,185,129,0.3)" },
+    badge: {
+      text: "Book Sessions",
+      color: "#10b981",
+      bg: "rgba(16, 185, 129, 0.12)",
+      border: "rgba(16, 185, 129, 0.3)",
+    },
     icon: User,
     accentColor: "#F5B942",
     pills: [
       { icon: ShieldCheck, color: "#10b981", label: "Escrow Protected" },
-      { icon: QrCode,      color: "#F5B942", label: "Digital Check‑In" },
+      { icon: QrCode, color: "#F5B942", label: "Digital Check‑In" },
     ],
     cta: "Continue as Client",
-    // Gradient backgrounds per theme
-    bgDark:  "radial-gradient(ellipse 85% 70% at 50% 0%, rgba(245,185,66,0.09) 0%, #07080B 65%)",
-    bgLight: "radial-gradient(ellipse 85% 70% at 50% 0%, rgba(245,185,66,0.12) 0%, #F9F5EE 65%)",
-    illustrationBg: "linear-gradient(135deg, rgba(245,185,66,0.18) 0%, rgba(232,145,45,0.08) 100%)",
+    ambientColor: "rgba(245, 185, 66, 0.14)",
+    illustrationBg:
+      "linear-gradient(135deg, rgba(245,185,66,0.22) 0%, rgba(232,145,45,0.12) 100%)",
   },
   {
     id: "staff",
@@ -52,17 +56,22 @@ const ROLES = [
     tagline: "Build your brand. Get paid.",
     description:
       "Showcase your portfolio, receive booking requests and collect payments directly to your wallet.",
-    badge: { text: "Earn & Grow", color: "#F5B942", bg: "rgba(245,185,66,0.14)", border: "rgba(245,185,66,0.35)" },
+    badge: {
+      text: "Earn & Grow",
+      color: "#F5B942",
+      bg: "rgba(245, 185, 66, 0.14)",
+      border: "rgba(245, 185, 66, 0.35)",
+    },
     icon: Scissors,
     accentColor: "#F5B942",
     pills: [
-      { icon: Layers, color: "#a855f7", label: "Lookbook Showcase" },
+      { icon: Layers, color: "#c084fc", label: "Lookbook Showcase" },
       { icon: Wallet, color: "#10b981", label: "Direct Wallet Payout" },
     ],
     cta: "Continue as Specialist",
-    bgDark:  "radial-gradient(ellipse 85% 70% at 50% 0%, rgba(168,85,247,0.07) 0%, #07080B 65%)",
-    bgLight: "radial-gradient(ellipse 85% 70% at 50% 0%, rgba(168,85,247,0.07) 0%, #F9F5EE 65%)",
-    illustrationBg: "linear-gradient(135deg, rgba(168,85,247,0.15) 0%, rgba(245,185,66,0.08) 100%)",
+    ambientColor: "rgba(168, 85, 247, 0.12)",
+    illustrationBg:
+      "linear-gradient(135deg, rgba(168,85,247,0.20) 0%, rgba(245,185,66,0.12) 100%)",
   },
 ];
 
@@ -72,8 +81,8 @@ export const Home = () => {
   const { toggleTheme, isDark } = useTheme();
 
   const [activeIndex, setActiveIndex] = useState(0);
-  const [direction, setDirection] = useState(null); // "left" | "right"
-  const [animating, setAnimating] = useState(false);
+  const [slideDirection, setSlideDirection] = useState("none"); // "left" | "right" | "none"
+
   const touchStartX = useRef(null);
   const touchStartY = useRef(null);
 
@@ -86,50 +95,43 @@ export const Home = () => {
   }, []);
 
   const activeRole = ROLES[activeIndex];
+  const RoleIcon = activeRole.icon;
 
   const goTo = (nextIndex, dir) => {
-    if (animating || nextIndex === activeIndex) return;
-    setDirection(dir);
-    setAnimating(true);
-    setTimeout(() => {
-      setActiveIndex(nextIndex);
-      setAnimating(false);
-      setDirection(null);
-    }, 320);
+    if (nextIndex === activeIndex) return;
+    setSlideDirection(dir);
+    setActiveIndex(nextIndex);
   };
 
-  const goLeft  = () => goTo((activeIndex - 1 + ROLES.length) % ROLES.length, "right");
+  const goLeft = () =>
+    goTo((activeIndex - 1 + ROLES.length) % ROLES.length, "right");
   const goRight = () => goTo((activeIndex + 1) % ROLES.length, "left");
 
-  /* Touch swipe */
+  /* Touch swipe handler on card */
   const onTouchStart = (e) => {
     touchStartX.current = e.touches[0].clientX;
     touchStartY.current = e.touches[0].clientY;
   };
+
   const onTouchEnd = (e) => {
     if (touchStartX.current === null) return;
     const dx = e.changedTouches[0].clientX - touchStartX.current;
     const dy = Math.abs(e.changedTouches[0].clientY - touchStartY.current);
-    if (Math.abs(dx) > 50 && dy < 60) {
-      dx < 0 ? goRight() : goLeft();
+
+    // Require predominantly horizontal swipe
+    if (Math.abs(dx) > 42 && dy < 70) {
+      if (dx < 0) {
+        goRight();
+      } else {
+        goLeft();
+      }
     }
     touchStartX.current = null;
     touchStartY.current = null;
   };
 
   const handleProceed = () => navigate(`/signup?role=${activeRole.id}`);
-  const handleGuest   = () => navigate("/services");
-
-  /* ─── Slide animation offsets ─────────────────────────────── */
-  const slideOut = direction === "left"  ? "-8%"  : direction === "right" ? "8%"  : "0%";
-
-  const cardStyle = {
-    position: "absolute",
-    inset: 0,
-    display: "flex",
-    flexDirection: "column",
-    transition: animating ? "none" : "opacity 0.32s ease, transform 0.32s cubic-bezier(0.16,1,0.3,1)",
-  };
+  const handleGuest = () => navigate("/services");
 
   return (
     <PageContainer hideHeader hideNav noPadding>
@@ -141,83 +143,130 @@ export const Home = () => {
       />
 
       <style>{`
-        @keyframes floatUp {
-          0%,100% { transform: translateY(0); }
-          50%      { transform: translateY(-8px); }
+        @keyframes slideInFromRight {
+          from {
+            opacity: 0;
+            transform: translate3d(24px, 0, 0) scale(0.98);
+          }
+          to {
+            opacity: 1;
+            transform: translate3d(0, 0, 0) scale(1);
+          }
         }
-        @keyframes fadeSlideUp {
-          from { opacity: 0; transform: translateY(18px); }
-          to   { opacity: 1; transform: translateY(0); }
+        @keyframes slideInFromLeft {
+          from {
+            opacity: 0;
+            transform: translate3d(-24px, 0, 0) scale(0.98);
+          }
+          to {
+            opacity: 1;
+            transform: translate3d(0, 0, 0) scale(1);
+          }
         }
-        @keyframes shimmerGold {
-          0%   { background-position: -200% 0; }
-          100% { background-position:  200% 0; }
+        @keyframes cardFadeIn {
+          from {
+            opacity: 0;
+            transform: translate3d(0, 8px, 0);
+          }
+          to {
+            opacity: 1;
+            transform: translate3d(0, 0, 0);
+          }
         }
+        @keyframes subtleFloat {
+          0%, 100% { transform: translateY(0); }
+          50% { transform: translateY(-5px); }
+        }
+
+        .role-card-motion {
+          animation: ${
+            slideDirection === "left"
+              ? "slideInFromRight 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards"
+              : slideDirection === "right"
+              ? "slideInFromLeft 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards"
+              : "cardFadeIn 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards"
+          };
+          will-change: transform, opacity;
+        }
+
         .role-cta-btn {
           position: relative;
           background: linear-gradient(135deg, #F5B942 0%, #E8912D 100%);
           border: none;
-          border-radius: 18px;
+          border-radius: 16px;
           width: 100%;
-          min-height: 56px;
+          min-height: 52px;
           color: #08090C;
           font-family: Outfit, sans-serif;
-          font-size: 1.05rem;
+          font-size: 1rem;
           font-weight: 900;
           cursor: pointer;
           display: flex;
           align-items: center;
           justify-content: center;
           gap: 0.55rem;
-          box-shadow: 0 10px 30px -6px rgba(245,185,66,0.5);
-          transition: transform 0.18s cubic-bezier(0.16,1,0.3,1), box-shadow 0.18s ease;
+          box-shadow: 0 10px 28px -6px rgba(245, 185, 66, 0.45);
+          transition: transform 0.18s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.18s ease;
           -webkit-tap-highlight-color: transparent;
           letter-spacing: -0.01em;
         }
-        .role-cta-btn:hover  { transform: translateY(-2px); box-shadow: 0 16px 36px -6px rgba(245,185,66,0.65); }
-        .role-cta-btn:active { transform: scale(0.985); }
+        .role-cta-btn:hover {
+          transform: translateY(-2px);
+          box-shadow: 0 14px 32px -4px rgba(245, 185, 66, 0.6);
+        }
+        .role-cta-btn:active {
+          transform: scale(0.985);
+        }
 
         .ghost-btn {
           background: transparent;
           border: 1.5px solid;
-          border-radius: 16px;
+          border-radius: 15px;
           width: 100%;
-          min-height: 48px;
+          min-height: 46px;
           cursor: pointer;
           display: flex;
           align-items: center;
           justify-content: center;
           gap: 0.5rem;
           font-family: Outfit, sans-serif;
-          font-size: 0.9rem;
+          font-size: 0.88rem;
           font-weight: 700;
           transition: transform 0.18s ease, background 0.18s ease, border-color 0.18s ease;
           -webkit-tap-highlight-color: transparent;
         }
-        .ghost-btn:hover  { transform: translateY(-2px); }
-        .ghost-btn:active { transform: scale(0.985); }
+        .ghost-btn:hover {
+          transform: translateY(-1px);
+        }
+        .ghost-btn:active {
+          transform: scale(0.985);
+        }
 
-        .nav-arrow {
-          width: 44px;
-          height: 44px;
+        .nav-arrow-btn {
+          width: 40px;
+          height: 40px;
           border-radius: 50%;
           border: 1.5px solid;
           display: flex;
           align-items: center;
           justify-content: center;
           cursor: pointer;
-          transition: transform 0.18s ease, background 0.18s ease;
+          transition: transform 0.16s ease, background 0.16s ease;
           -webkit-tap-highlight-color: transparent;
           flex-shrink: 0;
         }
-        .nav-arrow:hover  { transform: scale(1.08); }
-        .nav-arrow:active { transform: scale(0.95); }
+        .nav-arrow-btn:hover {
+          transform: scale(1.08);
+        }
+        .nav-arrow-btn:active {
+          transform: scale(0.94);
+        }
 
-        .pill-tag {
+        .pill-chip {
           display: inline-flex;
           align-items: center;
           gap: 0.35rem;
-          padding: 0.25rem 0.65rem;
+          padding: 0.28rem 0.65rem;
           border-radius: 50px;
           font-size: 0.72rem;
           font-weight: 700;
@@ -226,38 +275,54 @@ export const Home = () => {
         }
       `}</style>
 
-      {/* ── Full viewport wrapper ── */}
+      {/* ── Main Viewport Container (Standard in-flow scrolling, never clips header) ── */}
       <div
-        onTouchStart={onTouchStart}
-        onTouchEnd={onTouchEnd}
         style={{
           minHeight: "100vh",
-          height: "100dvh",
           width: "100%",
           background: isDark
-            ? "radial-gradient(circle at 50% 10%, #0E1118 0%, #07080B 90%)"
-            : "radial-gradient(circle at 50% 10%, #FFFFFF 0%, #F8F5EE 100%)",
+            ? "radial-gradient(ellipse 90% 60% at 50% 0%, #121622 0%, #07080B 85%)"
+            : "radial-gradient(ellipse 90% 60% at 50% 0%, #FFFFFF 0%, #F8F5EE 100%)",
           display: "flex",
           flexDirection: "column",
+          alignItems: "center",
+          justifyContent: "flex-start",
+          position: "relative",
+          boxSizing: "border-box",
           overflowX: "hidden",
           overflowY: "auto",
           WebkitOverflowScrolling: "touch",
-          position: "relative",
-          boxSizing: "border-box",
+          paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 2rem)",
         }}
       >
-        {/* ── Top Bar ── */}
+        {/* Dynamic ambient backdrop glow */}
+        <div
+          style={{
+            position: "absolute",
+            top: "-8%",
+            left: "50%",
+            transform: "translateX(-50%)",
+            width: "clamp(280px, 80vw, 650px)",
+            height: "clamp(280px, 80vw, 650px)",
+            borderRadius: "50%",
+            background: `radial-gradient(circle, ${activeRole.ambientColor} 0%, transparent 68%)`,
+            filter: "blur(75px)",
+            pointerEvents: "none",
+            zIndex: 0,
+            transition: "background 0.4s ease",
+          }}
+        />
+
+        {/* ── Top Bar (Always at the very top, never covered) ── */}
         <header
           style={{
             width: "100%",
-            maxWidth: "480px",
-            margin: "0 auto",
-            padding: "calc(env(safe-area-inset-top,0px) + 0.9rem) 1.25rem 0",
+            maxWidth: "440px",
+            padding: "calc(env(safe-area-inset-top, 0px) + 0.85rem) 1.25rem 0.6rem",
             display: "flex",
             alignItems: "center",
             justifyContent: "space-between",
             boxSizing: "border-box",
-            flexShrink: 0,
             zIndex: 20,
             position: "relative",
           }}
@@ -265,29 +330,63 @@ export const Home = () => {
           {/* Brand mark */}
           <div
             onClick={() => navigate("/")}
-            style={{ display: "flex", alignItems: "center", gap: "0.6rem", cursor: "pointer", userSelect: "none" }}
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: "0.6rem",
+              cursor: "pointer",
+              userSelect: "none",
+            }}
           >
             <div
               style={{
-                width: "36px", height: "36px", borderRadius: "11px", overflow: "hidden",
-                border: "1.5px solid rgba(245,185,66,0.4)",
-                boxShadow: "0 4px 14px rgba(245,185,66,0.2)",
-                background: "#08090C", flexShrink: 0,
+                width: "36px",
+                height: "36px",
+                borderRadius: "11px",
+                overflow: "hidden",
+                border: "1.5px solid rgba(245, 185, 66, 0.45)",
+                boxShadow: "0 4px 14px rgba(245, 185, 66, 0.22)",
+                background: "#08090C",
+                flexShrink: 0,
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
               }}
             >
-              <img src="/pwa-icon-192.png" alt="Style Corner" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+              <img
+                src="/pwa-icon-192.png"
+                alt="Style Corner"
+                style={{ width: "100%", height: "100%", objectFit: "cover" }}
+              />
             </div>
             <div style={{ display: "flex", flexDirection: "column" }}>
-              <span style={{ fontFamily: "Outfit,sans-serif", fontSize: "0.95rem", fontWeight: 900, letterSpacing: "-0.015em", color: isDark ? "#FFF" : "#0F172A", lineHeight: 1.1 }}>
+              <span
+                style={{
+                  fontFamily: "Outfit, sans-serif",
+                  fontSize: "0.96rem",
+                  fontWeight: 900,
+                  letterSpacing: "-0.015em",
+                  color: isDark ? "#FFFFFF" : "#0F172A",
+                  lineHeight: 1.1,
+                }}
+              >
                 Style Corner
               </span>
-              <span style={{ fontSize: "0.62rem", fontWeight: 800, color: "#F5B942", letterSpacing: "0.08em", textTransform: "uppercase" }}>
+              <span
+                style={{
+                  fontSize: "0.62rem",
+                  fontWeight: 800,
+                  color: "#F5B942",
+                  letterSpacing: "0.08em",
+                  textTransform: "uppercase",
+                }}
+              >
                 Atelier
               </span>
             </div>
           </div>
 
-          {/* Theme + Notifications */}
+          {/* Theme & Notifications */}
           <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
             <PushNotificationManager />
             <button
@@ -295,12 +394,22 @@ export const Home = () => {
               onClick={toggleTheme}
               aria-label="Toggle theme"
               style={{
-                background: isDark ? "rgba(255,255,255,0.06)" : "rgba(0,0,0,0.05)",
-                border: `1.5px solid ${isDark ? "rgba(255,255,255,0.12)" : "rgba(0,0,0,0.08)"}`,
-                borderRadius: "12px", width: "38px", height: "38px",
-                display: "flex", alignItems: "center", justifyContent: "center",
-                cursor: "pointer", color: "#F5B942",
-                backdropFilter: "blur(12px)", WebkitBackdropFilter: "blur(12px)",
+                background: isDark
+                  ? "rgba(255, 255, 255, 0.06)"
+                  : "rgba(0, 0, 0, 0.05)",
+                border: `1.5px solid ${
+                  isDark ? "rgba(255, 255, 255, 0.12)" : "rgba(0, 0, 0, 0.08)"
+                }`,
+                borderRadius: "12px",
+                width: "38px",
+                height: "38px",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                cursor: "pointer",
+                color: "#F5B942",
+                backdropFilter: "blur(12px)",
+                WebkitBackdropFilter: "blur(12px)",
                 transition: "all 0.18s ease",
               }}
             >
@@ -309,32 +418,87 @@ export const Home = () => {
           </div>
         </header>
 
-        {/* ── Authenticated fast-track banner ── */}
+        {/* ── Authenticated Fast Banner ── */}
         {isAuthenticated && (
-          <div style={{ width: "100%", maxWidth: "480px", margin: "0.75rem auto 0", padding: "0 1.25rem", boxSizing: "border-box", zIndex: 10, position: "relative" }}>
+          <div
+            style={{
+              width: "100%",
+              maxWidth: "440px",
+              padding: "0.5rem 1.25rem 0.25rem",
+              boxSizing: "border-box",
+              zIndex: 10,
+              position: "relative",
+            }}
+          >
             <div
-              onClick={() => navigate(role === "staff" ? "/expert-dashboard" : "/customer-dashboard")}
+              onClick={() =>
+                navigate(
+                  role === "staff"
+                    ? "/expert-dashboard"
+                    : "/customer-dashboard"
+                )
+              }
               style={{
                 background: isDark
-                  ? "linear-gradient(135deg, rgba(16,185,129,0.12) 0%, rgba(245,185,66,0.08) 100%)"
-                  : "linear-gradient(135deg, rgba(16,185,129,0.10) 0%, rgba(245,185,66,0.12) 100%)",
-                border: `1.5px solid ${isDark ? "rgba(16,185,129,0.35)" : "rgba(16,185,129,0.45)"}`,
-                borderRadius: "16px", padding: "0.85rem 1.1rem",
-                display: "flex", alignItems: "center", justifyContent: "space-between",
-                cursor: "pointer", boxSizing: "border-box",
-                boxShadow: "0 6px 20px -4px rgba(16,185,129,0.15)",
+                  ? "linear-gradient(135deg, rgba(16, 185, 129, 0.12) 0%, rgba(245, 185, 66, 0.08) 100%)"
+                  : "linear-gradient(135deg, rgba(16, 185, 129, 0.10) 0%, rgba(245, 185, 66, 0.12) 100%)",
+                border: `1.5px solid ${
+                  isDark
+                    ? "rgba(16, 185, 129, 0.35)"
+                    : "rgba(16, 185, 129, 0.45)"
+                }`,
+                borderRadius: "16px",
+                padding: "0.8rem 1rem",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                cursor: "pointer",
+                boxSizing: "border-box",
+                boxShadow: "0 6px 20px -4px rgba(16, 185, 129, 0.16)",
               }}
             >
-              <div style={{ display: "flex", alignItems: "center", gap: "0.7rem" }}>
-                <div style={{ width: "34px", height: "34px", borderRadius: "10px", background: "rgba(16,185,129,0.18)", display: "flex", alignItems: "center", justifyContent: "center" }}>
-                  <Check size={18} color="#10b981" strokeWidth={2.8} />
+              <div
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "0.7rem",
+                }}
+              >
+                <div
+                  style={{
+                    width: "32px",
+                    height: "32px",
+                    borderRadius: "10px",
+                    background: "rgba(16, 185, 129, 0.18)",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                  }}
+                >
+                  <Check size={17} color="#10b981" strokeWidth={2.8} />
                 </div>
                 <div>
-                  <div style={{ fontSize: "0.84rem", fontWeight: 800, color: isDark ? "#FFF" : "#0F172A", fontFamily: "Outfit,sans-serif" }}>
-                    Signed in as <span style={{ color: "#F5B942" }}>{user?.firstname || user?.fullName || "Member"}</span>
+                  <div
+                    style={{
+                      fontSize: "0.82rem",
+                      fontWeight: 800,
+                      color: isDark ? "#FFFFFF" : "#0F172A",
+                      fontFamily: "Outfit, sans-serif",
+                    }}
+                  >
+                    Signed in as{" "}
+                    <span style={{ color: "#F5B942" }}>
+                      {user?.firstname || user?.fullName || "Member"}
+                    </span>
                   </div>
-                  <div style={{ fontSize: "0.73rem", color: isDark ? "#94a3b8" : "#64748b", marginTop: "1px" }}>
-                    Tap to open your {role === "staff" ? "Expert" : "Customer"} Dashboard
+                  <div
+                    style={{
+                      fontSize: "0.71rem",
+                      color: isDark ? "#94a3b8" : "#64748b",
+                    }}
+                  >
+                    Tap to open your {role === "staff" ? "Expert" : "Customer"}{" "}
+                    Dashboard
                   </div>
                 </div>
               </div>
@@ -343,297 +507,317 @@ export const Home = () => {
           </div>
         )}
 
-        {/* ── Carousel hero section ── */}
-        <div
-          onTouchStart={onTouchStart}
-          onTouchEnd={onTouchEnd}
+        {/* ── Role Card Container & Carousel Controls ── */}
+        <main
           style={{
-            flex: 1,
+            width: "100%",
+            maxWidth: "440px",
+            padding: "0.75rem 1.25rem 0",
+            boxSizing: "border-box",
             display: "flex",
             flexDirection: "column",
             alignItems: "center",
-            justifyContent: "center",
-            padding: "1.25rem 1.25rem 0.75rem",
-            boxSizing: "border-box",
             position: "relative",
-            minHeight: 0,
+            zIndex: 10,
           }}
         >
-          {/* Ambient glow that changes per role */}
+          {/* Main In-Flow Card (Natural height, touch swipe enabled) */}
           <div
-            key={`glow-${activeIndex}`}
-            style={{
-              position: "absolute",
-              top: "-5%",
-              left: "50%",
-              transform: "translateX(-50%)",
-              width: "clamp(260px, 70vw, 600px)",
-              height: "clamp(260px, 70vw, 600px)",
-              borderRadius: "50%",
-              background: activeIndex === 0
-                ? "radial-gradient(circle, rgba(245,185,66,0.14) 0%, transparent 70%)"
-                : "radial-gradient(circle, rgba(168,85,247,0.10) 0%, transparent 70%)",
-              filter: "blur(70px)",
-              pointerEvents: "none",
-              transition: "background 0.5s ease",
-            }}
-          />
-
-          {/* ── Card container ── */}
-          <div
+            onTouchStart={onTouchStart}
+            onTouchEnd={onTouchEnd}
             style={{
               width: "100%",
-              maxWidth: "420px",
               position: "relative",
-              minHeight: "clamp(300px, 55vw, 420px)",
+              userSelect: "none",
             }}
           >
-            {ROLES.map((r, i) => {
-              const isActive = i === activeIndex;
-              const RoleIcon = r.icon;
-
-              // Slide positions
-              let translateX = "0%";
-              let opacity = 1;
-              if (!isActive) {
-                // inactive cards sit off to the right (or left during animation)
-                translateX = i > activeIndex ? "100%" : "-100%";
-                if (animating) {
-                  translateX = direction === "left" ? "-100%" : "100%";
-                }
-                opacity = 0;
-              } else if (animating) {
-                translateX = slideOut;
-                opacity = 0;
-              }
-
-              return (
+            <div
+              key={activeRole.id}
+              className="role-card-motion"
+              style={{
+                background: isDark
+                  ? "linear-gradient(160deg, rgba(22, 27, 38, 0.94) 0%, rgba(13, 16, 24, 0.98) 100%)"
+                  : "linear-gradient(160deg, rgba(255, 255, 255, 0.98) 0%, rgba(248, 245, 238, 0.95) 100%)",
+                border: `1.5px solid ${
+                  isDark
+                    ? "rgba(245, 185, 66, 0.28)"
+                    : "rgba(245, 185, 66, 0.45)"
+                }`,
+                borderRadius: "24px",
+                padding: "1.45rem 1.35rem 1.35rem",
+                backdropFilter: "blur(20px)",
+                WebkitBackdropFilter: "blur(20px)",
+                boxShadow: isDark
+                  ? "0 18px 45px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.08)"
+                  : "0 14px 38px rgba(0, 0, 0, 0.07), inset 0 1px 0 rgba(255, 255, 255, 0.9)",
+                boxSizing: "border-box",
+                display: "flex",
+                flexDirection: "column",
+                gap: "0.95rem",
+              }}
+            >
+              {/* Header row: Icon & Status Badge */}
+              <div
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                }}
+              >
+                {/* Floating Icon badge */}
                 <div
-                  key={r.id}
                   style={{
-                    ...cardStyle,
-                    transform: `translateX(${translateX})`,
-                    opacity,
-                    pointerEvents: isActive && !animating ? "auto" : "none",
+                    width: "56px",
+                    height: "56px",
+                    borderRadius: "18px",
+                    background: activeRole.illustrationBg,
+                    border: `1.5px solid ${
+                      isDark
+                        ? "rgba(255, 255, 255, 0.10)"
+                        : "rgba(0, 0, 0, 0.06)"
+                    }`,
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    animation: "subtleFloat 3.8s ease-in-out infinite",
+                    boxShadow: "0 8px 22px rgba(0, 0, 0, 0.12)",
+                    flexShrink: 0,
                   }}
                 >
-                  {/* ── The Card ── */}
-                  <div
-                    style={{
-                      background: isDark
-                        ? `linear-gradient(160deg, rgba(255,255,255,0.04) 0%, rgba(255,255,255,0.01) 100%)`
-                        : `linear-gradient(160deg, rgba(255,255,255,0.95) 0%, rgba(248,245,238,0.6) 100%)`,
-                      border: `1.5px solid ${isDark ? "rgba(255,255,255,0.08)" : "rgba(0,0,0,0.07)"}`,
-                      borderRadius: "28px",
-                      padding: "clamp(1.25rem, 4vw, 2rem) clamp(1rem, 4vw, 1.75rem) clamp(1.25rem, 4vw, 1.75rem)",
-                      backdropFilter: "blur(16px)",
-                      WebkitBackdropFilter: "blur(16px)",
-                      boxShadow: isDark
-                        ? "0 24px 60px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.06)"
-                        : "0 16px 48px rgba(0,0,0,0.08), inset 0 1px 0 rgba(255,255,255,0.9)",
-                      boxSizing: "border-box",
-                      overflow: "hidden",
-                      display: "flex",
-                      flexDirection: "column",
-                      gap: "1.1rem",
-                    }}
-                  >
-                    {/* Top row: icon + badge */}
-                    <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between" }}>
-                      {/* Floating icon */}
-                      <div
-                        style={{
-                          width: "72px", height: "72px", borderRadius: "22px",
-                          background: r.illustrationBg,
-                          border: `1.5px solid ${isDark ? "rgba(255,255,255,0.08)" : "rgba(0,0,0,0.06)"}`,
-                          display: "flex", alignItems: "center", justifyContent: "center",
-                          animation: "floatUp 4s ease-in-out infinite",
-                          boxShadow: `0 12px 30px rgba(0,0,0,0.12)`,
-                        }}
-                      >
-                        <RoleIcon size={32} color="#F5B942" strokeWidth={1.6} />
-                      </div>
+                  <RoleIcon size={26} color="#F5B942" strokeWidth={1.8} />
+                </div>
 
-                      {/* Badge */}
-                      <span
-                        style={{
-                          display: "inline-flex", alignItems: "center", gap: "0.35rem",
-                          fontSize: "0.7rem", fontWeight: 800,
-                          padding: "0.22rem 0.75rem", borderRadius: "50px",
-                          background: r.badge.bg, color: r.badge.color,
-                          border: `1px solid ${r.badge.border}`,
-                          fontFamily: "Outfit,sans-serif", letterSpacing: "0.04em",
-                        }}
-                      >
-                        {r.badge.text}
-                      </span>
-                    </div>
+                {/* Role Status Tag */}
+                <span
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: "0.35rem",
+                    fontSize: "0.7rem",
+                    fontWeight: 800,
+                    padding: "0.24rem 0.75rem",
+                    borderRadius: "50px",
+                    background: activeRole.badge.bg,
+                    color: activeRole.badge.color,
+                    border: `1px solid ${activeRole.badge.border}`,
+                    fontFamily: "Outfit, sans-serif",
+                    letterSpacing: "0.04em",
+                    textTransform: "uppercase",
+                  }}
+                >
+                  <Sparkles size={11} color={activeRole.badge.color} />
+                  {activeRole.badge.text}
+                </span>
+              </div>
 
-                    {/* Title block */}
-                    <div>
-                      <p
-                        style={{
-                          margin: "0 0 0.3rem",
-                          fontSize: "0.78rem", fontWeight: 800,
-                          color: "#F5B942", letterSpacing: "0.1em",
-                          textTransform: "uppercase", fontFamily: "Plus Jakarta Sans,sans-serif",
-                        }}
-                      >
-                        {r.sub}
-                      </p>
-                      <h2
-                        style={{
-                          margin: "0 0 0.5rem",
-                          fontFamily: "Outfit,sans-serif",
-                          fontSize: "clamp(2rem, 7vw, 2.6rem)",
-                          fontWeight: 900,
-                          letterSpacing: "-0.03em",
-                          color: isDark ? "#FFFFFF" : "#0F172A",
-                          lineHeight: 1.05,
-                        }}
-                      >
-                        {r.label}
-                      </h2>
-                      <p
-                        style={{
-                          margin: 0,
-                          fontSize: "1rem", fontWeight: 600, fontStyle: "italic",
-                          color: isDark ? "#94a3b8" : "#64748b",
-                          fontFamily: "Plus Jakarta Sans,sans-serif",
-                          lineHeight: 1.4,
-                        }}
-                      >
-                        {r.tagline}
-                      </p>
-                    </div>
+              {/* Title Block */}
+              <div>
+                <p
+                  style={{
+                    margin: "0 0 0.2rem",
+                    fontSize: "0.74rem",
+                    fontWeight: 800,
+                    color: "#F5B942",
+                    letterSpacing: "0.08em",
+                    textTransform: "uppercase",
+                    fontFamily: "Plus Jakarta Sans, sans-serif",
+                  }}
+                >
+                  {activeRole.sub}
+                </p>
+                <h2
+                  style={{
+                    margin: "0 0 0.35rem",
+                    fontFamily: "Outfit, sans-serif",
+                    fontSize: "clamp(1.75rem, 5.5vw, 2.15rem)",
+                    fontWeight: 900,
+                    letterSpacing: "-0.025em",
+                    color: isDark ? "#FFFFFF" : "#0F172A",
+                    lineHeight: 1.1,
+                  }}
+                >
+                  {activeRole.label}
+                </h2>
+                <p
+                  style={{
+                    margin: 0,
+                    fontSize: "0.92rem",
+                    fontWeight: 600,
+                    fontStyle: "italic",
+                    color: isDark ? "#94a3b8" : "#64748b",
+                    fontFamily: "Plus Jakarta Sans, sans-serif",
+                    lineHeight: 1.35,
+                  }}
+                >
+                  {activeRole.tagline}
+                </p>
+              </div>
 
-                    {/* Description */}
-                    <p
+              {/* Description Body */}
+              <p
+                style={{
+                  margin: 0,
+                  fontSize: "0.86rem",
+                  lineHeight: 1.55,
+                  color: isDark ? "#94a3b8" : "#475569",
+                  fontFamily: "Plus Jakarta Sans, sans-serif",
+                }}
+              >
+                {activeRole.description}
+              </p>
+
+              {/* Verified Feature Micro-Pills */}
+              <div
+                style={{
+                  display: "flex",
+                  flexWrap: "wrap",
+                  gap: "0.45rem",
+                  paddingTop: "0.2rem",
+                }}
+              >
+                {activeRole.pills.map((pill) => {
+                  const PillIcon = pill.icon;
+                  return (
+                    <span
+                      key={pill.label}
+                      className="pill-chip"
                       style={{
-                        margin: 0, fontSize: "0.9rem", lineHeight: 1.6,
-                        color: isDark ? "#94a3b8" : "#64748b",
-                        fontFamily: "Plus Jakarta Sans,sans-serif",
+                        background: isDark
+                          ? "rgba(255, 255, 255, 0.05)"
+                          : "rgba(0, 0, 0, 0.04)",
+                        border: `1px solid ${
+                          isDark
+                            ? "rgba(255, 255, 255, 0.08)"
+                            : "rgba(0, 0, 0, 0.07)"
+                        }`,
+                        color: isDark ? "#cbd5e1" : "#475569",
                       }}
                     >
-                      {r.description}
-                    </p>
-
-                    {/* Feature pills */}
-                    <div style={{ display: "flex", flexWrap: "wrap", gap: "0.5rem" }}>
-                      {r.pills.map((pill) => {
-                        const PillIcon = pill.icon;
-                        return (
-                          <span
-                            key={pill.label}
-                            className="pill-tag"
-                            style={{
-                              background: isDark ? "rgba(255,255,255,0.05)" : "rgba(0,0,0,0.04)",
-                              border: `1px solid ${isDark ? "rgba(255,255,255,0.08)" : "rgba(0,0,0,0.07)"}`,
-                              color: isDark ? "#cbd5e1" : "#475569",
-                            }}
-                          >
-                            <PillIcon size={12} color={pill.color} />
-                            {pill.label}
-                          </span>
-                        );
-                      })}
-                    </div>
-                  </div>
-                </div>
-              );
-            })}
+                      <PillIcon size={12} color={pill.color} strokeWidth={2.4} />
+                      {pill.label}
+                    </span>
+                  );
+                })}
+              </div>
+            </div>
           </div>
 
-          {/* ── Navigation row: arrows + dots ── */}
+          {/* ── Carousel Switcher Controls (Directly below card, zero dead space) ── */}
           <div
             style={{
-              display: "flex", alignItems: "center", justifyContent: "space-between",
-              width: "100%", maxWidth: "420px",
-              marginTop: "1.5rem",
-              gap: "0.75rem",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",
+              width: "100%",
+              marginTop: "0.9rem",
+              marginBottom: "0.35rem",
             }}
           >
-            {/* Left arrow */}
+            {/* Left Nav Arrow */}
             <button
               type="button"
               onClick={goLeft}
-              className="nav-arrow"
+              className="nav-arrow-btn"
               aria-label="Previous role"
               style={{
-                background: isDark ? "rgba(255,255,255,0.05)" : "rgba(0,0,0,0.04)",
-                borderColor: isDark ? "rgba(255,255,255,0.1)" : "rgba(0,0,0,0.08)",
+                background: isDark
+                  ? "rgba(255, 255, 255, 0.05)"
+                  : "rgba(0, 0, 0, 0.04)",
+                borderColor: isDark
+                  ? "rgba(255, 255, 255, 0.12)"
+                  : "rgba(0, 0, 0, 0.08)",
                 color: isDark ? "#94a3b8" : "#64748b",
               }}
             >
-              <ChevronLeft size={20} />
+              <ChevronLeft size={19} />
             </button>
 
-            {/* Dot indicators */}
-            <div style={{ display: "flex", gap: "0.5rem", alignItems: "center" }}>
-              {ROLES.map((_, i) => (
-                <button
-                  key={i}
-                  type="button"
-                  onClick={() => goTo(i, i > activeIndex ? "left" : "right")}
-                  aria-label={`Select role ${i + 1}`}
-                  style={{
-                    width: i === activeIndex ? "24px" : "8px",
-                    height: "8px",
-                    borderRadius: "50px",
-                    background: i === activeIndex ? "#F5B942" : isDark ? "rgba(255,255,255,0.18)" : "rgba(0,0,0,0.15)",
-                    border: "none",
-                    cursor: "pointer",
-                    padding: 0,
-                    transition: "all 0.3s cubic-bezier(0.16,1,0.3,1)",
-                    boxShadow: i === activeIndex ? "0 0 0 3px rgba(245,185,66,0.2)" : "none",
-                  }}
-                />
-              ))}
+            {/* Dot Pill Indicators */}
+            <div
+              style={{
+                display: "flex",
+                gap: "0.5rem",
+                alignItems: "center",
+              }}
+            >
+              {ROLES.map((r, i) => {
+                const isSelected = i === activeIndex;
+                return (
+                  <button
+                    key={r.id}
+                    type="button"
+                    onClick={() => goTo(i, i > activeIndex ? "left" : "right")}
+                    aria-label={`Select ${r.label}`}
+                    style={{
+                      width: isSelected ? "26px" : "8px",
+                      height: "8px",
+                      borderRadius: "50px",
+                      background: isSelected
+                        ? "#F5B942"
+                        : isDark
+                        ? "rgba(255, 255, 255, 0.2)"
+                        : "rgba(0, 0, 0, 0.18)",
+                      border: "none",
+                      cursor: "pointer",
+                      padding: 0,
+                      transition: "all 0.28s cubic-bezier(0.16, 1, 0.3, 1)",
+                      boxShadow: isSelected
+                        ? "0 0 0 3px rgba(245, 185, 66, 0.25)"
+                        : "none",
+                    }}
+                  />
+                );
+              })}
             </div>
 
-            {/* Right arrow */}
+            {/* Right Nav Arrow */}
             <button
               type="button"
               onClick={goRight}
-              className="nav-arrow"
+              className="nav-arrow-btn"
               aria-label="Next role"
               style={{
-                background: isDark ? "rgba(255,255,255,0.05)" : "rgba(0,0,0,0.04)",
-                borderColor: isDark ? "rgba(255,255,255,0.1)" : "rgba(0,0,0,0.08)",
+                background: isDark
+                  ? "rgba(255, 255, 255, 0.05)"
+                  : "rgba(0, 0, 0, 0.04)",
+                borderColor: isDark
+                  ? "rgba(255, 255, 255, 0.12)"
+                  : "rgba(0, 0, 0, 0.08)",
                 color: isDark ? "#94a3b8" : "#64748b",
               }}
             >
-              <ChevronRight size={20} />
+              <ChevronRight size={19} />
             </button>
           </div>
 
-          {/* Swipe hint (shown once) */}
-          <p
+          {/* Swipe helper caption */}
+          <span
             style={{
-              marginTop: "0.65rem",
-              fontSize: "0.73rem", fontWeight: 600,
-              color: isDark ? "#475569" : "#94a3b8",
-              fontFamily: "Plus Jakarta Sans,sans-serif",
+              fontSize: "0.72rem",
+              fontWeight: 600,
+              color: isDark ? "#64748b" : "#94a3b8",
+              fontFamily: "Plus Jakarta Sans, sans-serif",
               letterSpacing: "0.02em",
               textAlign: "center",
+              marginBottom: "1rem",
             }}
           >
-            Swipe or tap arrows to switch role
-          </p>
-        </div>
+            Swipe card or tap arrows to switch
+          </span>
+        </main>
 
-        {/* ── Bottom action panel ── */}
-        <div
+        {/* ── Actions Panel (Buttons, Guest Link, Footers) ── */}
+        <footer
           style={{
             width: "100%",
-            maxWidth: "480px",
-            margin: "0 auto",
-            padding: "0 1.25rem calc(env(safe-area-inset-bottom,0px) + 1.5rem)",
+            maxWidth: "440px",
+            padding: "0 1.25rem",
             boxSizing: "border-box",
             display: "flex",
             flexDirection: "column",
             gap: "0.75rem",
-            flexShrink: 0,
+            zIndex: 10,
+            position: "relative",
           }}
         >
           {/* Primary CTA */}
@@ -643,16 +827,19 @@ export const Home = () => {
             className="role-cta-btn"
           >
             <span>{activeRole.cta}</span>
-            <ArrowRight size={19} strokeWidth={2.8} />
+            <ArrowRight size={18} strokeWidth={2.8} />
           </button>
 
-          {/* Sign in row */}
+          {/* Sign In Secondary */}
           <div
             style={{
-              display: "flex", alignItems: "center", justifyContent: "center",
-              gap: "0.3rem", fontSize: "0.87rem",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              gap: "0.3rem",
+              fontSize: "0.86rem",
               color: isDark ? "#64748b" : "#94a3b8",
-              fontFamily: "Plus Jakarta Sans,sans-serif",
+              fontFamily: "Plus Jakarta Sans, sans-serif",
             }}
           >
             <span>Already have an account?</span>
@@ -660,46 +847,90 @@ export const Home = () => {
               type="button"
               onClick={() => navigate("/login")}
               style={{
-                background: "none", border: "none",
-                color: "#F5B942", fontWeight: 800, cursor: "pointer",
-                fontFamily: "Outfit,sans-serif",
-                fontSize: "0.87rem", padding: "0.2rem 0.3rem",
+                background: "none",
+                border: "none",
+                color: "#F5B942",
+                fontWeight: 800,
+                cursor: "pointer",
+                fontFamily: "Outfit, sans-serif",
+                fontSize: "0.86rem",
+                padding: "0.2rem 0.3rem",
               }}
             >
               Sign In
             </button>
           </div>
 
-          {/* Divider */}
-          <div style={{ display: "flex", alignItems: "center", gap: "0.85rem" }}>
-            <div style={{ flex: 1, height: "1px", background: isDark ? "rgba(255,255,255,0.07)" : "rgba(0,0,0,0.07)" }} />
-            <span style={{ fontSize: "0.68rem", fontWeight: 800, color: isDark ? "#334155" : "#94a3b8", textTransform: "uppercase", letterSpacing: "0.08em" }}>
+          {/* Minimal Divider */}
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: "0.85rem",
+              margin: "0.15rem 0",
+            }}
+          >
+            <div
+              style={{
+                flex: 1,
+                height: "1px",
+                background: isDark
+                  ? "rgba(255, 255, 255, 0.08)"
+                  : "rgba(0, 0, 0, 0.08)",
+              }}
+            />
+            <span
+              style={{
+                fontSize: "0.66rem",
+                fontWeight: 800,
+                color: isDark ? "#475569" : "#94a3b8",
+                textTransform: "uppercase",
+                letterSpacing: "0.08em",
+              }}
+            >
               or
             </span>
-            <div style={{ flex: 1, height: "1px", background: isDark ? "rgba(255,255,255,0.07)" : "rgba(0,0,0,0.07)" }} />
+            <div
+              style={{
+                flex: 1,
+                height: "1px",
+                background: isDark
+                  ? "rgba(255, 255, 255, 0.08)"
+                  : "rgba(0, 0, 0, 0.08)",
+              }}
+            />
           </div>
 
-          {/* Guest button */}
+          {/* Guest Link Button */}
           <button
             type="button"
             onClick={handleGuest}
             className="ghost-btn"
             style={{
-              borderColor: isDark ? "rgba(255,255,255,0.1)" : "rgba(0,0,0,0.08)",
+              borderColor: isDark
+                ? "rgba(255, 255, 255, 0.12)"
+                : "rgba(0, 0, 0, 0.09)",
               color: isDark ? "#cbd5e1" : "#475569",
             }}
           >
             <Compass size={17} color="#F5B942" />
-            <span>Explore as Guest</span>
+            <span>Explore Atelier as Guest</span>
           </button>
 
-          {/* Footer nav links */}
+          {/* Bottom Quick Links */}
           <div
             style={{
-              display: "flex", alignItems: "center", justifyContent: "center",
-              flexWrap: "wrap", gap: "0.4rem 1rem",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              flexWrap: "wrap",
+              gap: "0.4rem 1rem",
               paddingTop: "0.75rem",
-              borderTop: `1px solid ${isDark ? "rgba(255,255,255,0.05)" : "rgba(0,0,0,0.05)"}`,
+              borderTop: `1px solid ${
+                isDark
+                  ? "rgba(255, 255, 255, 0.06)"
+                  : "rgba(0, 0, 0, 0.06)"
+              }`,
             }}
           >
             {[
@@ -714,21 +945,26 @@ export const Home = () => {
                 type="button"
                 onClick={() => navigate(item.path)}
                 style={{
-                  background: "none", border: "none",
+                  background: "none",
+                  border: "none",
                   color: isDark ? "#475569" : "#94a3b8",
-                  fontSize: "0.75rem", fontWeight: 600, cursor: "pointer",
-                  fontFamily: "Plus Jakarta Sans,sans-serif",
+                  fontSize: "0.74rem",
+                  fontWeight: 600,
+                  cursor: "pointer",
+                  fontFamily: "Plus Jakarta Sans, sans-serif",
                   padding: "0.15rem",
                   transition: "color 0.15s ease",
                 }}
                 onMouseEnter={(e) => (e.currentTarget.style.color = "#F5B942")}
-                onMouseLeave={(e) => (e.currentTarget.style.color = isDark ? "#475569" : "#94a3b8")}
+                onMouseLeave={(e) =>
+                  (e.currentTarget.style.color = isDark ? "#475569" : "#94a3b8")
+                }
               >
                 {item.label}
               </button>
             ))}
           </div>
-        </div>
+        </footer>
       </div>
     </PageContainer>
   );
