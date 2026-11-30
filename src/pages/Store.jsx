@@ -23,6 +23,7 @@ import { preloadRoute } from '../App';
 import { api } from '../services/api';
 import { SkeletonGrid } from '../components/common/SkeletonLoader';
 import { getFavorites, toggleFavorite as toggleFavUtil, subscribeToFavorites } from '../utils/favorites';
+import { useTheme } from '../context/ThemeContext';
 
 // Intelligent category inferrer for items lacking an explicit category in DB
 const inferProductCategory = (p) => {
@@ -104,6 +105,7 @@ const DEFAULT_STORE_PRODUCTS = [
 
 export const Store = () => {
   const navigate = useNavigate();
+  const { isDark } = useTheme();
   const [searchParams] = useSearchParams();
   const { addToCart = () => {}, itemCount = 0 } = useCart() || {};
   const { showToast } = useAuth();
@@ -328,14 +330,14 @@ export const Store = () => {
                     width: '52px',
                     height: '52px',
                     borderRadius: '50%',
-                    background: isSelected ? '#f5b942' : '#151822',
-                    border: `1.5px solid ${isSelected ? '#f5b942' : 'rgba(255, 255, 255, 0.08)'}`,
+                    background: isSelected ? '#f5b942' : (isDark ? '#151822' : '#ffffff'),
+                    border: `1.5px solid ${isSelected ? '#f5b942' : (isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.08)')}`,
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
-                    color: isSelected ? '#0c0e14' : '#f5b942',
+                    color: isSelected ? '#0c0e14' : (isDark ? '#f5b942' : '#b47806'),
                     transition: 'all 0.2s cubic-bezier(0.16, 1, 0.3, 1)',
-                    boxShadow: isSelected ? '0 4px 14px rgba(245, 185, 66, 0.3)' : 'none',
+                    boxShadow: isSelected ? '0 4px 14px rgba(245, 185, 66, 0.3)' : (isDark ? 'none' : '0 2px 8px rgba(0,0,0,0.04)'),
                   }}
                 >
                   <Icon size={20} />
@@ -345,7 +347,7 @@ export const Store = () => {
                     fontFamily: 'Plus Jakarta Sans',
                     fontSize: '0.74rem',
                     fontWeight: isSelected ? 700 : 500,
-                    color: isSelected ? '#f5b942' : '#94a3b8',
+                    color: isSelected ? (isDark ? '#f5b942' : '#b47806') : (isDark ? '#94a3b8' : '#64748b'),
                     whiteSpace: 'nowrap',
                   }}
                 >
@@ -482,15 +484,16 @@ export const Store = () => {
                 onClick={() => navigate(`/product/${p.id}`)}
                 onMouseEnter={() => preloadRoute(`/product/${p.id}`)}
                 style={{
-                  background: '#151822',
+                  background: isDark ? '#151822' : '#ffffff',
                   borderRadius: '18px',
                   padding: '0.75rem',
-                  border: '1px solid rgba(255, 255, 255, 0.07)',
+                  border: isDark ? '1px solid rgba(255, 255, 255, 0.07)' : '1px solid rgba(0, 0, 0, 0.08)',
                   display: 'flex',
                   flexDirection: 'column',
                   cursor: 'pointer',
                   position: 'relative',
-                  transition: 'transform 0.15s ease, border-color 0.15s ease',
+                  boxShadow: isDark ? '0 4px 18px rgba(0,0,0,0.3)' : '0 6px 20px rgba(0,0,0,0.05)',
+                  transition: 'transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease',
                 }}
               >
                 {/* Product Photo with Heart Favorite Icon */}
@@ -500,7 +503,7 @@ export const Store = () => {
                     height: '135px',
                     borderRadius: '14px',
                     overflow: 'hidden',
-                    backgroundColor: '#1c202d',
+                    backgroundColor: isDark ? '#1c202d' : '#f8fafd',
                     marginBottom: '0.65rem',
                     position: 'relative',
                   }}
@@ -581,7 +584,7 @@ export const Store = () => {
                     fontFamily: 'Plus Jakarta Sans',
                     fontSize: '0.88rem',
                     fontWeight: 700,
-                    color: 'var(--color-text-primary, #ffffff)',
+                    color: isDark ? '#ffffff' : '#0F172A',
                     margin: '0 0 0.45rem',
                     lineHeight: 1.25,
                     display: '-webkit-box',
@@ -647,20 +650,21 @@ export const Store = () => {
             style={{
               textAlign: 'center',
               padding: '3rem 1.5rem',
-              color: '#94a3b8',
-              background: '#151822',
+              color: isDark ? '#94a3b8' : '#64748B',
+              background: isDark ? '#151822' : '#ffffff',
               borderRadius: '20px',
-              border: '1px solid rgba(255, 255, 255, 0.06)',
+              border: isDark ? '1px solid rgba(255, 255, 255, 0.06)' : '1px solid rgba(0, 0, 0, 0.08)',
+              boxShadow: isDark ? 'none' : '0 8px 24px rgba(0, 0, 0, 0.05)',
               margin: '1rem 0',
             }}
           >
             <ShoppingBag size={44} color="#f5b942" style={{ marginBottom: '0.75rem', opacity: 0.85 }} />
-            <h3 style={{ fontFamily: 'Plus Jakarta Sans', color: '#ffffff', fontSize: '1.15rem', fontWeight: 700, margin: '0 0 0.35rem' }}>
+            <h3 style={{ fontFamily: 'Plus Jakarta Sans', color: isDark ? '#ffffff' : '#0F172A', fontSize: '1.15rem', fontWeight: 700, margin: '0 0 0.35rem' }}>
               {searchQuery.trim()
                 ? `No products matching "${searchQuery.trim()}"`
                 : `No products in ${activeCategory}`}
             </h3>
-            <p style={{ fontSize: '0.82rem', margin: '0 0 1.25rem', color: '#64748b' }}>
+            <p style={{ fontSize: '0.82rem', margin: '0 0 1.25rem', color: isDark ? '#64748b' : '#64748B' }}>
               Try searching with another keyword or explore our full collection.
             </p>
             <button

@@ -911,12 +911,18 @@ export const ExpertDashboard = () => {
         <div
           style={{
             background: user?.coverImage
-              ? `linear-gradient(180deg, rgba(8, 10, 15, 0.45) 0%, rgba(13, 16, 24, 0.96) 100%), url(${user.coverImage}) center/cover no-repeat`
-              : 'radial-gradient(circle at 85% 15%, rgba(245, 185, 66, 0.12) 0%, transparent 60%), linear-gradient(135deg, #141724 0%, #0d0f17 100%)',
+              ? (isDark
+                  ? `linear-gradient(180deg, rgba(8, 10, 15, 0.45) 0%, rgba(13, 16, 24, 0.96) 100%), url(${user.coverImage}) center/cover no-repeat`
+                  : `linear-gradient(180deg, rgba(255, 255, 255, 0.45) 0%, rgba(255, 255, 255, 0.95) 100%), url(${user.coverImage}) center/cover no-repeat`)
+              : isDark
+                ? 'radial-gradient(circle at 85% 15%, rgba(245, 185, 66, 0.12) 0%, transparent 60%), linear-gradient(135deg, #141724 0%, #0d0f17 100%)'
+                : 'radial-gradient(circle at 85% 15%, rgba(245, 185, 66, 0.18) 0%, transparent 60%), linear-gradient(135deg, #ffffff 0%, #fdfbf7 100%)',
             borderRadius: '26px',
             padding: '1.4rem',
-            border: '1.5px solid rgba(245, 185, 66, 0.25)',
-            boxShadow: '0 20px 45px -12px rgba(0, 0, 0, 0.7), 0 0 30px rgba(245, 185, 66, 0.08)',
+            border: isDark ? '1.5px solid rgba(245, 185, 66, 0.25)' : '1.5px solid rgba(245, 185, 66, 0.35)',
+            boxShadow: isDark
+              ? '0 20px 45px -12px rgba(0, 0, 0, 0.7), 0 0 30px rgba(245, 185, 66, 0.08)'
+              : '0 12px 32px -8px rgba(0, 0, 0, 0.08), 0 0 20px rgba(245, 185, 66, 0.12)',
             position: 'relative',
             overflow: 'hidden',
           }}
@@ -975,9 +981,9 @@ export const ExpertDashboard = () => {
 
             <label
               style={{
-                background: 'rgba(0,0,0,0.65)',
-                color: '#f5b942',
-                border: '1px solid rgba(245, 185, 66, 0.35)',
+                background: isDark ? 'rgba(0,0,0,0.65)' : 'rgba(255,255,255,0.85)',
+                color: isDark ? '#f5b942' : '#b47806',
+                border: isDark ? '1px solid rgba(245, 185, 66, 0.35)' : '1px solid rgba(245, 185, 66, 0.45)',
                 borderRadius: '50px',
                 padding: '0.3rem 0.8rem',
                 fontSize: '0.72rem',
@@ -1026,8 +1032,8 @@ export const ExpertDashboard = () => {
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  border: '2px solid #141724',
-                  boxShadow: '0 2px 6px rgba(0,0,0,0.5)',
+                  border: `2px solid ${isDark ? '#141724' : '#ffffff'}`,
+                  boxShadow: isDark ? '0 2px 6px rgba(0,0,0,0.5)' : '0 2px 6px rgba(0,0,0,0.15)',
                 }}
               >
                 <Edit size={11} />
@@ -1040,7 +1046,7 @@ export const ExpertDashboard = () => {
                   {user?.firstname || 'Specialist'} {user?.lastname || ''}
                 </h2>
               </div>
-              <p style={{ color: '#f5b942', fontSize: '0.78rem', fontFamily: 'Plus Jakarta Sans', fontWeight: 800, margin: '0.2rem 0 0.45rem', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+              <p style={{ color: isDark ? '#f5b942' : '#b47806', fontSize: '0.78rem', fontFamily: 'Plus Jakarta Sans', fontWeight: 800, margin: '0.2rem 0 0.45rem', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
                 {user?.title ? user.title : 'SALON & BEAUTY SPECIALIST'}
               </p>
 
@@ -1052,7 +1058,7 @@ export const ExpertDashboard = () => {
                   style={{
                     background: 'rgba(245, 185, 66, 0.12)',
                     border: '1px solid rgba(245, 185, 66, 0.3)',
-                    color: '#f5b942',
+                    color: isDark ? '#f5b942' : '#b47806',
                     fontSize: '0.72rem',
                     fontFamily: 'Plus Jakarta Sans',
                     fontWeight: 800,
@@ -1065,13 +1071,13 @@ export const ExpertDashboard = () => {
                   }}
                   title="View client reviews page"
                 >
-                  <Star size={11} fill="#f5b942" />
+                  <Star size={11} fill={isDark ? '#f5b942' : '#b47806'} />
                   <span>{averageRating ? `${averageRating} (${reviews.length} ${reviews.length === 1 ? 'review' : 'reviews'})` : `${reviews.length} reviews`}</span>
                 </button>
 
                 {(user?.businessAddress || user?.lga) && (
-                  <span style={{ fontSize: '0.72rem', color: '#94a3b8', display: 'inline-flex', alignItems: 'center', gap: '0.25rem', background: 'rgba(255,255,255,0.04)', padding: '0.2rem 0.55rem', borderRadius: '50px', border: '1px solid rgba(255,255,255,0.06)' }}>
-                    <MapPin size={11} color="#f5b942" />
+                  <span style={{ fontSize: '0.72rem', color: isDark ? '#94a3b8' : '#64748b', display: 'inline-flex', alignItems: 'center', gap: '0.25rem', background: isDark ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.04)', padding: '0.2rem 0.55rem', borderRadius: '50px', border: isDark ? '1px solid rgba(255,255,255,0.06)' : '1px solid rgba(0,0,0,0.08)' }}>
+                    <MapPin size={11} color={isDark ? '#f5b942' : '#b47806'} />
                     <span>{user?.lga || user?.businessAddress}</span>
                   </span>
                 )}
@@ -1085,7 +1091,7 @@ export const ExpertDashboard = () => {
               display: 'grid',
               gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))',
               gap: '0.65rem',
-              borderTop: '1px solid rgba(255,255,255,0.08)',
+              borderTop: isDark ? '1px solid rgba(255,255,255,0.08)' : '1px solid rgba(0,0,0,0.08)',
               paddingTop: '1rem',
               marginTop: '0.25rem',
             }}
@@ -1095,7 +1101,7 @@ export const ExpertDashboard = () => {
               style={{
                 background: 'linear-gradient(135deg, rgba(245, 185, 66, 0.16) 0%, rgba(245, 185, 66, 0.08) 100%)',
                 border: '1px solid rgba(245, 185, 66, 0.35)',
-                color: '#f5b942',
+                color: isDark ? '#f5b942' : '#b47806',
                 padding: '0.65rem 0.85rem',
                 borderRadius: '14px',
                 fontSize: '0.78rem',
@@ -1110,15 +1116,15 @@ export const ExpertDashboard = () => {
                 boxShadow: '0 4px 12px rgba(245, 185, 66, 0.08)',
               }}
             >
-              <Sparkles size={14} color="#f5b942" /> View Public Page
+              <Sparkles size={14} color={isDark ? '#f5b942' : '#b47806'} /> View Public Page
             </button>
 
             <button
               onClick={() => navigate('/expert/profile-edit')}
               style={{
-                background: 'rgba(255, 255, 255, 0.04)',
-                border: '1px solid rgba(255, 255, 255, 0.1)',
-                color: '#e2e8f0',
+                background: isDark ? 'rgba(255, 255, 255, 0.04)' : 'rgba(0, 0, 0, 0.04)',
+                border: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : '1px solid rgba(0, 0, 0, 0.1)',
+                color: isDark ? '#e2e8f0' : '#1e293b',
                 padding: '0.65rem 0.85rem',
                 borderRadius: '14px',
                 fontSize: '0.78rem',
@@ -1132,15 +1138,15 @@ export const ExpertDashboard = () => {
                 transition: 'all 0.2s ease',
               }}
             >
-              <Edit size={14} color="#94a3b8" /> Edit Profile
+              <Edit size={14} color={isDark ? '#94a3b8' : '#64748b'} /> Edit Profile
             </button>
 
             <button
               onClick={() => navigate('/expert/reviews')}
               style={{
-                background: 'rgba(255, 255, 255, 0.04)',
-                border: '1px solid rgba(255, 255, 255, 0.1)',
-                color: '#e2e8f0',
+                background: isDark ? 'rgba(255, 255, 255, 0.04)' : 'rgba(0, 0, 0, 0.04)',
+                border: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : '1px solid rgba(0, 0, 0, 0.1)',
+                color: isDark ? '#e2e8f0' : '#1e293b',
                 padding: '0.65rem 0.85rem',
                 borderRadius: '14px',
                 fontSize: '0.78rem',
@@ -1154,15 +1160,15 @@ export const ExpertDashboard = () => {
                 transition: 'all 0.2s ease',
               }}
             >
-              <Star size={14} color="#f5b942" /> Reviews ({reviews.length})
+              <Star size={14} color={isDark ? '#f5b942' : '#b47806'} /> Reviews ({reviews.length})
             </button>
 
             <button
               onClick={() => navigate('/expert/chat')}
               style={{
-                background: 'rgba(255, 255, 255, 0.04)',
-                border: '1px solid rgba(255, 255, 255, 0.1)',
-                color: '#e2e8f0',
+                background: isDark ? 'rgba(255, 255, 255, 0.04)' : 'rgba(0, 0, 0, 0.04)',
+                border: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : '1px solid rgba(0, 0, 0, 0.1)',
+                color: isDark ? '#e2e8f0' : '#1e293b',
                 padding: '0.65rem 0.85rem',
                 borderRadius: '14px',
                 fontSize: '0.78rem',
@@ -1208,22 +1214,26 @@ export const ExpertDashboard = () => {
         {/* ── 2. Atelier Wallet & Payout Card ── */}
         <div
           style={{
-            background: 'radial-gradient(circle at 90% 15%, rgba(245, 185, 66, 0.16) 0%, transparent 60%), linear-gradient(135deg, #141724 0%, #0d1017 100%)',
+            background: isDark
+              ? 'radial-gradient(circle at 90% 15%, rgba(245, 185, 66, 0.16) 0%, transparent 60%), linear-gradient(135deg, #141724 0%, #0d1017 100%)'
+              : 'radial-gradient(circle at 90% 15%, rgba(245, 185, 66, 0.18) 0%, transparent 60%), linear-gradient(135deg, #ffffff 0%, #fbf9f4 100%)',
             borderRadius: '24px',
             padding: '1.4rem',
-            border: '1.5px solid rgba(245, 185, 66, 0.28)',
-            boxShadow: '0 16px 36px -10px rgba(0, 0, 0, 0.7), 0 0 24px rgba(245, 185, 66, 0.08)',
+            border: isDark ? '1.5px solid rgba(245, 185, 66, 0.28)' : '1.5px solid rgba(245, 185, 66, 0.4)',
+            boxShadow: isDark
+              ? '0 16px 36px -10px rgba(0, 0, 0, 0.7), 0 0 24px rgba(245, 185, 66, 0.08)'
+              : '0 10px 30px -8px rgba(0, 0, 0, 0.07), 0 0 20px rgba(245, 185, 66, 0.1)',
             position: 'relative',
             overflow: 'hidden',
           }}
         >
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-              <div style={{ width: '32px', height: '32px', borderRadius: '10px', background: 'rgba(245, 185, 66, 0.14)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#f5b942' }}>
+              <div style={{ width: '32px', height: '32px', borderRadius: '10px', background: isDark ? 'rgba(245, 185, 66, 0.14)' : 'rgba(245, 185, 66, 0.2)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: isDark ? '#f5b942' : '#b47806' }}>
                 <Wallet size={16} />
               </div>
               <div>
-                <span style={{ color: '#94a3b8', fontSize: '0.74rem', fontFamily: 'Plus Jakarta Sans', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                <span style={{ color: isDark ? '#94a3b8' : '#64748b', fontSize: '0.74rem', fontFamily: 'Plus Jakarta Sans', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
                   Available Balance
                 </span>
                 <div style={{ fontSize: '0.68rem', color: '#10b981', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
@@ -1235,9 +1245,9 @@ export const ExpertDashboard = () => {
             <button
               onClick={() => navigate('/expert/transactions')}
               style={{
-                background: 'rgba(245, 185, 66, 0.1)',
-                border: '1px solid rgba(245, 185, 66, 0.25)',
-                color: '#f5b942',
+                background: isDark ? 'rgba(245, 185, 66, 0.1)' : 'rgba(245, 185, 66, 0.15)',
+                border: isDark ? '1px solid rgba(245, 185, 66, 0.25)' : '1px solid rgba(245, 185, 66, 0.35)',
+                color: isDark ? '#f5b942' : '#b47806',
                 fontFamily: 'Plus Jakarta Sans',
                 fontSize: '0.74rem',
                 fontWeight: 800,
@@ -1322,30 +1332,34 @@ export const ExpertDashboard = () => {
               onClick={() => setFilterTab('pending')}
               style={{
                 background: filterTab === 'pending'
-                  ? 'radial-gradient(circle at 85% 15%, rgba(245, 185, 66, 0.18) 0%, transparent 60%), linear-gradient(145deg, #1a1e2d 0%, #121520 100%)'
-                  : 'linear-gradient(145deg, #151824 0%, #0f121a 100%)',
+                  ? (isDark
+                      ? 'radial-gradient(circle at 85% 15%, rgba(245, 185, 66, 0.18) 0%, transparent 60%), linear-gradient(145deg, #1a1e2d 0%, #121520 100%)'
+                      : 'radial-gradient(circle at 85% 15%, rgba(245, 185, 66, 0.18) 0%, transparent 60%), linear-gradient(145deg, #ffffff 0%, #fdfbf7 100%)')
+                  : (isDark ? 'linear-gradient(145deg, #151824 0%, #0f121a 100%)' : 'linear-gradient(145deg, #ffffff 0%, #f8fafd 100%)'),
                 borderRadius: '20px',
                 padding: '1.15rem',
                 cursor: 'pointer',
-                border: filterTab === 'pending' ? '1.5px solid #f5b942' : '1px solid rgba(255, 255, 255, 0.08)',
-                boxShadow: filterTab === 'pending' ? '0 8px 24px rgba(245, 185, 66, 0.2)' : '0 4px 16px rgba(0,0,0,0.3)',
+                border: filterTab === 'pending' ? '1.5px solid #f5b942' : (isDark ? '1px solid rgba(255, 255, 255, 0.08)' : '1px solid rgba(0, 0, 0, 0.08)'),
+                boxShadow: filterTab === 'pending'
+                  ? '0 8px 24px rgba(245, 185, 66, 0.2)'
+                  : (isDark ? '0 4px 16px rgba(0,0,0,0.3)' : '0 4px 16px rgba(0,0,0,0.05)'),
                 transition: 'all 0.2s cubic-bezier(0.16, 1, 0.3, 1)',
                 position: 'relative',
                 overflow: 'hidden',
               }}
             >
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.5rem' }}>
-                <span style={{ fontSize: '0.72rem', fontFamily: 'Plus Jakarta Sans', fontWeight: 800, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+                <span style={{ fontSize: '0.72rem', fontFamily: 'Plus Jakarta Sans', fontWeight: 800, color: isDark ? '#94a3b8' : '#64748b', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
                   Pending
                 </span>
                 <div style={{ width: '30px', height: '30px', borderRadius: '10px', background: 'rgba(245, 185, 66, 0.14)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#f5b942' }}>
                   <Clock size={15} />
                 </div>
               </div>
-              <div style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '1.95rem', fontWeight: 900, color: '#f5b942', lineHeight: 1 }}>
+              <div style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '1.95rem', fontWeight: 900, color: isDark ? '#f5b942' : '#b47806', lineHeight: 1 }}>
                 {pendingBookings.length}
               </div>
-              <div style={{ fontSize: '0.7rem', color: '#64748b', marginTop: '0.4rem', fontWeight: 600 }}>
+              <div style={{ fontSize: '0.7rem', color: isDark ? '#64748b' : '#94a3b8', marginTop: '0.4rem', fontWeight: 600 }}>
                 {pendingBookings.length === 1 ? '1 client waiting' : `${pendingBookings.length} clients waiting`}
               </div>
             </div>
@@ -1355,20 +1369,24 @@ export const ExpertDashboard = () => {
               onClick={() => setFilterTab('accepted')}
               style={{
                 background: filterTab === 'accepted'
-                  ? 'radial-gradient(circle at 85% 15%, rgba(16, 185, 129, 0.18) 0%, transparent 60%), linear-gradient(145deg, #13241b 0%, #0d1a13 100%)'
-                  : 'linear-gradient(145deg, #151824 0%, #0f121a 100%)',
+                  ? (isDark
+                      ? 'radial-gradient(circle at 85% 15%, rgba(16, 185, 129, 0.18) 0%, transparent 60%), linear-gradient(145deg, #13241b 0%, #0d1a13 100%)'
+                      : 'radial-gradient(circle at 85% 15%, rgba(16, 185, 129, 0.18) 0%, transparent 60%), linear-gradient(145deg, #ffffff 0%, #f0fdf4 100%)')
+                  : (isDark ? 'linear-gradient(145deg, #151824 0%, #0f121a 100%)' : 'linear-gradient(145deg, #ffffff 0%, #f8fafd 100%)'),
                 borderRadius: '20px',
                 padding: '1.15rem',
                 cursor: 'pointer',
-                border: filterTab === 'accepted' ? '1.5px solid #10b981' : '1px solid rgba(255, 255, 255, 0.08)',
-                boxShadow: filterTab === 'accepted' ? '0 8px 24px rgba(16, 185, 129, 0.2)' : '0 4px 16px rgba(0,0,0,0.3)',
+                border: filterTab === 'accepted' ? '1.5px solid #10b981' : (isDark ? '1px solid rgba(255, 255, 255, 0.08)' : '1px solid rgba(0, 0, 0, 0.08)'),
+                boxShadow: filterTab === 'accepted'
+                  ? '0 8px 24px rgba(16, 185, 129, 0.2)'
+                  : (isDark ? '0 4px 16px rgba(0,0,0,0.3)' : '0 4px 16px rgba(0,0,0,0.05)'),
                 transition: 'all 0.2s cubic-bezier(0.16, 1, 0.3, 1)',
                 position: 'relative',
                 overflow: 'hidden',
               }}
             >
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.5rem' }}>
-                <span style={{ fontSize: '0.72rem', fontFamily: 'Plus Jakarta Sans', fontWeight: 800, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+                <span style={{ fontSize: '0.72rem', fontFamily: 'Plus Jakarta Sans', fontWeight: 800, color: isDark ? '#94a3b8' : '#64748b', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
                   Confirmed
                 </span>
                 <div style={{ width: '30px', height: '30px', borderRadius: '10px', background: 'rgba(16, 185, 129, 0.14)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#10b981' }}>
@@ -1378,7 +1396,7 @@ export const ExpertDashboard = () => {
               <div style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '1.95rem', fontWeight: 900, color: '#10b981', lineHeight: 1 }}>
                 {acceptedBookings.length}
               </div>
-              <div style={{ fontSize: '0.7rem', color: '#64748b', marginTop: '0.4rem', fontWeight: 600 }}>
+              <div style={{ fontSize: '0.7rem', color: isDark ? '#64748b' : '#94a3b8', marginTop: '0.4rem', fontWeight: 600 }}>
                 Active scheduled sessions
               </div>
             </div>
@@ -1388,20 +1406,24 @@ export const ExpertDashboard = () => {
               onClick={() => setFilterTab('completed')}
               style={{
                 background: filterTab === 'completed'
-                  ? 'radial-gradient(circle at 85% 15%, rgba(96, 165, 250, 0.18) 0%, transparent 60%), linear-gradient(145deg, #131d2b 0%, #0d141f 100%)'
-                  : 'linear-gradient(145deg, #151824 0%, #0f121a 100%)',
+                  ? (isDark
+                      ? 'radial-gradient(circle at 85% 15%, rgba(96, 165, 250, 0.18) 0%, transparent 60%), linear-gradient(145deg, #131d2b 0%, #0d141f 100%)'
+                      : 'radial-gradient(circle at 85% 15%, rgba(96, 165, 250, 0.18) 0%, transparent 60%), linear-gradient(145deg, #ffffff 0%, #eff6ff 100%)')
+                  : (isDark ? 'linear-gradient(145deg, #151824 0%, #0f121a 100%)' : 'linear-gradient(145deg, #ffffff 0%, #f8fafd 100%)'),
                 borderRadius: '20px',
                 padding: '1.15rem',
                 cursor: 'pointer',
-                border: filterTab === 'completed' ? '1.5px solid #60a5fa' : '1px solid rgba(255, 255, 255, 0.08)',
-                boxShadow: filterTab === 'completed' ? '0 8px 24px rgba(96, 165, 250, 0.2)' : '0 4px 16px rgba(0,0,0,0.3)',
+                border: filterTab === 'completed' ? '1.5px solid #60a5fa' : (isDark ? '1px solid rgba(255, 255, 255, 0.08)' : '1px solid rgba(0, 0, 0, 0.08)'),
+                boxShadow: filterTab === 'completed'
+                  ? '0 8px 24px rgba(96, 165, 250, 0.2)'
+                  : (isDark ? '0 4px 16px rgba(0,0,0,0.3)' : '0 4px 16px rgba(0,0,0,0.05)'),
                 transition: 'all 0.2s cubic-bezier(0.16, 1, 0.3, 1)',
                 position: 'relative',
                 overflow: 'hidden',
               }}
             >
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.5rem' }}>
-                <span style={{ fontSize: '0.72rem', fontFamily: 'Plus Jakarta Sans', fontWeight: 800, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+                <span style={{ fontSize: '0.72rem', fontFamily: 'Plus Jakarta Sans', fontWeight: 800, color: isDark ? '#94a3b8' : '#64748b', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
                   Completed
                 </span>
                 <div style={{ width: '30px', height: '30px', borderRadius: '10px', background: 'rgba(96, 165, 250, 0.14)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#60a5fa' }}>
@@ -1411,7 +1433,7 @@ export const ExpertDashboard = () => {
               <div style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '1.95rem', fontWeight: 900, color: '#60a5fa', lineHeight: 1 }}>
                 {completedBookings.length}
               </div>
-              <div style={{ fontSize: '0.7rem', color: '#64748b', marginTop: '0.4rem', fontWeight: 600 }}>
+              <div style={{ fontSize: '0.7rem', color: isDark ? '#64748b' : '#94a3b8', marginTop: '0.4rem', fontWeight: 600 }}>
                 Successful sessions
               </div>
             </div>
@@ -1420,29 +1442,31 @@ export const ExpertDashboard = () => {
             <div
               onClick={() => navigate('/expert/transactions')}
               style={{
-                background: 'linear-gradient(145deg, #151824 0%, #0f121a 100%)',
+                background: isDark
+                  ? 'linear-gradient(145deg, #151824 0%, #0f121a 100%)'
+                  : 'linear-gradient(145deg, #ffffff 0%, #fdfbf7 100%)',
                 borderRadius: '20px',
                 padding: '1.15rem',
                 cursor: 'pointer',
-                border: '1px solid rgba(245, 185, 66, 0.22)',
-                boxShadow: '0 4px 16px rgba(0,0,0,0.3)',
+                border: isDark ? '1px solid rgba(245, 185, 66, 0.22)' : '1px solid rgba(245, 185, 66, 0.35)',
+                boxShadow: isDark ? '0 4px 16px rgba(0,0,0,0.3)' : '0 4px 16px rgba(0,0,0,0.05)',
                 transition: 'all 0.2s cubic-bezier(0.16, 1, 0.3, 1)',
                 position: 'relative',
                 overflow: 'hidden',
               }}
             >
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.5rem' }}>
-                <span style={{ fontSize: '0.72rem', fontFamily: 'Plus Jakarta Sans', fontWeight: 800, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+                <span style={{ fontSize: '0.72rem', fontFamily: 'Plus Jakarta Sans', fontWeight: 800, color: isDark ? '#94a3b8' : '#64748b', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
                   Total Revenue
                 </span>
-                <div style={{ width: '30px', height: '30px', borderRadius: '10px', background: 'rgba(245, 185, 66, 0.14)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#f5b942' }}>
+                <div style={{ width: '30px', height: '30px', borderRadius: '10px', background: 'rgba(245, 185, 66, 0.14)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: isDark ? '#f5b942' : '#b47806' }}>
                   <TrendingUp size={15} />
                 </div>
               </div>
-              <div style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '1.45rem', fontWeight: 900, color: '#f5b942', lineHeight: 1.1 }}>
+              <div style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '1.45rem', fontWeight: 900, color: isDark ? '#f5b942' : '#b47806', lineHeight: 1.1 }}>
                 ₦{Number(totalRevenue).toLocaleString()}
               </div>
-              <div style={{ fontSize: '0.7rem', color: '#64748b', marginTop: '0.4rem', fontWeight: 600 }}>
+              <div style={{ fontSize: '0.7rem', color: isDark ? '#64748b' : '#94a3b8', marginTop: '0.4rem', fontWeight: 600 }}>
                 Lifetime completed earnings
               </div>
             </div>
@@ -1453,11 +1477,13 @@ export const ExpertDashboard = () => {
         {/* ── 4. Client Appointments & Requests Hub (Executive Overview) ── */}
         <div
           style={{
-            background: 'linear-gradient(145deg, #151824 0%, #10121c 100%)',
-            border: '1px solid rgba(245, 185, 66, 0.25)',
+            background: isDark
+              ? 'linear-gradient(145deg, #151824 0%, #10121c 100%)'
+              : 'linear-gradient(145deg, #ffffff 0%, #fdfbf7 100%)',
+            border: isDark ? '1px solid rgba(245, 185, 66, 0.25)' : '1.5px solid rgba(245, 185, 66, 0.35)',
             borderRadius: '24px',
             padding: '1.4rem',
-            boxShadow: '0 12px 36px -10px rgba(0, 0, 0, 0.6)',
+            boxShadow: isDark ? '0 12px 36px -10px rgba(0, 0, 0, 0.6)' : '0 10px 30px -8px rgba(0, 0, 0, 0.06)',
             position: 'relative',
             overflow: 'hidden',
           }}
@@ -1474,7 +1500,7 @@ export const ExpertDashboard = () => {
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                color: '#f5b942',
+                color: isDark ? '#f5b942' : '#b47806',
               }}>
                 <Calendar size={20} />
               </div>
@@ -1498,7 +1524,7 @@ export const ExpertDashboard = () => {
                     </span>
                   )}
                 </div>
-                <p style={{ color: '#94a3b8', fontSize: '0.78rem', margin: '0.15rem 0 0' }}>
+                <p style={{ color: isDark ? '#94a3b8' : '#64748b', fontSize: '0.78rem', margin: '0.15rem 0 0' }}>
                   {bookings.length} total client bookings · {completedBookings.length} completed
                 </p>
               </div>
@@ -1509,9 +1535,9 @@ export const ExpertDashboard = () => {
                 type="button"
                 onClick={() => setShowCheckInDesk(true)}
                 style={{
-                  background: 'rgba(245, 185, 66, 0.12)',
-                  border: '1px solid rgba(245, 185, 66, 0.35)',
-                  color: '#f5b942',
+                  background: isDark ? 'rgba(245, 185, 66, 0.12)' : 'rgba(245, 185, 66, 0.15)',
+                  border: isDark ? '1px solid rgba(245, 185, 66, 0.35)' : '1px solid rgba(245, 185, 66, 0.4)',
+                  color: isDark ? '#f5b942' : '#b47806',
                   borderRadius: '12px',
                   padding: '0.5rem 0.85rem',
                   cursor: 'pointer',
@@ -1556,18 +1582,18 @@ export const ExpertDashboard = () => {
             <div
               onClick={() => navigate('/expert/appointments?status=today')}
               style={{
-                background: 'rgba(255, 255, 255, 0.03)',
-                border: '1px solid rgba(255, 255, 255, 0.08)',
+                background: isDark ? 'rgba(255, 255, 255, 0.03)' : '#f8fafd',
+                border: isDark ? '1px solid rgba(255, 255, 255, 0.08)' : '1px solid rgba(0, 0, 0, 0.08)',
                 borderRadius: '16px',
                 padding: '0.85rem',
                 cursor: 'pointer',
               }}
             >
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.25rem' }}>
-                <span style={{ fontSize: '0.7rem', color: '#94a3b8', fontWeight: 700, fontFamily: 'Plus Jakarta Sans' }}>TODAY</span>
-                <Clock size={13} color="#f5b942" />
+                <span style={{ fontSize: '0.7rem', color: isDark ? '#94a3b8' : '#64748b', fontWeight: 700, fontFamily: 'Plus Jakarta Sans' }}>TODAY</span>
+                <Clock size={13} color={isDark ? '#f5b942' : '#b47806'} />
               </div>
-              <div style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '1.4rem', fontWeight: 900, color: '#f5b942' }}>
+              <div style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '1.4rem', fontWeight: 900, color: isDark ? '#f5b942' : '#b47806' }}>
                 {bookings.filter((b) => isToday(b.date || b.createdAt)).length}
               </div>
             </div>
@@ -1575,18 +1601,18 @@ export const ExpertDashboard = () => {
             <div
               onClick={() => navigate('/expert/appointments?status=pending')}
               style={{
-                background: pendingBookings.length > 0 ? 'rgba(239, 68, 68, 0.08)' : 'rgba(255, 255, 255, 0.03)',
-                border: `1px solid ${pendingBookings.length > 0 ? 'rgba(239, 68, 68, 0.3)' : 'rgba(255, 255, 255, 0.08)'}`,
+                background: pendingBookings.length > 0 ? 'rgba(239, 68, 68, 0.08)' : (isDark ? 'rgba(255, 255, 255, 0.03)' : '#f8fafd'),
+                border: `1px solid ${pendingBookings.length > 0 ? 'rgba(239, 68, 68, 0.3)' : (isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.08)')}`,
                 borderRadius: '16px',
                 padding: '0.85rem',
                 cursor: 'pointer',
               }}
             >
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.25rem' }}>
-                <span style={{ fontSize: '0.7rem', color: pendingBookings.length > 0 ? '#f87171' : '#94a3b8', fontWeight: 700, fontFamily: 'Plus Jakarta Sans' }}>PENDING</span>
-                <AlertCircle size={13} color={pendingBookings.length > 0 ? '#ef4444' : '#94a3b8'} />
+                <span style={{ fontSize: '0.7rem', color: pendingBookings.length > 0 ? '#f87171' : (isDark ? '#94a3b8' : '#64748b'), fontWeight: 700, fontFamily: 'Plus Jakarta Sans' }}>PENDING</span>
+                <AlertCircle size={13} color={pendingBookings.length > 0 ? '#ef4444' : (isDark ? '#94a3b8' : '#64748b')} />
               </div>
-              <div style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '1.4rem', fontWeight: 900, color: pendingBookings.length > 0 ? '#ef4444' : '#ffffff' }}>
+              <div style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '1.4rem', fontWeight: 900, color: pendingBookings.length > 0 ? '#ef4444' : (isDark ? '#ffffff' : '#0F172A') }}>
                 {pendingBookings.length}
               </div>
             </div>
@@ -1594,15 +1620,15 @@ export const ExpertDashboard = () => {
             <div
               onClick={() => navigate('/expert/appointments?status=accepted')}
               style={{
-                background: 'rgba(255, 255, 255, 0.03)',
-                border: '1px solid rgba(255, 255, 255, 0.08)',
+                background: isDark ? 'rgba(255, 255, 255, 0.03)' : '#f8fafd',
+                border: isDark ? '1px solid rgba(255, 255, 255, 0.08)' : '1px solid rgba(0, 0, 0, 0.08)',
                 borderRadius: '16px',
                 padding: '0.85rem',
                 cursor: 'pointer',
               }}
             >
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.25rem' }}>
-                <span style={{ fontSize: '0.7rem', color: '#94a3b8', fontWeight: 700, fontFamily: 'Plus Jakarta Sans' }}>CONFIRMED</span>
+                <span style={{ fontSize: '0.7rem', color: isDark ? '#94a3b8' : '#64748b', fontWeight: 700, fontFamily: 'Plus Jakarta Sans' }}>CONFIRMED</span>
                 <CheckCircle size={13} color="#10b981" />
               </div>
               <div style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '1.4rem', fontWeight: 900, color: '#10b981' }}>
@@ -1613,15 +1639,15 @@ export const ExpertDashboard = () => {
             <div
               onClick={() => navigate('/expert/appointments?status=completed')}
               style={{
-                background: 'rgba(255, 255, 255, 0.03)',
-                border: '1px solid rgba(255, 255, 255, 0.08)',
+                background: isDark ? 'rgba(255, 255, 255, 0.03)' : '#f8fafd',
+                border: isDark ? '1px solid rgba(255, 255, 255, 0.08)' : '1px solid rgba(0, 0, 0, 0.08)',
                 borderRadius: '16px',
                 padding: '0.85rem',
                 cursor: 'pointer',
               }}
             >
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.25rem' }}>
-                <span style={{ fontSize: '0.7rem', color: '#94a3b8', fontWeight: 700, fontFamily: 'Plus Jakarta Sans' }}>COMPLETED</span>
+                <span style={{ fontSize: '0.7rem', color: isDark ? '#94a3b8' : '#64748b', fontWeight: 700, fontFamily: 'Plus Jakarta Sans' }}>COMPLETED</span>
                 <Sparkles size={13} color="#60a5fa" />
               </div>
               <div style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '1.4rem', fontWeight: 900, color: '#60a5fa' }}>
@@ -1891,11 +1917,13 @@ export const ExpertDashboard = () => {
     {/* Controls Bar: Dual View Toggle + Service Filter Pills */}
     <div
       style={{
-        background: 'linear-gradient(135deg, #141724 0%, #0f121b 100%)',
+        background: isDark
+          ? 'linear-gradient(135deg, #141724 0%, #0f121b 100%)'
+          : 'linear-gradient(135deg, #ffffff 0%, #fdfbf7 100%)',
         borderRadius: '20px',
         padding: '0.85rem 1rem',
-        border: '1px solid rgba(255, 255, 255, 0.08)',
-        boxShadow: '0 8px 24px -8px rgba(0, 0, 0, 0.4)',
+        border: isDark ? '1px solid rgba(255, 255, 255, 0.08)' : '1px solid rgba(0, 0, 0, 0.08)',
+        boxShadow: isDark ? '0 8px 24px -8px rgba(0, 0, 0, 0.4)' : '0 6px 20px -8px rgba(0, 0, 0, 0.06)',
         marginBottom: '1.15rem',
         display: 'flex',
         flexDirection: 'column',
@@ -1904,13 +1932,13 @@ export const ExpertDashboard = () => {
     >
       {/* View Mode Switcher */}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.5rem' }}>
-        <div style={{ display: 'flex', background: 'rgba(0, 0, 0, 0.4)', padding: '4px', borderRadius: '12px', border: '1px solid rgba(255,255,255,0.06)' }}>
+        <div style={{ display: 'flex', background: isDark ? 'rgba(0, 0, 0, 0.4)' : 'rgba(0, 0, 0, 0.05)', padding: '4px', borderRadius: '12px', border: isDark ? '1px solid rgba(255,255,255,0.06)' : '1px solid rgba(0,0,0,0.06)' }}>
           <button
             type="button"
             onClick={() => setPortfolioView('lookbook')}
             style={{
               background: portfolioView === 'lookbook' ? 'linear-gradient(135deg, #f5b942 0%, #e0a32d 100%)' : 'transparent',
-              color: portfolioView === 'lookbook' ? '#0c0e14' : '#94a3b8',
+              color: portfolioView === 'lookbook' ? '#0c0e14' : (isDark ? '#94a3b8' : '#64748b'),
               border: 'none',
               borderRadius: '9px',
               padding: '0.35rem 0.85rem',
@@ -1931,7 +1959,7 @@ export const ExpertDashboard = () => {
             onClick={() => setPortfolioView('logbook')}
             style={{
               background: portfolioView === 'logbook' ? 'linear-gradient(135deg, #f5b942 0%, #e0a32d 100%)' : 'transparent',
-              color: portfolioView === 'logbook' ? '#0c0e14' : '#94a3b8',
+              color: portfolioView === 'logbook' ? '#0c0e14' : (isDark ? '#94a3b8' : '#64748b'),
               border: 'none',
               borderRadius: '9px',
               padding: '0.35rem 0.85rem',
@@ -1949,7 +1977,7 @@ export const ExpertDashboard = () => {
           </button>
         </div>
 
-        <span style={{ fontSize: '0.74rem', color: '#64748b', fontWeight: 600 }}>
+        <span style={{ fontSize: '0.74rem', color: isDark ? '#94a3b8' : '#64748b', fontWeight: 600 }}>
           {portfolio.length} total logged work {portfolio.length === 1 ? 'sample' : 'samples'}
         </span>
       </div>
@@ -1977,9 +2005,9 @@ export const ExpertDashboard = () => {
                 type="button"
                 onClick={() => setActivePortfolioService(svc)}
                 style={{
-                  background: isActive ? 'linear-gradient(135deg, #f5b942 0%, #e0a32d 100%)' : 'rgba(255, 255, 255, 0.04)',
-                  color: isActive ? '#0c0e14' : '#94a3b8',
-                  border: `1px solid ${isActive ? '#f5b942' : 'rgba(255,255,255,0.08)'}`,
+                  background: isActive ? 'linear-gradient(135deg, #f5b942 0%, #e0a32d 100%)' : (isDark ? 'rgba(255, 255, 255, 0.04)' : 'rgba(0, 0, 0, 0.04)'),
+                  color: isActive ? '#0c0e14' : (isDark ? '#94a3b8' : '#64748b'),
+                  border: `1px solid ${isActive ? '#f5b942' : (isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.08)')}`,
                   borderRadius: '50px',
                   padding: '0.3rem 0.85rem',
                   fontFamily: 'Plus Jakarta Sans',
@@ -1997,8 +2025,8 @@ export const ExpertDashboard = () => {
                 <span>{svc}</span>
                 <span
                   style={{
-                    background: isActive ? 'rgba(12,14,20,0.25)' : 'rgba(255,255,255,0.08)',
-                    color: isActive ? '#0c0e14' : '#f5b942',
+                    background: isActive ? 'rgba(12,14,20,0.25)' : (isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.08)'),
+                    color: isActive ? '#0c0e14' : (isDark ? '#f5b942' : '#b47806'),
                     padding: '0.08rem 0.4rem',
                     borderRadius: '50px',
                     fontSize: '0.65rem',
@@ -2111,10 +2139,10 @@ export const ExpertDashboard = () => {
                     borderRadius: '16px',
                     overflow: 'hidden',
                     position: 'relative',
-                    border: '1px solid rgba(255,255,255,0.1)',
-                    background: '#151822',
+                    border: isDark ? '1px solid rgba(255,255,255,0.1)' : '1px solid rgba(0,0,0,0.08)',
+                    background: isDark ? '#151822' : '#f8fafd',
                     cursor: 'pointer',
-                    boxShadow: '0 4px 15px rgba(0,0,0,0.3)',
+                    boxShadow: isDark ? '0 4px 15px rgba(0,0,0,0.3)' : '0 4px 15px rgba(0,0,0,0.05)',
                   }}
                   onClick={() => setSelectedLogDetail(item)}
                 >
@@ -2248,14 +2276,16 @@ export const ExpertDashboard = () => {
               <div
                 key={item._id || idx}
                 style={{
-                  background: 'linear-gradient(145deg, #151824 0%, #10121c 100%)',
+                  background: isDark
+                    ? 'linear-gradient(145deg, #151824 0%, #10121c 100%)'
+                    : 'linear-gradient(145deg, #ffffff 0%, #fdfbf7 100%)',
                   borderRadius: '18px',
-                  border: '1px solid rgba(255, 255, 255, 0.08)',
+                  border: isDark ? '1px solid rgba(255, 255, 255, 0.08)' : '1px solid rgba(0, 0, 0, 0.08)',
                   padding: '1rem',
                   display: 'flex',
                   gap: '0.95rem',
                   alignItems: 'center',
-                  boxShadow: '0 4px 16px rgba(0, 0, 0, 0.3)',
+                  boxShadow: isDark ? '0 4px 16px rgba(0, 0, 0, 0.3)' : '0 4px 16px rgba(0, 0, 0, 0.05)',
                   transition: 'all 0.15s ease',
                 }}
               >
@@ -2270,8 +2300,8 @@ export const ExpertDashboard = () => {
                     flexShrink: 0,
                     position: 'relative',
                     cursor: 'pointer',
-                    border: '1px solid rgba(255,255,255,0.1)',
-                    background: '#1c202d',
+                    border: isDark ? '1px solid rgba(255,255,255,0.1)' : '1px solid rgba(0,0,0,0.08)',
+                    background: isDark ? '#1c202d' : '#f1f5f9',
                   }}
                 >
                   <img
@@ -2624,11 +2654,11 @@ export const ExpertDashboard = () => {
             }}
           >
             {portfolioServices.filter((s) => s !== 'All').map((svc) => (
-              <option key={svc} value={svc} style={{ background: '#151822', color: '#ffffff' }}>
+              <option key={svc} value={svc} style={{ background: isDark ? '#151822' : '#ffffff', color: isDark ? '#ffffff' : '#0F172A' }}>
                 {svc}
               </option>
             ))}
-            <option value="General" style={{ background: '#151822', color: '#ffffff' }}>
+            <option value="General" style={{ background: isDark ? '#151822' : '#ffffff', color: isDark ? '#ffffff' : '#0F172A' }}>
               General / Bespoke Styling
             </option>
           </select>
@@ -2771,8 +2801,8 @@ export const ExpertDashboard = () => {
             maxHeight: '300px',
             borderRadius: '16px',
             overflow: 'hidden',
-            border: '1px solid rgba(255, 255, 255, 0.1)',
-            background: '#10131b',
+            border: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : '1px solid rgba(0, 0, 0, 0.08)',
+            background: isDark ? '#10131b' : '#f8fafd',
           }}
         >
           <img

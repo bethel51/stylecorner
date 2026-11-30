@@ -23,9 +23,11 @@ import { PageContainer } from '../components/common/PageContainer';
 import { api } from '../services/api';
 import { getFavorites, toggleFavorite as toggleFavUtil, subscribeToFavorites } from '../utils/favorites';
 import { SkeletonGrid } from '../components/common/SkeletonLoader';
+import { useTheme } from '../context/ThemeContext';
 
 export const Gallery = () => {
   const navigate = useNavigate();
+  const { isDark } = useTheme();
 
   // Dynamic state loaded strictly from verified experts
   const [galleryItems, setGalleryItems] = useState([]);
@@ -162,9 +164,11 @@ export const Gallery = () => {
             borderRadius: '20px',
             overflow: 'hidden',
             padding: '1.25rem 1.15rem',
-            background: 'linear-gradient(135deg, rgba(21,24,34,0.96) 0%, rgba(12,14,20,0.98) 100%)',
-            border: '1px solid rgba(245,185,66,0.35)',
-            boxShadow: '0 12px 35px rgba(0,0,0,0.5)',
+            background: isDark
+              ? 'linear-gradient(135deg, rgba(21,24,34,0.96) 0%, rgba(12,14,20,0.98) 100%)'
+              : 'linear-gradient(135deg, #ffffff 0%, #fdfbf7 100%)',
+            border: isDark ? '1px solid rgba(245,185,66,0.35)' : '1.5px solid rgba(245,185,66,0.35)',
+            boxShadow: isDark ? '0 12px 35px rgba(0,0,0,0.5)' : '0 8px 30px rgba(0,0,0,0.06)',
             marginBottom: '1rem',
             boxSizing: 'border-box',
           }}
@@ -187,7 +191,7 @@ export const Gallery = () => {
                 style={{
                   fontSize: '0.7rem',
                   fontWeight: 800,
-                  color: '#f5b942',
+                  color: isDark ? '#f5b942' : '#b47806',
                   letterSpacing: '0.05em',
                   textTransform: 'uppercase',
                   fontFamily: 'Plus Jakarta Sans, sans-serif',
@@ -202,7 +206,7 @@ export const Gallery = () => {
                 fontFamily: 'Plus Jakarta Sans, sans-serif',
                 fontSize: 'clamp(1.35rem, 5vw, 2rem)',
                 fontWeight: 900,
-                color: '#ffffff',
+                color: isDark ? '#ffffff' : '#0F172A',
                 lineHeight: 1.2,
                 margin: '0 0 0.45rem',
               }}
@@ -221,7 +225,7 @@ export const Gallery = () => {
 
             <p
               style={{
-                color: '#94a3b8',
+                color: isDark ? '#94a3b8' : '#64748b',
                 fontSize: '0.82rem',
                 lineHeight: 1.5,
                 margin: '0 0 0.85rem',
@@ -239,7 +243,7 @@ export const Gallery = () => {
                 flexWrap: 'wrap',
                 fontSize: '0.74rem',
                 fontWeight: 700,
-                color: '#cbd5e1',
+                color: isDark ? '#cbd5e1' : '#475569',
               }}
             >
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
@@ -271,16 +275,16 @@ export const Gallery = () => {
             style={{
               display: 'flex',
               alignItems: 'center',
-              backgroundColor: '#151822',
+              backgroundColor: isDark ? '#151822' : '#ffffff',
               borderRadius: '14px',
-              border: '1px solid rgba(255,255,255,0.1)',
+              border: isDark ? '1px solid rgba(255,255,255,0.1)' : '1px solid rgba(0,0,0,0.1)',
               padding: '0.3rem 0.75rem',
-              boxShadow: '0 4px 18px rgba(0,0,0,0.25)',
+              boxShadow: isDark ? '0 4px 18px rgba(0,0,0,0.25)' : '0 4px 16px rgba(0,0,0,0.04)',
               width: '100%',
               boxSizing: 'border-box',
             }}
           >
-            <Search size={16} color="#94a3b8" style={{ flexShrink: 0, marginRight: '0.5rem' }} />
+            <Search size={16} color={isDark ? '#94a3b8' : '#64748b'} style={{ flexShrink: 0, marginRight: '0.5rem' }} />
             <input
               type="text"
               value={searchQuery}
@@ -293,7 +297,7 @@ export const Gallery = () => {
                 background: 'transparent',
                 border: 'none',
                 outline: 'none',
-                color: '#ffffff',
+                color: isDark ? '#ffffff' : '#0F172A',
                 fontFamily: 'Plus Jakarta Sans, sans-serif',
                 fontSize: '0.84rem',
                 padding: '0.4rem 0',
@@ -307,7 +311,7 @@ export const Gallery = () => {
                 style={{
                   background: 'none',
                   border: 'none',
-                  color: '#94a3b8',
+                  color: isDark ? '#94a3b8' : '#64748b',
                   cursor: 'pointer',
                   display: 'flex',
                   alignItems: 'center',
@@ -351,10 +355,10 @@ export const Gallery = () => {
                     cursor: 'pointer',
                     flexShrink: 0,
                     transition: 'all 0.15s ease',
-                    backgroundColor: isActive ? '#f5b942' : '#151822',
-                    color: isActive ? '#0c0e14' : '#cbd5e1',
-                    border: isActive ? '1px solid #f5b942' : '1px solid rgba(255,255,255,0.08)',
-                    boxShadow: isActive ? '0 3px 12px rgba(245,185,66,0.3)' : 'none',
+                    backgroundColor: isActive ? '#f5b942' : (isDark ? '#151822' : '#ffffff'),
+                    color: isActive ? '#0c0e14' : (isDark ? '#cbd5e1' : '#475569'),
+                    border: isActive ? '1px solid #f5b942' : (isDark ? '1px solid rgba(255,255,255,0.08)' : '1px solid rgba(0,0,0,0.08)'),
+                    boxShadow: isActive ? '0 3px 12px rgba(245,185,66,0.3)' : (isDark ? 'none' : '0 2px 6px rgba(0,0,0,0.03)'),
                   }}
                 >
                   {cat}
@@ -375,9 +379,10 @@ export const Gallery = () => {
             style={{
               padding: '3rem 1.5rem',
               textAlign: 'center',
-              backgroundColor: '#151822',
+              backgroundColor: isDark ? '#151822' : '#ffffff',
               borderRadius: '20px',
-              border: '1px solid rgba(255,255,255,0.08)',
+              border: isDark ? '1px solid rgba(255,255,255,0.08)' : '1px solid rgba(0,0,0,0.08)',
+              boxShadow: isDark ? 'none' : '0 10px 30px rgba(0,0,0,0.05)',
               marginTop: '0.5rem',
               boxSizing: 'border-box',
             }}
@@ -404,7 +409,7 @@ export const Gallery = () => {
                 fontFamily: 'Plus Jakarta Sans, sans-serif',
                 fontSize: '1.2rem',
                 fontWeight: 800,
-                color: '#ffffff',
+                color: isDark ? '#ffffff' : '#0F172A',
                 margin: '0 0 0.5rem',
               }}
             >
@@ -413,7 +418,7 @@ export const Gallery = () => {
 
             <p
               style={{
-                color: '#94a3b8',
+                color: isDark ? '#94a3b8' : '#64748b',
                 fontSize: '0.85rem',
                 lineHeight: 1.6,
                 maxWidth: '460px',
@@ -483,16 +488,17 @@ export const Gallery = () => {
             style={{
               padding: '2.5rem 1.5rem',
               textAlign: 'center',
-              backgroundColor: '#151822',
+              backgroundColor: isDark ? '#151822' : '#ffffff',
               borderRadius: '20px',
-              border: '1px solid rgba(255,255,255,0.08)',
+              border: isDark ? '1px solid rgba(255,255,255,0.08)' : '1px solid rgba(0,0,0,0.08)',
+              boxShadow: isDark ? 'none' : '0 8px 24px rgba(0,0,0,0.04)',
             }}
           >
             <Sparkles size={32} color="#f5b942" style={{ margin: '0 auto 0.75rem', opacity: 0.6 }} />
-            <h3 style={{ fontFamily: 'Plus Jakarta Sans, sans-serif', fontSize: '1rem', color: '#ffffff', margin: '0 0 0.4rem' }}>
+            <h3 style={{ fontFamily: 'Plus Jakarta Sans, sans-serif', fontSize: '1rem', color: isDark ? '#ffffff' : '#0F172A', margin: '0 0 0.4rem' }}>
               No Styles Found
             </h3>
-            <p style={{ color: '#94a3b8', fontSize: '0.8rem', margin: '0 0 1rem' }}>
+            <p style={{ color: isDark ? '#94a3b8' : '#64748b', fontSize: '0.8rem', margin: '0 0 1rem' }}>
               No uploaded styles match "{searchQuery}".
             </p>
             <button
@@ -535,14 +541,14 @@ export const Gallery = () => {
                   key={item.id}
                   onClick={() => setSelectedStyle(item)}
                   style={{
-                    backgroundColor: '#151822',
+                    backgroundColor: isDark ? '#151822' : '#ffffff',
                     borderRadius: '18px',
-                    border: '1px solid rgba(255,255,255,0.08)',
+                    border: isDark ? '1px solid rgba(255,255,255,0.08)' : '1px solid rgba(0,0,0,0.08)',
                     overflow: 'hidden',
                     display: 'flex',
                     flexDirection: 'column',
                     cursor: 'pointer',
-                    boxShadow: '0 6px 24px rgba(0,0,0,0.3)',
+                    boxShadow: isDark ? '0 6px 24px rgba(0,0,0,0.3)' : '0 6px 22px rgba(0,0,0,0.06)',
                     boxSizing: 'border-box',
                   }}
                 >
@@ -678,7 +684,7 @@ export const Gallery = () => {
                       >
                         <span
                           style={{
-                            color: '#cbd5e1',
+                            color: isDark ? '#cbd5e1' : '#0F172A',
                             fontSize: '0.78rem',
                             fontWeight: 700,
                             fontFamily: 'Plus Jakarta Sans, sans-serif',
@@ -696,7 +702,7 @@ export const Gallery = () => {
                               display: 'flex',
                               alignItems: 'center',
                               gap: '0.2rem',
-                              color: '#94a3b8',
+                              color: isDark ? '#94a3b8' : '#64748B',
                               fontSize: '0.68rem',
                               whiteSpace: 'nowrap',
                             }}
@@ -712,7 +718,7 @@ export const Gallery = () => {
                           display: 'flex',
                           alignItems: 'center',
                           gap: '0.25rem',
-                          color: '#94a3b8',
+                          color: isDark ? '#94a3b8' : '#64748B',
                           fontSize: '0.72rem',
                           marginBottom: '0.65rem',
                         }}
@@ -727,7 +733,7 @@ export const Gallery = () => {
                         <p
                           style={{
                             fontSize: '0.74rem',
-                            color: '#94a3b8',
+                            color: isDark ? '#94a3b8' : '#64748B',
                             lineHeight: 1.4,
                             margin: '0 0 0.65rem',
                             display: '-webkit-box',
@@ -748,14 +754,14 @@ export const Gallery = () => {
                         alignItems: 'center',
                         justifyContent: 'space-between',
                         paddingTop: '0.65rem',
-                        borderTop: '1px solid rgba(255,255,255,0.06)',
+                        borderTop: isDark ? '1px solid rgba(255,255,255,0.06)' : '1px solid rgba(0,0,0,0.06)',
                         marginTop: '0.35rem',
                       }}
                     >
                       <div>
                         {item.price > 0 ? (
                           <>
-                            <div style={{ fontSize: '0.58rem', color: '#94a3b8', textTransform: 'uppercase', fontWeight: 700 }}>
+                            <div style={{ fontSize: '0.58rem', color: isDark ? '#94a3b8' : '#64748B', textTransform: 'uppercase', fontWeight: 700 }}>
                               Starting from
                             </div>
                             <div style={{ fontSize: '0.92rem', fontWeight: 900, color: '#f5b942', fontFamily: 'Plus Jakarta Sans' }}>

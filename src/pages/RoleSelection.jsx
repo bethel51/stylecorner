@@ -13,10 +13,12 @@ import {
   Moon,
 } from 'lucide-react';
 import { useTheme } from '../context/ThemeContext';
+import { useAuth } from '../context/AuthContext';
 
 export const RoleSelection = () => {
   const navigate = useNavigate();
   const { isDark, toggleTheme } = useTheme();
+  const { isAuthenticated, role: userRole } = useAuth();
   const [selectedRole, setSelectedRole] = useState('customer');
 
   const handleProceed = () => {
@@ -236,7 +238,13 @@ export const RoleSelection = () => {
             {isDark ? <Sun size={16} /> : <Moon size={16} />}
           </button>
           <button
-            onClick={() => navigate('/login')}
+            onClick={() => {
+              if (isAuthenticated) {
+                navigate(userRole === 'staff' ? '/expert-dashboard' : userRole === 'admin' ? '/admin' : '/customer-dashboard');
+              } else {
+                navigate('/login');
+              }
+            }}
             style={{
               height: '36px',
               padding: '0 0.9rem',
@@ -251,7 +259,7 @@ export const RoleSelection = () => {
               WebkitTapHighlightColor: 'transparent',
             }}
           >
-            Sign In
+            {isAuthenticated ? 'Dashboard' : 'Sign In'}
           </button>
         </div>
       </header>

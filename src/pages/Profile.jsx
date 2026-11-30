@@ -369,12 +369,18 @@ export const Profile = () => {
               display: 'grid',
               gridTemplateColumns: 'repeat(3, 1fr)',
               width: '100%',
-              background: 'linear-gradient(145deg, #151822 0%, #10131b 100%)',
+              background: isDark
+                ? 'linear-gradient(145deg, #151822 0%, #10131b 100%)'
+                : 'linear-gradient(145deg, #ffffff 0%, #fdfbf7 100%)',
               borderRadius: '20px',
               padding: '0.95rem 0.5rem',
               marginTop: '1.25rem',
-              border: '1px solid rgba(245, 185, 66, 0.18)',
-              boxShadow: '0 8px 24px rgba(0, 0, 0, 0.3)',
+              border: isDark
+                ? '1px solid rgba(245, 185, 66, 0.18)'
+                : '1px solid rgba(245, 185, 66, 0.35)',
+              boxShadow: isDark
+                ? '0 8px 24px rgba(0, 0, 0, 0.3)'
+                : '0 6px 22px rgba(0, 0, 0, 0.06)',
             }}
           >
             {/* Bookings Counter -> Navigates directly to the new My Bookings page */}
@@ -383,10 +389,10 @@ export const Profile = () => {
               style={{ cursor: 'pointer', textAlign: 'center' }}
               title="View all bookings & schedule history"
             >
-              <div style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '1.4rem', fontWeight: 900, color: 'var(--color-text-primary, #ffffff)', lineHeight: 1 }}>
+              <div style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '1.4rem', fontWeight: 900, color: isDark ? '#ffffff' : '#0F172A', lineHeight: 1 }}>
                 {loadingStats ? '…' : stats.bookings}
               </div>
-              <div style={{ fontSize: '0.72rem', fontFamily: 'Plus Jakarta Sans', fontWeight: 700, color: '#94a3b8', marginTop: '0.35rem', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+              <div style={{ fontSize: '0.72rem', fontFamily: 'Plus Jakarta Sans', fontWeight: 700, color: isDark ? '#94a3b8' : '#64748b', marginTop: '0.35rem', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
                 Bookings
               </div>
             </div>
@@ -401,17 +407,17 @@ export const Profile = () => {
                 }
               }}
               style={{
-                borderLeft: '1px solid rgba(255, 255, 255, 0.08)',
-                borderRight: '1px solid rgba(255, 255, 255, 0.08)',
+                borderLeft: isDark ? '1px solid rgba(255, 255, 255, 0.08)' : '1px solid rgba(0, 0, 0, 0.08)',
+                borderRight: isDark ? '1px solid rgba(255, 255, 255, 0.08)' : '1px solid rgba(0, 0, 0, 0.08)',
                 cursor: 'pointer',
                 textAlign: 'center',
               }}
               title="View ratings & reviews"
             >
-              <div style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '1.4rem', fontWeight: 900, color: '#f5b942', lineHeight: 1 }}>
+              <div style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '1.4rem', fontWeight: 900, color: isDark ? '#f5b942' : '#b47806', lineHeight: 1 }}>
                 {loadingStats ? '…' : stats.reviews}
               </div>
-              <div style={{ fontSize: '0.72rem', fontFamily: 'Plus Jakarta Sans', fontWeight: 700, color: '#94a3b8', marginTop: '0.35rem', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+              <div style={{ fontSize: '0.72rem', fontFamily: 'Plus Jakarta Sans', fontWeight: 700, color: isDark ? '#94a3b8' : '#64748b', marginTop: '0.35rem', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
                 Reviews
               </div>
             </div>
@@ -422,10 +428,10 @@ export const Profile = () => {
               style={{ cursor: 'pointer', textAlign: 'center' }}
               title="View saved favorites in Boutique"
             >
-              <div style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '1.4rem', fontWeight: 900, color: 'var(--color-text-primary, #ffffff)', lineHeight: 1 }}>
+              <div style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '1.4rem', fontWeight: 900, color: isDark ? '#ffffff' : '#0F172A', lineHeight: 1 }}>
                 {stats.favorites}
               </div>
-              <div style={{ fontSize: '0.72rem', fontFamily: 'Plus Jakarta Sans', fontWeight: 700, color: '#94a3b8', marginTop: '0.35rem', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+              <div style={{ fontSize: '0.72rem', fontFamily: 'Plus Jakarta Sans', fontWeight: 700, color: isDark ? '#94a3b8' : '#64748b', marginTop: '0.35rem', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
                 Favorites
               </div>
             </div>
