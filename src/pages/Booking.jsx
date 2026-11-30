@@ -19,6 +19,7 @@ import {
   CalendarDays,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { useTheme } from '../context/ThemeContext';
 import { api } from '../services/api';
 import { PageContainer } from '../components/common/PageContainer';
 import { OptimizedImage } from '../components/common/OptimizedImage';
@@ -35,7 +36,7 @@ const SERVICES = [
     price: 6000,
     duration: '75 mins',
     desc: 'Classic, hybrid & volume silk lash extensions — tailored to your eye shape.',
-    image: 'https://images.unsplash.com/photo-1607748862156-7c548e7e98f4?auto=format&fit=crop&w=300&q=80',
+    image: '/images/crafts/lash_tech.jpg',
   },
   {
     id: 'nail_tech',
@@ -45,7 +46,7 @@ const SERVICES = [
     price: 4500,
     duration: '60 mins',
     desc: 'Gel extensions, nail architecture & 3D nail art — precision finish every time.',
-    image: 'https://images.unsplash.com/photo-1604654894610-df63bc536371?auto=format&fit=crop&w=300&q=80',
+    image: '/images/crafts/nail_tech.jpg',
   },
   {
     id: 'hair_braider',
@@ -55,7 +56,7 @@ const SERVICES = [
     price: 6500,
     duration: '120 mins',
     desc: 'Knotless box braids, goddess braids, twists & protective stylist services.',
-    image: 'https://images.unsplash.com/photo-1522337360788-8b13dee7a37e?auto=format&fit=crop&w=300&q=80',
+    image: '/images/crafts/hair_braider.jpg',
   },
   {
     id: 'barber',
@@ -65,7 +66,7 @@ const SERVICES = [
     price: 4000,
     duration: '45 mins',
     desc: 'Precision fades, line-ups & beard sculpting — sharp, clean & fresh.',
-    image: 'https://images.unsplash.com/photo-1503951914875-452162b0f3f1?auto=format&fit=crop&w=300&q=80',
+    image: '/images/crafts/barber.jpg',
   },
   {
     id: 'makeup_artist',
@@ -75,7 +76,7 @@ const SERVICES = [
     price: 9000,
     duration: '90 mins',
     desc: 'Bridal glam, soft natural beat, photoshoot makeup & brow sculpting.',
-    image: 'https://images.unsplash.com/photo-1487412720507-e7ab37603c6f?auto=format&fit=crop&w=300&q=80',
+    image: '/images/crafts/makeup_artist.jpg',
   },
   {
     id: 'wig_installer',
@@ -85,7 +86,7 @@ const SERVICES = [
     price: 7500,
     duration: '90 mins',
     desc: 'Lace melting, custom frontal install, deep washing & hot-comb revamp.',
-    image: 'https://images.unsplash.com/photo-1560066984-138dadb4c035?auto=format&fit=crop&w=300&q=80',
+    image: '/images/crafts/wig_installer.jpg',
   },
 ];
 
@@ -215,6 +216,7 @@ export const Booking = () => {
   const queryTime = searchParams.get('time') || '';
 
   const { user, isAuthenticated, showToast, role } = useAuth();
+  const { isDark } = useTheme();
 
   useEffect(() => {
     if (isAuthenticated && role === 'staff') {
@@ -742,9 +744,9 @@ export const Booking = () => {
                     width: '28px',
                     height: '28px',
                     borderRadius: '50%',
-                    background: isCurrent ? '#f5b942' : isCompleted ? '#272b3a' : '#151822',
-                    border: `1.5px solid ${isCurrent ? '#f5b942' : isCompleted ? '#f5b942' : '#2a2f40'}`,
-                    color: isCurrent ? '#0c0e14' : isCompleted ? '#f5b942' : '#64748b',
+                    background: isCurrent ? '#f5b942' : isCompleted ? (isDark ? '#272b3a' : '#fdf6e7') : (isDark ? '#151822' : '#ffffff'),
+                    border: `1.5px solid ${isCurrent ? '#f5b942' : isCompleted ? '#f5b942' : (isDark ? '#2a2f40' : '#cbd5e1')}`,
+                    color: isCurrent ? '#0c0e14' : isCompleted ? (isDark ? '#f5b942' : '#b47806') : (isDark ? '#64748b' : '#94a3b8'),
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
@@ -761,7 +763,7 @@ export const Booking = () => {
                     fontFamily: 'Plus Jakarta Sans',
                     fontSize: '0.72rem',
                     fontWeight: 700,
-                    color: isCurrent ? '#f5b942' : isCompleted ? '#ffffff' : '#94a3b8',
+                    color: isCurrent ? (isDark ? '#f5b942' : '#b47806') : isCompleted ? (isDark ? '#ffffff' : '#0F172A') : (isDark ? '#94a3b8' : '#64748b'),
                   }}
                 >
                   {s.label}
@@ -852,9 +854,9 @@ export const Booking = () => {
                       fontSize: '0.75rem',
                       fontWeight: isCatActive ? 800 : 600,
                       cursor: 'pointer',
-                      background: isCatActive ? '#f5b942' : '#151822',
-                      color: isCatActive ? '#0c0e14' : '#94a3b8',
-                      border: `1.5px solid ${isCatActive ? '#f5b942' : 'rgba(255, 255, 255, 0.08)'}`,
+                      background: isCatActive ? '#f5b942' : (isDark ? '#151822' : '#ffffff'),
+                      color: isCatActive ? '#0c0e14' : (isDark ? '#94a3b8' : '#64748b'),
+                      border: `1.5px solid ${isCatActive ? '#f5b942' : (isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.08)')}`,
                       whiteSpace: 'nowrap',
                       display: 'inline-flex',
                       alignItems: 'center',
@@ -870,8 +872,8 @@ export const Booking = () => {
                           fontSize: '0.66rem',
                           padding: '0.1rem 0.35rem',
                           borderRadius: '10px',
-                          background: isCatActive ? 'rgba(12,14,20,0.2)' : 'rgba(255,255,255,0.08)',
-                          color: isCatActive ? '#0c0e14' : '#64748b',
+                          background: isCatActive ? 'rgba(12,14,20,0.2)' : (isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.06)'),
+                          color: isCatActive ? '#0c0e14' : (isDark ? '#f5b942' : '#b47806'),
                           fontWeight: 800,
                         }}
                       >
@@ -897,10 +899,11 @@ export const Booking = () => {
                       setSelectedService(s.title);
                     }}
                     style={{
-                      background: '#151822',
+                      background: isDark ? '#151822' : '#ffffff',
                       borderRadius: '16px',
                       padding: '1rem',
-                      border: `1.5px solid ${isSelected ? '#f5b942' : 'rgba(255, 255, 255, 0.08)'}`,
+                      border: `1.5px solid ${isSelected ? '#f5b942' : (isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.08)')}`,
+                      boxShadow: isDark ? '0 4px 16px rgba(0,0,0,0.3)' : '0 4px 16px rgba(0,0,0,0.05)',
                       display: 'flex',
                       alignItems: 'center',
                       gap: '0.85rem',
@@ -912,28 +915,29 @@ export const Booking = () => {
                       src={s.image}
                       alt={s.title}
                       style={{
-                        width: '54px',
-                        height: '54px',
-                        borderRadius: '12px',
+                        width: '56px',
+                        height: '56px',
+                        borderRadius: '14px',
                         objectFit: 'cover',
                         flexShrink: 0,
-                        border: '1px solid rgba(255, 255, 255, 0.1)',
+                        border: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : '1px solid rgba(0, 0, 0, 0.08)',
+                        background: isDark ? '#1c202d' : '#fdfbf7',
                       }}
                     />
 
                     <div style={{ flex: 1, minWidth: 0 }}>
                       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                        <h3 style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '0.96rem', fontWeight: 800, color: '#ffffff', margin: 0 }}>
+                        <h3 style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '0.96rem', fontWeight: 800, color: isDark ? '#ffffff' : '#0F172A', margin: 0 }}>
                           {s.title}
                         </h3>
-                        <span style={{ fontSize: '0.72rem', color: '#94a3b8', fontFamily: 'Plus Jakarta Sans' }}>
+                        <span style={{ fontSize: '0.72rem', color: isDark ? '#94a3b8' : '#64748b', fontFamily: 'Plus Jakarta Sans' }}>
                           {s.duration}
                         </span>
                       </div>
-                      <p style={{ fontSize: '0.74rem', color: '#94a3b8', margin: '0.2rem 0 0.4rem', lineHeight: 1.35 }}>
+                      <p style={{ fontSize: '0.74rem', color: isDark ? '#94a3b8' : '#64748b', margin: '0.2rem 0 0.4rem', lineHeight: 1.35 }}>
                         {s.desc}
                       </p>
-                      <span style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '0.95rem', fontWeight: 800, color: '#f5b942' }}>
+                      <span style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '0.95rem', fontWeight: 800, color: isDark ? '#f5b942' : '#b47806' }}>
                         ₦{Number(s.price).toLocaleString()}
                       </span>
                     </div>
@@ -943,7 +947,7 @@ export const Booking = () => {
                         width: '22px',
                         height: '22px',
                         borderRadius: '50%',
-                        border: `1.5px solid ${isSelected ? '#f5b942' : '#394056'}`,
+                        border: `1.5px solid ${isSelected ? '#f5b942' : (isDark ? '#394056' : '#cbd5e1')}`,
                         background: isSelected ? '#f5b942' : 'transparent',
                         display: 'flex',
                         alignItems: 'center',
@@ -1083,10 +1087,10 @@ export const Booking = () => {
                 <div style={{
                   textAlign: 'center',
                   padding: '2.5rem 1.25rem',
-                  background: '#151822',
+                  background: isDark ? '#151822' : '#ffffff',
                   borderRadius: '20px',
-                  border: '1.5px dashed rgba(245, 185, 66, 0.3)',
-                  boxShadow: '0 8px 24px -10px rgba(0, 0, 0, 0.5)',
+                  border: isDark ? '1.5px dashed rgba(245, 185, 66, 0.3)' : '1.5px dashed rgba(245, 185, 66, 0.45)',
+                  boxShadow: isDark ? '0 8px 24px -10px rgba(0, 0, 0, 0.5)' : '0 8px 24px -10px rgba(0, 0, 0, 0.06)',
                 }}>
                   <div style={{
                     width: '56px',
@@ -1096,12 +1100,12 @@ export const Booking = () => {
                     display: 'inline-flex',
                     alignItems: 'center',
                     justifyContent: 'center',
-                    color: '#f5b942',
+                    color: isDark ? '#f5b942' : '#b47806',
                     marginBottom: '1rem',
                   }}>
                     <Scissors size={26} />
                   </div>
-                  <h3 style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '1.15rem', fontWeight: 800, color: '#ffffff', margin: '0 0 0.45rem' }}>
+                  <h3 style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '1.15rem', fontWeight: 800, color: isDark ? '#ffffff' : '#0F172A', margin: '0 0 0.45rem' }}>
                     {loadingSpecialists ? 'Checking Specialist Availability…' : `No Verified ${currentCategory} Specialists Available`}
                   </h3>
                   <p style={{ color: '#94a3b8', fontSize: '0.84rem', margin: '0 auto 1.35rem', maxWidth: '380px', lineHeight: 1.5 }}>
@@ -1155,10 +1159,11 @@ export const Booking = () => {
                         setStylist(sp.name);
                       }}
                       style={{
-                        background: '#151822',
+                        background: isDark ? '#151822' : '#ffffff',
                         borderRadius: '16px',
                         padding: '0.95rem 1rem',
-                        border: `1.5px solid ${isSelected ? '#f5b942' : isNearestLga ? 'rgba(34,197,94,0.35)' : 'rgba(255, 255, 255, 0.08)'}`,
+                        border: `1.5px solid ${isSelected ? '#f5b942' : isNearestLga ? 'rgba(34,197,94,0.35)' : (isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.08)')}`,
+                        boxShadow: isDark ? '0 4px 16px rgba(0,0,0,0.3)' : '0 4px 16px rgba(0,0,0,0.05)',
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'space-between',
@@ -1202,7 +1207,7 @@ export const Booking = () => {
                         />
                         <div style={{ minWidth: 0 }}>
                           <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-                            <h4 style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '0.96rem', fontWeight: 800, color: '#ffffff', margin: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                            <h4 style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '0.96rem', fontWeight: 800, color: isDark ? '#ffffff' : '#0F172A', margin: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                               {sp.name}
                             </h4>
                             <ShieldCheck size={14} color="#f5b942" style={{ flexShrink: 0 }} />
@@ -1378,9 +1383,9 @@ export const Booking = () => {
                       flex: '0 0 60px',
                       height: '76px',
                       borderRadius: '16px',
-                      background: isSelected ? '#f5b942' : '#151822',
-                      border: `1.5px solid ${isSelected ? '#f5b942' : 'rgba(255, 255, 255, 0.08)'}`,
-                      color: isSelected ? '#0c0e14' : '#ffffff',
+                      background: isSelected ? '#f5b942' : (isDark ? '#151822' : '#ffffff'),
+                      border: `1.5px solid ${isSelected ? '#f5b942' : (isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.08)')}`,
+                      color: isSelected ? '#0c0e14' : (isDark ? '#ffffff' : '#0F172A'),
                       display: 'flex',
                       flexDirection: 'column',
                       alignItems: 'center',
@@ -1502,15 +1507,15 @@ export const Booking = () => {
                             style={{
                               padding: '0.7rem 0.35rem',
                               borderRadius: '12px',
-                              background: isSelected ? '#f5b942' : isDisabled ? 'rgba(21, 24, 34, 0.4)' : '#151822',
+                              background: isSelected ? '#f5b942' : isDisabled ? (isDark ? 'rgba(21, 24, 34, 0.4)' : 'rgba(0, 0, 0, 0.04)') : (isDark ? '#151822' : '#ffffff'),
                               border: `1.5px solid ${
                                 isSelected
                                   ? '#f5b942'
                                   : isDisabled
-                                  ? 'rgba(255, 255, 255, 0.04)'
-                                  : 'rgba(255, 255, 255, 0.08)'
+                                  ? (isDark ? 'rgba(255, 255, 255, 0.04)' : 'rgba(0, 0, 0, 0.04)')
+                                  : (isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.08)')
                               }`,
-                              color: isSelected ? '#0c0e14' : isDisabled ? '#475569' : '#ffffff',
+                              color: isSelected ? '#0c0e14' : isDisabled ? (isDark ? '#475569' : '#94a3b8') : (isDark ? '#ffffff' : '#0F172A'),
                               fontFamily: 'Plus Jakarta Sans',
                               fontSize: '0.8rem',
                               fontWeight: 800,
