@@ -5,7 +5,7 @@ import { SUPPORTED_STATES } from '../../utils/locations';
 export const NIGERIAN_STATES = SUPPORTED_STATES;
 
 
-export const LocationSelector = ({ location, onChange }) => {
+export const LocationSelector = ({ location, onChange, requireStreet = true }) => {
   const selectedStateObj = NIGERIAN_STATES.find(s => s.name === location.state) || NIGERIAN_STATES.find(s => s.name === 'Lagos') || NIGERIAN_STATES[0];
 
   const handleStateChange = (e) => {
@@ -66,7 +66,7 @@ export const LocationSelector = ({ location, onChange }) => {
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.6rem', width: '100%' }}>
         <div className="app-input-group" style={{ marginBottom: 0, minWidth: 0 }}>
           <label className="app-label" style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', fontSize: '0.75rem' }}>
-            <Navigation size={13} color="#d4af37" /> Street Name *
+            <Navigation size={13} color="#d4af37" /> Street Name {requireStreet ? '*' : ''}
           </label>
           <input
             type="text"
@@ -74,14 +74,14 @@ export const LocationSelector = ({ location, onChange }) => {
             onChange={(e) => onChange({ ...location, street: e.target.value })}
             placeholder="e.g. Allen Avenue"
             className="app-input"
-            required
+            required={requireStreet}
             style={{ minWidth: 0, width: '100%', boxSizing: 'border-box' }}
           />
         </div>
 
         <div className="app-input-group" style={{ marginBottom: 0, minWidth: 0 }}>
           <label className="app-label" style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', fontSize: '0.75rem' }}>
-            <Home size={13} color="#d4af37" /> House/Flat # *
+            <Home size={13} color="#d4af37" /> House/Flat # {requireStreet ? '*' : ''}
           </label>
           <input
             type="text"
@@ -89,7 +89,7 @@ export const LocationSelector = ({ location, onChange }) => {
             onChange={(e) => onChange({ ...location, houseNumber: e.target.value })}
             placeholder="e.g. 23"
             className="app-input"
-            required
+            required={requireStreet}
             style={{ minWidth: 0, width: '100%', boxSizing: 'border-box' }}
           />
         </div>

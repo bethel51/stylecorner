@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -27,6 +27,7 @@ export const ExpertProfileEditPage = () => {
   const [savingProfile, setSavingProfile] = useState(false);
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
   const [uploadingCover, setUploadingCover] = useState(false);
+  const hydratedUserIdRef = useRef(null);
 
   const [expertProfileForm, setExpertProfileForm] = useState({
     firstname: user?.firstname || '',
@@ -36,19 +37,21 @@ export const ExpertProfileEditPage = () => {
     businessName: user?.businessName || '',
     businessAddress: user?.businessAddress || '',
     avatarUrl: user?.avatarUrl || '',
-    coverUrl: user?.coverUrl || '',
+    coverImage: user?.coverImage || '',
     bio: user?.bio || '',
   });
 
   const [expertLocation, setExpertLocation] = useState({
     state: user?.state || 'Lagos',
     lga: user?.lga || 'Ikeja',
-    street: user?.businessAddress || '',
-    houseNumber: '',
+    street: user?.street || user?.businessAddress || '',
+    houseNumber: user?.houseNumber || '',
   });
 
   useEffect(() => {
-    if (user) {
+    if (!user) return;
+    if (hydratedUserIdRef.current !== user._id) {
+      hydratedUserIdRef.current = user._id;
       setExpertProfileForm({
         firstname: user.firstname || '',
         lastname: user.lastname || '',
@@ -57,15 +60,21 @@ export const ExpertProfileEditPage = () => {
         businessName: user.businessName || '',
         businessAddress: user.businessAddress || '',
         avatarUrl: user.avatarUrl || '',
-        coverUrl: user.coverUrl || '',
+        coverImage: user.coverImage || '',
         bio: user.bio || '',
       });
       setExpertLocation({
         state: user.state || 'Lagos',
         lga: user.lga || 'Ikeja',
-        street: user.businessAddress || '',
-        houseNumber: '',
+        street: user.street || user.businessAddress || '',
+        houseNumber: user.houseNumber || '',
       });
+    } else {
+      setExpertProfileForm((prev) => ({
+        ...prev,
+        avatarUrl: user.avatarUrl || prev.avatarUrl,
+        coverImage: user.coverImage || prev.coverImage,
+      }));
     }
   }, [user]);
 
@@ -91,8 +100,8 @@ export const ExpertProfileEditPage = () => {
     setUploadingCover(true);
     try {
       const url = await uploadToCloudinary(file);
-      setExpertProfileForm((p) => ({ ...p, coverUrl: url }));
-      await updateProfile({ coverUrl: url });
+      setExpertProfileForm((p) => ({ ...p, coverImage: url }));
+      await updateProfile({ coverImage: url });
       showToast('Cover photo updated successfully!', 'success');
     } catch (err) {
       showToast(err.message || 'Failed to upload cover banner', 'error');
@@ -103,13 +112,28 @@ export const ExpertProfileEditPage = () => {
 
   const handleSave = async (e) => {
     e.preventDefault();
+    if (!expertProfileForm.firstname.trim()) {
+      showToast('First name is required.', 'error');
+      return;
+    }
     setSavingProfile(true);
     try {
+      const resolvedAddress = expertProfileForm.businessAddress.trim() || expertLocation.street.trim();
       await updateProfile({
-        ...expertProfileForm,
+        firstname: expertProfileForm.firstname.trim(),
+        lastname: (expertProfileForm.lastname || '').trim(),
+        phone: (expertProfileForm.phone || '').trim(),
+        title: (expertProfileForm.title || '').trim(),
+        businessName: (expertProfileForm.businessName || '').trim(),
+        bio: (expertProfileForm.bio || '').trim(),
+        avatarUrl: expertProfileForm.avatarUrl,
+        coverImage: expertProfileForm.coverImage,
         state: expertLocation.state,
         lga: expertLocation.lga,
-        businessAddress: expertProfileForm.businessAddress.trim() || expertLocation.street.trim(),
+        street: (expertLocation.street || '').trim(),
+        houseNumber: (expertLocation.houseNumber || '').trim(),
+        businessAddress: resolvedAddress,
+        location: [expertLocation.lga, expertLocation.state].filter(Boolean).join(', '),
       });
       showToast('Specialist profile & location updated successfully!', 'success');
       navigate('/expert-dashboard');
@@ -254,7 +278,7 @@ export const ExpertProfileEditPage = () => {
         </div>
 
         {/* Profile Information Form */}
-        <form onSubmit={handleSave} style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+        <form onSubmit={handleSave} noValidate style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
           
           <div
             style={{
@@ -310,7 +334,7 @@ export const ExpertProfileEditPage = () => {
 
             {/* Phone Number */}
             <div className="app-input-group" style={{ marginBottom: 0 }}>
-              <label className="app-label">Contact / WhatsApp Phone Number *</label>
+              <label className="app-label">Contact / WhatsApp Phone Number</label>
               <input
                 type="tel"
                 value={expertProfileForm.phone}
@@ -323,13 +347,12 @@ export const ExpertProfileEditPage = () => {
                   border: isDark ? '1px solid rgba(255,255,255,0.1)' : '1px solid rgba(0,0,0,0.1)',
                   color: isDark ? '#ffffff' : '#0F172A',
                 }}
-                required
               />
             </div>
 
             {/* Professional Title */}
             <div className="app-input-group" style={{ marginBottom: 0 }}>
-              <label className="app-label">Professional Title / Specialty *</label>
+              <label className="app-label">Professional Title / Specialty</label>
               <input
                 type="text"
                 value={expertProfileForm.title}
@@ -342,7 +365,6 @@ export const ExpertProfileEditPage = () => {
                   border: isDark ? '1px solid rgba(255,255,255,0.1)' : '1px solid rgba(0,0,0,0.1)',
                   color: isDark ? '#ffffff' : '#0F172A',
                 }}
-                required
               />
             </div>
 
@@ -413,7 +435,7 @@ export const ExpertProfileEditPage = () => {
               This location determines which local clients see your availability when searching for nearby specialists.
             </p>
 
-            <LocationSelector location={expertLocation} onChange={setExpertLocation} />
+            <LocationSelector location={expertLocation} onChange={setExpertLocation} requireStreet={false} />
 
             <div className="app-input-group" style={{ marginBottom: 0 }}>
               <label className="app-label">Full Studio / Business Address</label>

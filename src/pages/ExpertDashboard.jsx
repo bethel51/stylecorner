@@ -113,21 +113,30 @@ export const ExpertDashboard = () => {
     setExpertLocation({
       state: user?.state || 'Lagos',
       lga: user?.lga || 'Ikeja',
-      street: user?.businessAddress || '',
-      houseNumber: '',
+      street: user?.street || user?.businessAddress || '',
+      houseNumber: user?.houseNumber || '',
     });
     setShowProfileEditSheet(true);
   };
 
   const handleExpertProfileSave = async (e) => {
     e.preventDefault();
+    if (!expertProfileForm.firstname.trim()) {
+      showToast('First name is required.', 'error');
+      return;
+    }
     setSavingProfile(true);
     try {
       await updateProfile({
         ...expertProfileForm,
+        firstname: expertProfileForm.firstname.trim(),
+        lastname: (expertProfileForm.lastname || '').trim(),
         state: expertLocation.state,
         lga: expertLocation.lga,
+        street: (expertLocation.street || '').trim(),
+        houseNumber: (expertLocation.houseNumber || '').trim(),
         businessAddress: expertProfileForm.businessAddress.trim() || expertLocation.street.trim(),
+        location: [expertLocation.lga, expertLocation.state].filter(Boolean).join(', '),
       });
       showToast('Profile & location updated!', 'success');
       setShowProfileEditSheet(false);

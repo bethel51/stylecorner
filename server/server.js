@@ -716,23 +716,37 @@ app.put('/api/users/profile', authenticateToken, async (req, res) => {
     const { firstname, lastname, phone, avatarUrl, coverImage, title, bio, location, state, lga, street, houseNumber, address, businessAddress, services, specialties, businessName } = req.body;
     
     const updatePayload = {};
-    if (firstname !== undefined) updatePayload.firstname = firstname;
-    if (lastname !== undefined) updatePayload.lastname = lastname;
-    if (phone !== undefined) updatePayload.phone = phone;
+    if (firstname !== undefined) {
+      const cleanFirst = String(firstname).trim();
+      if (!cleanFirst) {
+        return res.status(400).json({ error: 'First name cannot be empty.' });
+      }
+      updatePayload.firstname = cleanFirst;
+    }
+    if (lastname !== undefined) updatePayload.lastname = String(lastname).trim();
+    if (phone !== undefined) updatePayload.phone = String(phone).trim();
     if (avatarUrl !== undefined) updatePayload.avatarUrl = avatarUrl;
     if (coverImage !== undefined) updatePayload.coverImage = coverImage;
-    if (title !== undefined) updatePayload.title = title;
-    if (bio !== undefined) updatePayload.bio = bio;
-    if (location !== undefined) updatePayload.location = location;
+    if (title !== undefined) updatePayload.title = String(title).trim();
+    if (bio !== undefined) updatePayload.bio = String(bio).trim();
+    if (location !== undefined) updatePayload.location = String(location).trim();
     if (state !== undefined) updatePayload.state = state;
     if (lga !== undefined) updatePayload.lga = lga;
-    if (street !== undefined) updatePayload.street = street;
-    if (houseNumber !== undefined) updatePayload.houseNumber = houseNumber;
-    if (address !== undefined) updatePayload.address = address;
-    if (businessAddress !== undefined) updatePayload.businessAddress = businessAddress;
+    if (street !== undefined) updatePayload.street = String(street).trim();
+    if (houseNumber !== undefined) updatePayload.houseNumber = String(houseNumber).trim();
+    if (address !== undefined) updatePayload.address = String(address).trim();
+    if (businessAddress !== undefined) updatePayload.businessAddress = String(businessAddress).trim();
     if (services !== undefined) updatePayload.services = services;
     if (specialties !== undefined) updatePayload.specialties = specialties;
-    if (businessName !== undefined) updatePayload.businessName = businessName;
+    if (businessName !== undefined) updatePayload.businessName = String(businessName).trim();
+
+    if ((state !== undefined || lga !== undefined) && location === undefined) {
+      const nextLga = lga !== undefined ? lga : req.user?.lga;
+      const nextState = state !== undefined ? state : req.user?.state;
+      if (nextLga || nextState) {
+        updatePayload.location = [nextLga, nextState].filter(Boolean).join(', ');
+      }
+    }
 
     const updatedUser = await User.findByIdAndUpdate(
       req.user._id,
@@ -743,7 +757,7 @@ app.put('/api/users/profile', authenticateToken, async (req, res) => {
     res.status(200).json(updatedUser);
   } catch (error) {
     console.error('Update profile error:', error);
-    res.status(500).json({ error: 'Failed to update profile' });
+    res.status(error.name === 'ValidationError' ? 400 : 500).json({ error: error.message || 'Failed to update profile' });
   }
 });
 

@@ -54,8 +54,8 @@ export const Profile = () => {
   const [profileLocation, setProfileLocation] = useState({
     state: user?.state || 'Lagos',
     lga: user?.lga || 'Ikeja',
-    street: '',
-    houseNumber: '',
+    street: user?.street || '',
+    houseNumber: user?.houseNumber || '',
   });
 
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
@@ -149,8 +149,8 @@ export const Profile = () => {
       setProfileLocation({
         state: user.state || 'Lagos',
         lga: user.lga || 'Ikeja',
-        street: '',
-        houseNumber: '',
+        street: user.street || '',
+        houseNumber: user.houseNumber || '',
       });
     }
   }, [user]);
@@ -183,17 +183,23 @@ export const Profile = () => {
 
   const handleSaveProfile = async (e) => {
     e.preventDefault();
+    if (!profileForm.firstname.trim()) {
+      showToast('First name is required.', 'error');
+      return;
+    }
     setSaving(true);
     try {
       await updateProfile({
         firstname: profileForm.firstname.trim(),
-        lastname: profileForm.lastname.trim(),
-        phone: profileForm.phone.trim(),
+        lastname: (profileForm.lastname || '').trim(),
+        phone: (profileForm.phone || '').trim(),
         state: profileLocation.state,
         lga: profileLocation.lga,
+        street: (profileLocation.street || '').trim(),
+        houseNumber: (profileLocation.houseNumber || '').trim(),
+        location: [profileLocation.lga, profileLocation.state].filter(Boolean).join(', '),
       });
       setShowEditModal(false);
-      showToast('Profile updated successfully!', 'success');
     } catch (err) {
       showToast(err.message || 'Failed to update profile.', 'error');
     } finally {
@@ -546,9 +552,9 @@ export const Profile = () => {
         onClose={() => setShowEditModal(false)}
         title="My Profile Information"
       >
-        <form onSubmit={handleSaveProfile}>
+        <form onSubmit={handleSaveProfile} noValidate>
           <div className="app-input-group">
-            <label className="app-label">First Name</label>
+            <label className="app-label">First Name *</label>
             <input
               type="text"
               className="app-input"
@@ -565,7 +571,6 @@ export const Profile = () => {
               className="app-input"
               value={profileForm.lastname}
               onChange={(e) => setProfileForm({ ...profileForm, lastname: e.target.value })}
-              required
             />
           </div>
 
@@ -601,7 +606,8 @@ export const Profile = () => {
             </p>
             <LocationSelector
               location={profileLocation}
-              onChange={(loc) => setProfileLocation((prev) => ({ ...prev, state: loc.state, lga: loc.lga }))}
+              onChange={setProfileLocation}
+              requireStreet={false}
             />
           </div>
 

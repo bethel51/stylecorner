@@ -298,14 +298,22 @@ export const CustomerDashboard = () => {
 
   const handleProfileSubmit = async (e) => {
     e.preventDefault();
+    if (!profileForm.firstname.trim()) {
+      showToast('First name is required.', 'error');
+      return;
+    }
     setSavingProfile(true);
     try {
       await updateProfile({
         ...profileForm,
+        firstname: profileForm.firstname.trim(),
+        lastname: (profileForm.lastname || '').trim(),
+        phone: (profileForm.phone || '').trim(),
         state: location.state,
         lga: location.lga,
-        street: location.street.trim(),
-        houseNumber: location.houseNumber.trim(),
+        street: (location.street || '').trim(),
+        houseNumber: (location.houseNumber || '').trim(),
+        location: [location.lga, location.state].filter(Boolean).join(', '),
       });
       setShowProfileSheet(false);
     } catch (err) {
@@ -367,31 +375,61 @@ export const CustomerDashboard = () => {
             </p>
           </div>
 
-          <button
-            onClick={toggleTheme}
-            style={{
-              background: 'var(--color-surface)',
-              border: '1px solid var(--color-border)',
-              borderRadius: '20px',
-              padding: '0.45rem 0.85rem',
-              minHeight: '44px',
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '0.4rem',
-              color: 'var(--color-text-secondary)',
-              fontSize: '0.75rem',
-              fontFamily: 'var(--font-heading)',
-              fontWeight: 600,
-              cursor: 'pointer',
-              flexShrink: 0,
-              boxShadow: 'var(--shadow-sm)',
-              touchAction: 'manipulation',
-              WebkitTapHighlightColor: 'transparent',
-            }}
-          >
-            {isDark ? <Sun size={14} color="var(--color-accent)" /> : <Moon size={14} color="var(--color-accent)" />}
-            <span>{isDark ? 'Light' : 'Dark'}</span>
-          </button>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexShrink: 0 }}>
+            <button
+              type="button"
+              onClick={() => setShowProfileSheet(true)}
+              style={{
+                background: 'var(--color-surface)',
+                border: '1px solid var(--color-border)',
+                borderRadius: '20px',
+                padding: '0.45rem 0.75rem',
+                minHeight: '44px',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '0.35rem',
+                color: 'var(--color-text-primary)',
+                fontSize: '0.75rem',
+                fontFamily: 'var(--font-heading)',
+                fontWeight: 700,
+                cursor: 'pointer',
+                flexShrink: 0,
+                boxShadow: 'var(--shadow-sm)',
+                touchAction: 'manipulation',
+                WebkitTapHighlightColor: 'transparent',
+              }}
+              title="Edit Profile"
+            >
+              <Edit size={13} color="var(--color-accent)" />
+              <span>Profile</span>
+            </button>
+
+            <button
+              onClick={toggleTheme}
+              style={{
+                background: 'var(--color-surface)',
+                border: '1px solid var(--color-border)',
+                borderRadius: '20px',
+                padding: '0.45rem 0.85rem',
+                minHeight: '44px',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '0.4rem',
+                color: 'var(--color-text-secondary)',
+                fontSize: '0.75rem',
+                fontFamily: 'var(--font-heading)',
+                fontWeight: 600,
+                cursor: 'pointer',
+                flexShrink: 0,
+                boxShadow: 'var(--shadow-sm)',
+                touchAction: 'manipulation',
+                WebkitTapHighlightColor: 'transparent',
+              }}
+            >
+              {isDark ? <Sun size={14} color="var(--color-accent)" /> : <Moon size={14} color="var(--color-accent)" />}
+              <span>{isDark ? 'Light' : 'Dark'}</span>
+            </button>
+          </div>
         </div>
 
 
@@ -1702,7 +1740,7 @@ export const CustomerDashboard = () => {
 
       {/* Profile Edit Sheet */}
       <BottomSheet isOpen={showProfileSheet} onClose={() => setShowProfileSheet(false)} title="Edit Profile">
-        <form onSubmit={handleProfileSubmit}>
+        <form onSubmit={handleProfileSubmit} noValidate>
           <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', marginBottom: '1.25rem', gap: '0.75rem' }}>
             <label htmlFor="customer-avatar-upload" style={{ cursor: uploadingPhoto ? 'wait' : 'pointer', position: 'relative', display: 'inline-block' }}>
               <div style={{
@@ -1753,11 +1791,11 @@ export const CustomerDashboard = () => {
           </div>
 
           {/* Delivery Location Section */}
-          <div style={{ background: '#faf9f5', borderRadius: '16px', padding: '0.85rem', border: '1px solid rgba(212,175,55,0.3)', marginBottom: '1rem' }}>
-            <label className="app-label" style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', color: '#171717', fontWeight: 800, marginBottom: '0.65rem' }}>
+          <div style={{ background: isDark ? 'rgba(245, 185, 66, 0.06)' : '#faf9f5', borderRadius: '16px', padding: '0.85rem', border: '1px solid rgba(212,175,55,0.3)', marginBottom: '1rem' }}>
+            <label className="app-label" style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', color: isDark ? '#ffffff' : '#171717', fontWeight: 800, marginBottom: '0.65rem' }}>
               Default Delivery Location
             </label>
-            <LocationSelector location={location} onChange={setLocation} />
+            <LocationSelector location={location} onChange={setLocation} requireStreet={false} />
           </div>
 
           <button type="submit" disabled={savingProfile} className="app-btn app-btn-primary" style={{ marginTop: '0.5rem', minHeight: '48px', touchAction: 'manipulation' }}>
