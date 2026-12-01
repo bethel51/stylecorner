@@ -753,6 +753,32 @@ app.put('/api/users/profile', authenticateToken, async (req, res) => {
       { $set: updatePayload },
       { returnDocument: 'after', runValidators: true }
     ).select('-password');
+
+    // Keep existing bookings in sync when client or specialist updates phone/name/avatar
+    if (updatedUser?.email) {
+      const emailRegex = new RegExp('^' + escapeRegex(updatedUser.email.trim()) + '$', 'i');
+      const fullName = `${updatedUser.firstname || ''} ${updatedUser.lastname || ''}`.trim();
+      const bookingClientSync = {};
+      if (fullName && (firstname !== undefined || lastname !== undefined)) {
+        bookingClientSync.clientName = fullName;
+      }
+      if (phone !== undefined) {
+        bookingClientSync.clientPhone = updatedUser.phone || '';
+      }
+      if (avatarUrl !== undefined) {
+        bookingClientSync.clientAvatar = updatedUser.avatarUrl || '';
+      }
+      if (Object.keys(bookingClientSync).length > 0) {
+        await Booking.updateMany({ clientEmail: emailRegex }, { $set: bookingClientSync }).catch(() => {});
+      }
+
+      if ((updatedUser.role === 'staff' || updatedUser.role === 'expert') && avatarUrl !== undefined) {
+        await Booking.updateMany(
+          { $or: [{ stylistId: updatedUser._id }, { stylistEmail: emailRegex }] },
+          { $set: { stylistAvatar: updatedUser.avatarUrl || '' } }
+        ).catch(() => {});
+      }
+    }
     
     res.status(200).json(updatedUser);
   } catch (error) {
@@ -1430,7 +1456,24 @@ app.get('/api/bookings', authenticateToken, async (req, res) => {
     }
 
     const bookings = await Booking.find(query).populate('stylistId', 'avatarUrl firstname lastname').sort({ createdAt: -1 });
-    // Backfill any missing checkInCode and resolve specialist avatar so client sees expert's uploaded photo
+
+    // Batch-fetch live client user records so updated phone numbers, names, and avatars always appear on bookings
+    const uniqueClientEmails = [...new Set(
+      bookings
+        .map((b) => (b.clientEmail || '').trim().toLowerCase())
+        .filter(Boolean)
+    )];
+    const clientUsersMap = new Map();
+    if (uniqueClientEmails.length > 0) {
+      const clientDocs = await User.find({
+        email: { $in: uniqueClientEmails.map((em) => new RegExp('^' + escapeRegex(em) + '$', 'i')) }
+      }).select('email phone firstname lastname avatarUrl').lean();
+      clientDocs.forEach((u) => {
+        if (u?.email) clientUsersMap.set(u.email.trim().toLowerCase(), u);
+      });
+    }
+
+    // Backfill any missing checkInCode and resolve live specialist & client details
     const enriched = await Promise.all(bookings.map(async (b) => {
       if (!b.checkInCode) {
         b.checkInCode = generateCheckInCode();
@@ -1438,8 +1481,18 @@ app.get('/api/bookings', authenticateToken, async (req, res) => {
         try { await b.save(); } catch (_) {}
       }
       const bObj = b.toObject ? b.toObject() : { ...b };
-      if (!bObj.stylistAvatar && bObj.stylistId && typeof bObj.stylistId === 'object' && bObj.stylistId.avatarUrl) {
+      if (bObj.stylistId && typeof bObj.stylistId === 'object' && bObj.stylistId.avatarUrl) {
         bObj.stylistAvatar = bObj.stylistId.avatarUrl;
+      }
+      const clientUser = clientUsersMap.get((bObj.clientEmail || '').trim().toLowerCase());
+      if (clientUser) {
+        if (clientUser.phone) bObj.clientPhone = clientUser.phone;
+        else if (bObj.clientPhone === 'N/A') bObj.clientPhone = '';
+        const liveClientName = `${clientUser.firstname || ''} ${clientUser.lastname || ''}`.trim();
+        if (liveClientName) bObj.clientName = liveClientName;
+        if (clientUser.avatarUrl) bObj.clientAvatar = clientUser.avatarUrl;
+      } else if (bObj.clientPhone === 'N/A') {
+        bObj.clientPhone = '';
       }
       return bObj;
     }));
@@ -1514,8 +1567,14 @@ app.post('/api/bookings', authenticateToken, async (req, res) => {
       } catch (_) {}
     }
 
+    const liveClientName = `${req.user.firstname || ''} ${req.user.lastname || ''}`.trim();
+    const liveClientPhone = (req.user.phone || '').trim() || (req.body.clientPhone && req.body.clientPhone !== 'N/A' ? String(req.body.clientPhone).trim() : '');
+
     const bookingPayload = {
       ...req.body,
+      clientName: liveClientName || req.body.clientName || 'Client',
+      clientEmail: req.user.email || req.body.clientEmail,
+      clientPhone: liveClientPhone,
       stylistId: resolvedStylistId,
       stylistEmail: resolvedStylistEmail,
       stylistAvatar: resolvedStylistAvatar,

@@ -792,7 +792,7 @@ export const ExpertAppointmentsPage = () => {
                               <Mail size={12} /> {b.clientEmail}
                             </span>
                           )}
-                          {b.clientPhone && (
+                          {b.clientPhone && b.clientPhone !== 'N/A' && (
                             <span style={{ display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
                               <Phone size={12} /> {b.clientPhone}
                             </span>
@@ -938,7 +938,7 @@ export const ExpertAppointmentsPage = () => {
                   >
                     {/* Left: Client Communication Channels */}
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexWrap: 'wrap' }}>
-                      {b.clientPhone && (
+                      {b.clientPhone && b.clientPhone !== 'N/A' && (
                         <button
                           type="button"
                           onClick={() => openClientWhatsApp(b.clientPhone, b.clientName, b.service, b.date, b.time)}
@@ -948,7 +948,7 @@ export const ExpertAppointmentsPage = () => {
                             gap: '0.35rem',
                             background: isDark ? 'rgba(34, 197, 94, 0.14)' : '#ecfdf5',
                             border: `1px solid ${isDark ? 'rgba(34, 197, 94, 0.35)' : 'rgba(34, 197, 94, 0.3)'}`,
-                            color: '#4ade80',
+                            color: isDark ? '#4ade80' : '#059669',
                             borderRadius: '10px',
                             padding: '0.45rem 0.8rem',
                             fontSize: '0.76rem',
@@ -961,9 +961,9 @@ export const ExpertAppointmentsPage = () => {
                         </button>
                       )}
 
-                      {b.clientPhone && (
+                      {b.clientPhone && b.clientPhone !== 'N/A' && (
                         <a
-                          href={`tel:${b.clientPhone}`}
+                          href={`tel:${String(b.clientPhone).replace(/[^0-9+]/g, '')}`}
                           style={{
                             display: 'inline-flex',
                             alignItems: 'center',

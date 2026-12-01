@@ -378,7 +378,23 @@ export const CustomerDashboard = () => {
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexShrink: 0 }}>
             <button
               type="button"
-              onClick={() => setShowProfileSheet(true)}
+              onClick={() => {
+                if (user) {
+                  setProfileForm({
+                    firstname: user.firstname || '',
+                    lastname: user.lastname || '',
+                    phone: user.phone || '',
+                    avatarUrl: user.avatarUrl || '',
+                  });
+                  setLocation({
+                    state: user.state || 'Lagos',
+                    lga: user.lga || 'Ikeja',
+                    street: user.street || '',
+                    houseNumber: user.houseNumber || '',
+                  });
+                }
+                setShowProfileSheet(true);
+              }}
               style={{
                 background: 'var(--color-surface)',
                 border: '1px solid var(--color-border)',

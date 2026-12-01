@@ -244,7 +244,23 @@ export const Profile = () => {
       id: 'my-profile',
       label: 'My Profile',
       icon: User,
-      onClick: () => setShowEditModal(true),
+      onClick: () => {
+        if (user) {
+          setProfileForm({
+            firstname: user.firstname || '',
+            lastname: user.lastname || '',
+            phone: user.phone || '',
+            avatarUrl: user.avatarUrl || '',
+          });
+          setProfileLocation({
+            state: user.state || 'Lagos',
+            lga: user.lga || 'Ikeja',
+            street: user.street || '',
+            houseNumber: user.houseNumber || '',
+          });
+        }
+        setShowEditModal(true);
+      },
     },
     {
       id: 'my-bookings',
@@ -366,6 +382,21 @@ export const Profile = () => {
             <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem', color: '#f5b942', fontSize: '0.78rem', fontWeight: 700, fontFamily: 'Plus Jakarta Sans' }}>
               <ShieldCheck size={14} />
               <span>Verified {user?.role === 'staff' ? 'Specialist' : 'Member'}</span>
+            </div>
+          )}
+
+          {(user?.phone || user?.lga || user?.state) && (
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.75rem', flexWrap: 'wrap', marginTop: '0.4rem', fontSize: '0.76rem', color: isDark ? '#94a3b8' : '#64748b', fontWeight: 600 }}>
+              {user?.phone && (
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.25rem' }}>
+                  <Phone size={12} color="#f5b942" /> {user.phone}
+                </span>
+              )}
+              {(user?.lga || user?.state) && (
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.25rem' }}>
+                  <MapPin size={12} color="#f5b942" /> {[user.lga, user.state].filter(Boolean).join(', ')}
+                </span>
+              )}
             </div>
           )}
 

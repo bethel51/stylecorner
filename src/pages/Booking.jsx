@@ -548,7 +548,7 @@ export const Booking = () => {
     const bookingPayload = {
       clientName: `${user.firstname || ''} ${user.lastname || ''}`.trim() || 'Client',
       clientEmail: user.email,
-      clientPhone: user.phone || 'N/A',
+      clientPhone: (user.phone || '').trim(),
       stylist: currentSpecialist.name,
       stylistId: currentSpecialist.id || undefined,
       stylistAvatar: currentSpecialist.image || currentSpecialist.avatarUrl || '',

@@ -31,6 +31,7 @@ import {
   QrCode,
   AlertCircle,
   ArrowRight,
+  Phone,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { api } from '../services/api';
@@ -1769,6 +1770,14 @@ export const ExpertDashboard = () => {
                 <span style={{ display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
                   <Calendar size={12} color="#f5b942" /> {pendingBookings[0].date} at {pendingBookings[0].time}
                 </span>
+                {pendingBookings[0].clientPhone && pendingBookings[0].clientPhone !== 'N/A' && (
+                  <a
+                    href={`tel:${String(pendingBookings[0].clientPhone).replace(/[^0-9+]/g, '')}`}
+                    style={{ display: 'inline-flex', alignItems: 'center', gap: '0.28rem', color: isDark ? '#60a5fa' : '#0284c7', textDecoration: 'none', fontWeight: 700 }}
+                  >
+                    <Phone size={12} /> {pendingBookings[0].clientPhone}
+                  </a>
+                )}
               </div>
 
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
@@ -1844,7 +1853,28 @@ export const ExpertDashboard = () => {
                 </div>
               </div>
 
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+                {acceptedBookings[0].clientPhone && acceptedBookings[0].clientPhone !== 'N/A' && (
+                  <a
+                    href={`tel:${String(acceptedBookings[0].clientPhone).replace(/[^0-9+]/g, '')}`}
+                    style={{
+                      background: isDark ? 'rgba(56, 189, 248, 0.14)' : '#eff6ff',
+                      border: `1px solid ${isDark ? 'rgba(56, 189, 248, 0.35)' : 'rgba(56, 189, 248, 0.3)'}`,
+                      color: isDark ? '#60a5fa' : '#0284c7',
+                      borderRadius: '10px',
+                      padding: '0.45rem 0.75rem',
+                      fontSize: '0.76rem',
+                      fontFamily: 'Plus Jakarta Sans',
+                      fontWeight: 800,
+                      textDecoration: 'none',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '0.3rem',
+                    }}
+                  >
+                    <Phone size={13} /> Call
+                  </a>
+                )}
                 {acceptedBookings[0].paymentStatus === 'paid' && (
                   <button
                     type="button"
