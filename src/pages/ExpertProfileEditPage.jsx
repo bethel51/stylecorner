@@ -33,6 +33,7 @@ export const ExpertProfileEditPage = () => {
     lastname: user?.lastname || '',
     phone: user?.phone || '',
     title: user?.title || '',
+    businessName: user?.businessName || '',
     businessAddress: user?.businessAddress || '',
     avatarUrl: user?.avatarUrl || '',
     coverUrl: user?.coverUrl || '',
@@ -53,6 +54,7 @@ export const ExpertProfileEditPage = () => {
         lastname: user.lastname || '',
         phone: user.phone || '',
         title: user.title || '',
+        businessName: user.businessName || '',
         businessAddress: user.businessAddress || '',
         avatarUrl: user.avatarUrl || '',
         coverUrl: user.coverUrl || '',
@@ -342,6 +344,30 @@ export const ExpertProfileEditPage = () => {
                 }}
                 required
               />
+            </div>
+
+            {/* Business / Brand Name */}
+            <div className="app-input-group" style={{ marginBottom: 0 }}>
+              <label className="app-label" style={{ display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
+                <Building size={13} />
+                Business / Brand Name <span style={{ opacity: 0.6, fontWeight: 500 }}>(Optional)</span>
+              </label>
+              <input
+                type="text"
+                value={expertProfileForm.businessName}
+                onChange={(e) => setExpertProfileForm((p) => ({ ...p, businessName: e.target.value }))}
+                className="app-input"
+                placeholder="e.g. The Glow Studio, Kings Cuts Atelier"
+                style={{
+                  fontSize: '16px',
+                  background: isDark ? '#0e111a' : '#f8fafc',
+                  border: isDark ? '1px solid rgba(255,255,255,0.1)' : '1px solid rgba(0,0,0,0.1)',
+                  color: isDark ? '#ffffff' : '#0F172A',
+                }}
+              />
+              <p style={{ fontSize: '0.74rem', color: '#94a3b8', margin: '0.3rem 0 0', lineHeight: 1.4 }}>
+                If set, this will display as your brand name on your public booking profile instead of your personal name.
+              </p>
             </div>
 
             {/* Bio / About */}

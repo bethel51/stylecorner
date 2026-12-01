@@ -29,6 +29,7 @@ import { PageContainer } from '../components/common/PageContainer';
 import { PopupModal } from '../components/common/PopupModal';
 import { Avatar } from '../components/common/Avatar';
 import { useAuth } from '../context/AuthContext';
+import { useTheme } from '../context/ThemeContext';
 import { api } from '../services/api';
 import { uploadToCloudinary } from '../services/cloudinary';
 
@@ -54,6 +55,7 @@ export const ExpertProfile = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const { showToast, user, updateProfile } = useAuth();
+  const { isDark } = useTheme();
 
   const queryName = searchParams.get('name') || searchParams.get('stylist') || '';
   const queryId = searchParams.get('id') || '';
@@ -124,7 +126,8 @@ export const ExpertProfile = () => {
         avatar: user.avatarUrl || '',
         coverImage: user.coverImage || '/images/hero-bg.png',
         services: userServices,
-        portfolio: user.portfolio || []
+        portfolio: user.portfolio || [],
+        businessName: user.businessName || '',
       };
       setExpert(userProfile);
       setSelectedService(userProfile.services[0]);
@@ -187,7 +190,8 @@ export const ExpertProfile = () => {
               avatar: matched.avatarUrl || '',
               coverImage: matched.coverImage || '/images/hero-bg.png',
               services: specs,
-              portfolio: matched.portfolio || []
+              portfolio: matched.portfolio || [],
+              businessName: matched.businessName || '',
             };
 
             // Check if custom profile overrides in localStorage
@@ -199,6 +203,7 @@ export const ExpertProfile = () => {
                   ...dynamicProfile,
                   ...parsed,
                   avatar: matched?.avatarUrl || user?.avatarUrl || parsed.avatar || dynamicProfile.avatar || '',
+                  businessName: matched?.businessName || dynamicProfile.businessName || parsed.businessName || '',
                   services: normalizeServices(parsed.services || dynamicProfile.services),
                   portfolio: parsed.portfolio || dynamicProfile.portfolio
                 };
@@ -399,9 +404,9 @@ export const ExpertProfile = () => {
   if (!expert) {
     return (
       <PageContainer title="Specialist Not Found">
-        <div style={{ textAlign: 'center', padding: '3rem 1.5rem', background: '#151822', borderRadius: '20px', border: '1px solid rgba(255,255,255,0.08)', margin: '1.5rem 0' }}>
-          <h3 style={{ fontFamily: 'Plus Jakarta Sans', fontWeight: 800, color: '#ffffff', marginBottom: '0.5rem' }}>Specialist Not Found</h3>
-          <p style={{ color: '#94a3b8', fontSize: '0.85rem', marginBottom: '1.5rem' }}>
+        <div style={{ textAlign: 'center', padding: '3rem 1.5rem', background: isDark ? '#151822' : '#ffffff', borderRadius: '20px', border: isDark ? '1px solid rgba(255,255,255,0.08)' : '1px solid rgba(0,0,0,0.08)', margin: '1.5rem 0' }}>
+          <h3 style={{ fontFamily: 'Plus Jakarta Sans', fontWeight: 800, color: isDark ? '#ffffff' : '#0F172A', marginBottom: '0.5rem' }}>Specialist Not Found</h3>
+          <p style={{ color: isDark ? '#94a3b8' : '#64748b', fontSize: '0.85rem', marginBottom: '1.5rem' }}>
             The requested specialist is not available or does not exist.
           </p>
           <button
@@ -443,9 +448,9 @@ export const ExpertProfile = () => {
           position: 'sticky',
           top: 0,
           zIndex: 100,
-          background: 'rgba(12, 14, 20, 0.95)',
+          background: isDark ? 'rgba(12, 14, 20, 0.95)' : 'rgba(255, 255, 255, 0.95)',
           backdropFilter: 'blur(16px)',
-          borderBottom: '1px solid rgba(255, 255, 255, 0.08)',
+          borderBottom: isDark ? '1px solid rgba(255, 255, 255, 0.08)' : '1px solid rgba(0, 0, 0, 0.08)',
           padding: '0.85rem 1rem',
           display: 'flex',
           alignItems: 'center',
@@ -454,8 +459,8 @@ export const ExpertProfile = () => {
           <button
             onClick={() => navigate(-1)}
             style={{
-              background: '#1c202d',
-              border: '1px solid rgba(255,255,255,0.08)',
+              background: isDark ? '#1c202d' : '#f1f5f9',
+              border: isDark ? '1px solid rgba(255,255,255,0.08)' : '1px solid rgba(0,0,0,0.08)',
               width: '36px',
               height: '36px',
               borderRadius: '50%',
@@ -463,7 +468,7 @@ export const ExpertProfile = () => {
               alignItems: 'center',
               justifyContent: 'center',
               cursor: 'pointer',
-              color: '#ffffff',
+              color: isDark ? '#ffffff' : '#0F172A',
             }}
           >
             <ArrowLeft size={18} />
@@ -473,7 +478,7 @@ export const ExpertProfile = () => {
             fontFamily: 'Plus Jakarta Sans',
             fontSize: '1.05rem',
             fontWeight: 800,
-            color: '#ffffff',
+            color: isDark ? '#ffffff' : '#0F172A',
             margin: 0,
           }}>
             Professional Profile
@@ -569,7 +574,7 @@ export const ExpertProfile = () => {
               name={expert.name || 'Specialist'}
               size={78}
               borderRadius="50%"
-              border="4px solid #151822"
+              border={isDark ? '4px solid #151822' : '4px solid #ffffff'}
               fontSize="1.65rem"
             />
             {isViewingMyself && (
@@ -584,7 +589,7 @@ export const ExpertProfile = () => {
               borderRadius: '50%',
               background: '#f5b942',
               color: '#0c0e14',
-              border: '2px solid #151822',
+              border: isDark ? '2px solid #151822' : '2px solid #ffffff',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
@@ -602,14 +607,14 @@ export const ExpertProfile = () => {
               fontFamily: 'Plus Jakarta Sans',
               fontSize: 'clamp(1.2rem, 5vw, 1.5rem)',
               fontWeight: 900,
-              color: '#ffffff',
+              color: isDark ? '#ffffff' : '#0F172A',
               margin: 0,
               lineHeight: 1.1,
               overflow: 'hidden',
               textOverflow: 'ellipsis',
               whiteSpace: 'nowrap',
             }}>
-              {expert.name}
+              {expert.businessName ? expert.businessName : expert.name}
             </h1>
             <div style={{
               width: '18px',
@@ -627,8 +632,20 @@ export const ExpertProfile = () => {
             </div>
           </div>
 
+          {expert.businessName && (
+            <p style={{
+              color: isDark ? '#f5b942' : '#b47806',
+              fontSize: '0.84rem',
+              fontFamily: 'Plus Jakarta Sans',
+              fontWeight: 700,
+              margin: '0 0 0.35rem 0',
+            }}>
+              by {expert.name}
+            </p>
+          )}
+
           <p style={{
-            color: '#94a3b8',
+            color: isDark ? '#94a3b8' : '#64748b',
             fontSize: '0.85rem',
             fontFamily: 'Plus Jakarta Sans',
             fontWeight: 600,
@@ -645,16 +662,16 @@ export const ExpertProfile = () => {
             alignItems: 'center',
             gap: '0.85rem',
             fontSize: '0.8rem',
-            color: '#94a3b8',
+            color: isDark ? '#94a3b8' : '#64748b',
             flexWrap: 'wrap',
           }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.3rem', fontWeight: 700 }}>
               <Star size={14} fill="#f5b942" color="#f5b942" />
-              <span style={{ color: '#ffffff', fontWeight: 800 }}>{expert.rating}</span>
-              <span style={{ color: '#94a3b8', fontWeight: 500 }}>({expert.reviewsCount} reviews)</span>
+              <span style={{ color: isDark ? '#ffffff' : '#0F172A', fontWeight: 800 }}>{expert.rating}</span>
+              <span style={{ color: isDark ? '#94a3b8' : '#64748b', fontWeight: 500 }}>({expert.reviewsCount} reviews)</span>
             </div>
 
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.3rem', color: '#94a3b8', fontWeight: 600 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.3rem', color: isDark ? '#94a3b8' : '#64748b', fontWeight: 600 }}>
               <MapPin size={13} color="#f5b942" />
               <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '160px' }}>{expert.location}</span>
             </div>
@@ -664,22 +681,22 @@ export const ExpertProfile = () => {
         {/* ── ABOUT SECTION ── */}
         <div style={{ padding: '0 1rem', marginBottom: '1.5rem' }}>
           <div style={{
-            background: '#151822',
+            background: isDark ? '#151822' : '#ffffff',
             borderRadius: '16px',
             padding: '1.15rem',
-            border: '1px solid rgba(255, 255, 255, 0.08)',
+            border: isDark ? '1px solid rgba(255, 255, 255, 0.08)' : '1px solid rgba(0,0,0,0.08)',
           }}>
             <h3 style={{
               fontFamily: 'Plus Jakarta Sans',
               fontSize: '1rem',
               fontWeight: 800,
-              color: '#ffffff',
+              color: isDark ? '#ffffff' : '#0F172A',
               marginBottom: '0.5rem',
             }}>
               About
             </h3>
             <p style={{
-              color: '#cbd5e1',
+              color: isDark ? '#cbd5e1' : '#475569',
               fontSize: '0.88rem',
               lineHeight: 1.55,
               margin: 0,
@@ -696,7 +713,7 @@ export const ExpertProfile = () => {
               fontFamily: 'Plus Jakarta Sans',
               fontSize: '1rem',
               fontWeight: 800,
-              color: '#ffffff',
+              color: isDark ? '#ffffff' : '#0F172A',
               margin: 0,
             }}>
               Offered Services & Pricing
@@ -740,8 +757,8 @@ export const ExpertProfile = () => {
                     justifyContent: 'space-between',
                     padding: '0.85rem 1rem',
                     borderRadius: '14px',
-                    background: isSelected ? 'rgba(245, 185, 66, 0.08)' : '#151822',
-                    border: isSelected ? '1.5px solid #f5b942' : '1px solid rgba(255, 255, 255, 0.08)',
+                    background: isSelected ? 'rgba(245, 185, 66, 0.08)' : (isDark ? '#151822' : '#f8fafc'),
+                    border: isSelected ? '1.5px solid #f5b942' : (isDark ? '1px solid rgba(255, 255, 255, 0.08)' : '1px solid rgba(0,0,0,0.08)'),
                     cursor: 'pointer',
                     transition: 'all 0.2s ease',
                     boxShadow: isSelected ? '0 4px 20px rgba(245, 185, 66, 0.15)' : 'none',
@@ -764,7 +781,7 @@ export const ExpertProfile = () => {
                       fontFamily: 'Plus Jakarta Sans',
                       fontSize: 'clamp(0.78rem, 2.5vw, 0.88rem)',
                       fontWeight: 700,
-                      color: '#ffffff',
+                      color: isDark ? '#ffffff' : '#0F172A',
                       overflow: 'hidden',
                       textOverflow: 'ellipsis',
                       whiteSpace: 'nowrap',
@@ -788,16 +805,16 @@ export const ExpertProfile = () => {
         {/* ── SPECIALIST PORTFOLIO SHOWCASE ── */}
         <div style={{ padding: '0 1rem', marginBottom: '1.5rem' }}>
           <div style={{
-            background: '#151822',
+            background: isDark ? '#151822' : '#ffffff',
             borderRadius: '20px',
             padding: '1.25rem',
-            border: '1px solid rgba(255, 255, 255, 0.08)',
-            boxShadow: '0 4px 20px rgba(0,0,0,0.25)',
+            border: isDark ? '1px solid rgba(255, 255, 255, 0.08)' : '1px solid rgba(0,0,0,0.08)',
+            boxShadow: isDark ? '0 4px 20px rgba(0,0,0,0.25)' : '0 4px 16px rgba(0,0,0,0.04)',
           }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.85rem', flexWrap: 'wrap', gap: '0.4rem' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
                 <Sparkles size={16} color="#f5b942" />
-                <h3 style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '1rem', fontWeight: 800, color: '#ffffff', margin: 0 }}>
+                <h3 style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '1rem', fontWeight: 800, color: isDark ? '#ffffff' : '#0F172A', margin: 0 }}>
                   Portfolio Work & Lookbook
                 </h3>
                 {expert?.portfolio && Array.isArray(expert.portfolio) && expert.portfolio.length > 0 && (
@@ -836,12 +853,12 @@ export const ExpertProfile = () => {
 
               if (specialistPortfolio.length === 0) {
                 return (
-                  <div style={{ textAlign: 'center', padding: '2rem 1rem', background: '#10131b', borderRadius: '14px', border: '1px solid rgba(255,255,255,0.06)' }}>
-                    <BookOpen size={34} color="#f5b942" style={{ marginBottom: '0.5rem', opacity: 0.6 }} />
-                    <p style={{ color: '#ffffff', fontSize: '0.86rem', fontWeight: 700, margin: '0 0 0.3rem', fontFamily: 'Plus Jakarta Sans' }}>
+                  <div style={{ textAlign: 'center', padding: '2rem 1rem', background: isDark ? '#10131b' : '#f8fafc', borderRadius: '14px', border: isDark ? '1px solid rgba(255,255,255,0.06)' : '1px solid rgba(0,0,0,0.06)' }}>
+                    <BookOpen size={34} color="#f5b942" style={{ marginBottom: '0.5rem', opacity: 0.7 }} />
+                    <p style={{ color: isDark ? '#ffffff' : '#0F172A', fontSize: '0.86rem', fontWeight: 700, margin: '0 0 0.3rem', fontFamily: 'Plus Jakarta Sans' }}>
                       {isViewingMyself ? 'Your Lookbook is Currently Empty' : 'No Portfolio Samples Uploaded Yet'}
                     </p>
-                    <p style={{ color: '#64748b', fontSize: '0.78rem', margin: '0 0 1rem', lineHeight: 1.4 }}>
+                    <p style={{ color: isDark ? '#94a3b8' : '#64748b', fontSize: '0.78rem', margin: '0 0 1rem', lineHeight: 1.4 }}>
                       {isViewingMyself
                         ? 'Add pictures of your styling, client transformations, and techniques in your Expert Dashboard to attract more clients.'
                         : 'This specialist has not published lookbook transformations yet. Book an appointment or contact directly.'}
@@ -890,9 +907,9 @@ export const ExpertProfile = () => {
                             type="button"
                             onClick={() => setPortfolioFilter(cat)}
                             style={{
-                              background: active ? '#f5b942' : '#10131b',
-                              color: active ? '#0c0e14' : '#94a3b8',
-                              border: `1px solid ${active ? '#f5b942' : 'rgba(255,255,255,0.08)'}`,
+                              background: active ? '#f5b942' : (isDark ? '#10131b' : '#f1f5f9'),
+                              color: active ? '#0c0e14' : (isDark ? '#94a3b8' : '#475569'),
+                              border: `1px solid ${active ? '#f5b942' : (isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.08)')}`,
                               borderRadius: '50px',
                               padding: '0.2rem 0.65rem',
                               fontSize: '0.7rem',
@@ -925,11 +942,11 @@ export const ExpertProfile = () => {
                             borderRadius: '14px',
                             overflow: 'hidden',
                             height: '125px',
-                            border: '1px solid rgba(255,255,255,0.08)',
-                            background: '#1c202d',
+                            border: isDark ? '1px solid rgba(255,255,255,0.08)' : '1px solid rgba(0,0,0,0.08)',
+                            background: isDark ? '#1c202d' : '#f1f5f9',
                             position: 'relative',
                             cursor: 'pointer',
-                            boxShadow: '0 4px 12px rgba(0,0,0,0.25)',
+                            boxShadow: isDark ? '0 4px 12px rgba(0,0,0,0.25)' : '0 4px 12px rgba(0,0,0,0.06)',
                           }}
                         >
                           <img
@@ -1002,17 +1019,17 @@ export const ExpertProfile = () => {
         {/* ── CUSTOMER REVIEWS & FEEDBACK ── */}
         <div style={{ padding: '0 1rem', marginBottom: '1.5rem' }}>
           <div style={{
-            background: '#151822',
+            background: isDark ? '#151822' : '#ffffff',
             borderRadius: '20px',
             padding: '1.25rem',
-            border: '1px solid rgba(255, 255, 255, 0.08)',
-            boxShadow: '0 4px 20px rgba(0,0,0,0.25)',
+            border: isDark ? '1px solid rgba(255, 255, 255, 0.08)' : '1px solid rgba(0,0,0,0.08)',
+            boxShadow: isDark ? '0 4px 20px rgba(0,0,0,0.25)' : '0 4px 16px rgba(0,0,0,0.04)',
           }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.85rem' }}>
-              <h3 style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '1rem', fontWeight: 800, color: '#ffffff', margin: 0, display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+              <h3 style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '1rem', fontWeight: 800, color: isDark ? '#ffffff' : '#0F172A', margin: 0, display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
                 <Star size={16} fill="#f5b942" color="#f5b942" /> Verified Customer Reviews
               </h3>
-              <span style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '0.78rem', fontWeight: 800, color: '#f5b942', background: 'rgba(245,185,66,0.15)', padding: '0.2rem 0.6rem', borderRadius: '50px', border: '1px solid rgba(245,185,66,0.3)' }}>
+              <span style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '0.78rem', fontWeight: 800, color: isDark ? '#f5b942' : '#b47806', background: 'rgba(245,185,66,0.15)', padding: '0.2rem 0.6rem', borderRadius: '50px', border: '1px solid rgba(245,185,66,0.3)' }}>
                 ★ {expert?.rating || '5.0'} ({reviewsList.length} {reviewsList.length === 1 ? 'review' : 'reviews'})
               </span>
             </div>
@@ -1020,9 +1037,9 @@ export const ExpertProfile = () => {
             {reviewsList.length > 0 ? (
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
                 {reviewsList.map((rev) => (
-                  <div key={rev._id} style={{ background: '#10131b', border: '1px solid rgba(255,255,255,0.06)', borderRadius: '14px', padding: '0.75rem 0.85rem' }}>
+                  <div key={rev._id} style={{ background: isDark ? '#10131b' : '#f8fafc', border: isDark ? '1px solid rgba(255,255,255,0.06)' : '1px solid rgba(0,0,0,0.06)', borderRadius: '14px', padding: '0.75rem 0.85rem' }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.3rem' }}>
-                      <span style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '0.82rem', fontWeight: 800, color: '#ffffff' }}>
+                      <span style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '0.82rem', fontWeight: 800, color: isDark ? '#ffffff' : '#0F172A' }}>
                         {rev.customerName}
                       </span>
                       <div style={{ display: 'flex', gap: '2px' }}>
@@ -1031,21 +1048,21 @@ export const ExpertProfile = () => {
                         ))}
                       </div>
                     </div>
-                    <p style={{ color: '#cbd5e1', fontSize: '0.78rem', margin: '0 0 0.3rem', lineHeight: 1.4 }}>
+                    <p style={{ color: isDark ? '#cbd5e1' : '#475569', fontSize: '0.78rem', margin: '0 0 0.3rem', lineHeight: 1.4 }}>
                       "{rev.comment || 'Excellent service!'}"
                     </p>
-                    <span style={{ fontSize: '0.68rem', color: '#94a3b8', fontWeight: 600 }}>
+                    <span style={{ fontSize: '0.68rem', color: isDark ? '#94a3b8' : '#64748b', fontWeight: 600 }}>
                       Service: {rev.serviceName} · {new Date(rev.createdAt).toLocaleDateString()}
                     </span>
                   </div>
                 ))}
               </div>
             ) : (
-              <div style={{ background: '#10131b', border: '1px solid rgba(255,255,255,0.06)', borderRadius: '14px', padding: '0.85rem', textAlign: 'center' }}>
-                <p style={{ color: '#cbd5e1', fontSize: '0.8rem', margin: 0 }}>
+              <div style={{ background: isDark ? '#10131b' : '#f8fafc', border: isDark ? '1px solid rgba(255,255,255,0.06)' : '1px solid rgba(0,0,0,0.06)', borderRadius: '14px', padding: '0.85rem', textAlign: 'center' }}>
+                <p style={{ color: isDark ? '#cbd5e1' : '#475569', fontSize: '0.8rem', margin: 0 }}>
                   "Always punctual, extremely detail-oriented, and top-tier luxury output."
                 </p>
-                <span style={{ fontSize: '0.7rem', color: '#f5b942', fontWeight: 700, marginTop: '0.3rem', display: 'block' }}>
+                <span style={{ fontSize: '0.7rem', color: isDark ? '#f5b942' : '#b47806', fontWeight: 700, marginTop: '0.3rem', display: 'block' }}>
                   — Verified Atelier Client
                 </span>
               </div>
@@ -1062,16 +1079,16 @@ export const ExpertProfile = () => {
           transform: 'translateX(-50%)',
           width: '100%',
           maxWidth: '460px',
-          background: 'rgba(12, 14, 20, 0.95)',
+          background: isDark ? 'rgba(12, 14, 20, 0.95)' : 'rgba(255, 255, 255, 0.95)',
           backdropFilter: 'blur(16px)',
           WebkitBackdropFilter: 'blur(16px)',
-          borderTop: '1px solid rgba(255, 255, 255, 0.08)',
+          borderTop: isDark ? '1px solid rgba(255, 255, 255, 0.08)' : '1px solid rgba(0, 0, 0, 0.08)',
           padding: '0.75rem 1rem calc(0.75rem + env(safe-area-inset-bottom))',
           display: 'flex',
           alignItems: 'center',
           gap: '0.75rem',
           zIndex: 900,
-          boxShadow: '0 -8px 24px rgba(0,0,0,0.5)',
+          boxShadow: isDark ? '0 -8px 24px rgba(0,0,0,0.5)' : '0 -8px 24px rgba(0,0,0,0.08)',
         }}>
           {/* Direct Message Icon Button */}
           <button
@@ -1081,9 +1098,9 @@ export const ExpertProfile = () => {
               width: '48px',
               height: '48px',
               borderRadius: '14px',
-              background: '#151822',
-              border: '1.5px solid rgba(245,185,66,0.35)',
-              color: '#f5b942',
+              background: isDark ? '#151822' : '#fffbeb',
+              border: '1.5px solid rgba(245,185,66,0.45)',
+              color: isDark ? '#f5b942' : '#b47806',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
@@ -1093,7 +1110,7 @@ export const ExpertProfile = () => {
               WebkitTapHighlightColor: 'transparent',
             }}
           >
-            <MessageSquare size={20} color="#f5b942" />
+            <MessageSquare size={20} color={isDark ? '#f5b942' : '#b47806'} />
           </button>
 
           {/* Book Now Primary Button */}
@@ -1185,8 +1202,8 @@ export const ExpertProfile = () => {
                 maxHeight: '320px',
                 borderRadius: '16px',
                 overflow: 'hidden',
-                border: '1px solid rgba(255, 255, 255, 0.1)',
-                background: '#10131b',
+                border: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : '1px solid rgba(0, 0, 0, 0.08)',
+                background: isDark ? '#10131b' : '#f1f5f9',
               }}
             >
               <img
@@ -1203,7 +1220,7 @@ export const ExpertProfile = () => {
                   <span
                     style={{
                       background: 'rgba(245, 185, 66, 0.15)',
-                      color: '#f5b942',
+                      color: isDark ? '#f5b942' : '#b47806',
                       border: '1px solid rgba(245, 185, 66, 0.35)',
                       borderRadius: '50px',
                       padding: '0.15rem 0.6rem',
@@ -1220,24 +1237,24 @@ export const ExpertProfile = () => {
                 </span>
               </div>
 
-              <h3 style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '1.2rem', fontWeight: 800, color: '#ffffff', margin: 0 }}>
+              <h3 style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '1.2rem', fontWeight: 800, color: isDark ? '#ffffff' : '#0F172A', margin: 0 }}>
                 {activePortfolioModal.title || 'Client Transformation'}
               </h3>
             </div>
 
             {/* Duration & Fee Pills */}
             {(activePortfolioModal.duration || activePortfolioModal.price) && (
-              <div style={{ display: 'flex', gap: '0.75rem', background: '#151822', padding: '0.65rem 0.85rem', borderRadius: '12px', border: '1px solid rgba(255,255,255,0.06)' }}>
+              <div style={{ display: 'flex', gap: '0.75rem', background: isDark ? '#151822' : '#f8fafc', padding: '0.65rem 0.85rem', borderRadius: '12px', border: isDark ? '1px solid rgba(255,255,255,0.06)' : '1px solid rgba(0,0,0,0.06)' }}>
                 {activePortfolioModal.duration && (
                   <div>
                     <div style={{ fontSize: '0.66rem', color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Duration</div>
-                    <div style={{ fontSize: '0.85rem', fontWeight: 700, color: '#ffffff', fontFamily: 'Plus Jakarta Sans' }}>{activePortfolioModal.duration}</div>
+                    <div style={{ fontSize: '0.85rem', fontWeight: 700, color: isDark ? '#ffffff' : '#0F172A', fontFamily: 'Plus Jakarta Sans' }}>{activePortfolioModal.duration}</div>
                   </div>
                 )}
                 {activePortfolioModal.price && (
                   <div style={{ marginLeft: activePortfolioModal.duration ? 'auto' : 0 }}>
                     <div style={{ fontSize: '0.66rem', color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Estimated Fee</div>
-                    <div style={{ fontSize: '0.92rem', fontWeight: 900, color: '#f5b942', fontFamily: 'Plus Jakarta Sans' }}>
+                    <div style={{ fontSize: '0.92rem', fontWeight: 900, color: isDark ? '#f5b942' : '#b47806', fontFamily: 'Plus Jakarta Sans' }}>
                       {activePortfolioModal.price.startsWith('₦') ? activePortfolioModal.price : `₦${activePortfolioModal.price}`}
                     </div>
                   </div>
@@ -1247,11 +1264,11 @@ export const ExpertProfile = () => {
 
             {/* Styling Notes */}
             {(activePortfolioModal.description || activePortfolioModal.clientNote) && (
-              <div style={{ background: 'rgba(255, 255, 255, 0.03)', borderRadius: '12px', padding: '0.85rem', border: '1px solid rgba(255,255,255,0.06)' }}>
-                <div style={{ fontSize: '0.72rem', color: '#94a3b8', fontWeight: 700, marginBottom: '0.25rem' }}>
+              <div style={{ background: isDark ? 'rgba(255, 255, 255, 0.03)' : '#f8fafc', borderRadius: '12px', padding: '0.85rem', border: isDark ? '1px solid rgba(255,255,255,0.06)' : '1px solid rgba(0,0,0,0.06)' }}>
+                <div style={{ fontSize: '0.72rem', color: isDark ? '#94a3b8' : '#64748b', fontWeight: 700, marginBottom: '0.25rem' }}>
                   Styling Notes & Technique
                 </div>
-                <p style={{ margin: 0, fontSize: '0.82rem', color: '#cbd5e1', lineHeight: 1.4, fontStyle: 'italic' }}>
+                <p style={{ margin: 0, fontSize: '0.82rem', color: isDark ? '#cbd5e1' : '#334155', lineHeight: 1.4, fontStyle: 'italic' }}>
                   "{activePortfolioModal.description || activePortfolioModal.clientNote}"
                 </p>
               </div>
@@ -1291,9 +1308,9 @@ export const ExpertProfile = () => {
                 type="button"
                 onClick={() => setActivePortfolioModal(null)}
                 style={{
-                  background: '#1c202d',
-                  color: '#ffffff',
-                  border: '1px solid rgba(255, 255, 255, 0.12)',
+                  background: isDark ? '#1c202d' : '#f1f5f9',
+                  color: isDark ? '#ffffff' : '#0F172A',
+                  border: isDark ? '1px solid rgba(255, 255, 255, 0.12)' : '1px solid rgba(0, 0, 0, 0.1)',
                   borderRadius: '12px',
                   padding: '0.75rem 1.25rem',
                   fontFamily: 'Plus Jakarta Sans',

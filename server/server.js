@@ -713,7 +713,7 @@ app.get('/api/auth/me', authenticateToken, async (req, res) => {
 // Update user profile
 app.put('/api/users/profile', authenticateToken, async (req, res) => {
   try {
-    const { firstname, lastname, phone, avatarUrl, coverImage, title, bio, location, state, lga, street, houseNumber, address, businessAddress, services, specialties } = req.body;
+    const { firstname, lastname, phone, avatarUrl, coverImage, title, bio, location, state, lga, street, houseNumber, address, businessAddress, services, specialties, businessName } = req.body;
     
     const updatePayload = {};
     if (firstname !== undefined) updatePayload.firstname = firstname;
@@ -732,6 +732,7 @@ app.put('/api/users/profile', authenticateToken, async (req, res) => {
     if (businessAddress !== undefined) updatePayload.businessAddress = businessAddress;
     if (services !== undefined) updatePayload.services = services;
     if (specialties !== undefined) updatePayload.specialties = specialties;
+    if (businessName !== undefined) updatePayload.businessName = businessName;
 
     const updatedUser = await User.findByIdAndUpdate(
       req.user._id,

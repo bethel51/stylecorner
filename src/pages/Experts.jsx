@@ -8,6 +8,7 @@ import { SkeletonGrid } from '../components/common/SkeletonLoader';
 import { preloadRoute } from '../App';
 import { api } from '../services/api';
 import { getFavorites, toggleFavorite as toggleFavUtil, subscribeToFavorites } from '../utils/favorites';
+import { useTheme } from '../context/ThemeContext';
 
 export const EXPERT_CATEGORIES = [
   'All',
@@ -31,6 +32,7 @@ const CATEGORY_MAP = {
 export const Experts = () => {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
+  const { isDark } = useTheme();
   const categoryParam = searchParams.get('category');
 
   const [team, setTeam] = useState([]);
@@ -103,6 +105,7 @@ export const Experts = () => {
             return {
               id: spec._id,
               name: fullName,
+              businessName: spec.businessName || '',
               categories: detectedCategories,
               specialty: spec.title || firstSpec,
               rating: spec.rating || 5.0,
@@ -147,6 +150,7 @@ export const Experts = () => {
       const matchesSearch =
         !searchQuery.trim() ||
         s.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        (s.businessName && s.businessName.toLowerCase().includes(searchQuery.toLowerCase())) ||
         s.specialty.toLowerCase().includes(searchQuery.toLowerCase()) ||
         (Array.isArray(s.categories) && s.categories.some((c) => c.toLowerCase().includes(searchQuery.toLowerCase())));
       return matchesCategory && matchesSearch;
@@ -206,8 +210,8 @@ export const Experts = () => {
               width: '42px',
               height: '42px',
               borderRadius: '12px',
-              border: '1px solid rgba(255, 255, 255, 0.08)',
-              background: '#171a25',
+              border: isDark ? '1px solid rgba(255, 255, 255, 0.08)' : '1px solid rgba(0,0,0,0.1)',
+              background: isDark ? '#171a25' : '#ffffff',
               color: '#f5b942',
               display: 'flex',
               alignItems: 'center',
@@ -262,15 +266,16 @@ export const Experts = () => {
                 onClick={() => navigate(`/expert-profile?id=${encodeURIComponent(stylist.id)}&name=${encodeURIComponent(stylist.name)}`)}
                 onMouseEnter={() => preloadRoute('/expert-profile')}
                 style={{
-                  background: '#151822',
+                  background: isDark ? '#151822' : '#ffffff',
                   borderRadius: '18px',
                   padding: '0.75rem',
-                  border: '1px solid rgba(255, 255, 255, 0.07)',
+                  border: isDark ? '1px solid rgba(255, 255, 255, 0.07)' : '1px solid rgba(0,0,0,0.08)',
                   display: 'flex',
                   flexDirection: 'column',
                   cursor: 'pointer',
                   transition: 'all 0.18s ease',
                   position: 'relative',
+                  boxShadow: isDark ? 'none' : '0 2px 12px rgba(0,0,0,0.05)',
                 }}
                 onMouseOver={(e) => {
                   e.currentTarget.style.transform = 'translateY(-2px)';
@@ -290,7 +295,7 @@ export const Experts = () => {
                     overflow: 'hidden',
                     position: 'relative',
                     marginBottom: '0.65rem',
-                    backgroundColor: '#1c202d',
+                    backgroundColor: isDark ? '#1c202d' : '#f1f5f9',
                   }}
                 >
                   <Avatar
@@ -335,15 +340,30 @@ export const Experts = () => {
                     fontFamily: 'Plus Jakarta Sans',
                     fontSize: '0.94rem',
                     fontWeight: 800,
-                    color: 'var(--color-text-primary, #ffffff)',
+                    color: isDark ? '#ffffff' : '#0F172A',
                     margin: '0 0 0.2rem',
                     whiteSpace: 'nowrap',
                     overflow: 'hidden',
                     textOverflow: 'ellipsis',
                   }}
                 >
-                  {stylist.name}
+                  {stylist.businessName || stylist.name}
                 </h3>
+                {stylist.businessName && (
+                  <p
+                    style={{
+                      fontSize: '0.74rem',
+                      color: isDark ? '#94a3b8' : '#64748b',
+                      margin: '0 0 0.25rem',
+                      fontFamily: 'Plus Jakarta Sans',
+                      whiteSpace: 'nowrap',
+                      overflow: 'hidden',
+                      textOverflow: 'ellipsis',
+                    }}
+                  >
+                    by {stylist.name}
+                  </p>
+                )}
 
                 {/* Star Rating & Review Count */}
                 <div
@@ -357,14 +377,14 @@ export const Experts = () => {
                 >
                   <Star size={12} fill="#f5b942" color="#f5b942" />
                   <span style={{ fontWeight: 800, color: '#f5b942' }}>{stylist.rating}</span>
-                  <span style={{ color: '#94a3b8' }}>({stylist.reviewsCount})</span>
+                  <span style={{ color: isDark ? '#94a3b8' : '#64748b' }}>({stylist.reviewsCount})</span>
                 </div>
 
                 {/* Specialty Tag */}
                 <p
                   style={{
                     fontSize: '0.72rem',
-                    color: '#94a3b8',
+                    color: isDark ? '#94a3b8' : '#64748b',
                     margin: '0 0 0.75rem',
                     fontFamily: 'Plus Jakarta Sans',
                     lineHeight: 1.3,

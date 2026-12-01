@@ -334,6 +334,7 @@ export const Booking = () => {
             return {
               id: s._id,
               name: `${s.firstname || ''} ${s.lastname || ''}`.trim() || 'Verified Specialist',
+              businessName: s.businessName || '',
               role: s.title || s.roleTitle || primaryCategory,
               title: s.title || '',
               rating: s.rating || 5.0,
@@ -1209,10 +1210,15 @@ export const Booking = () => {
                         <div style={{ minWidth: 0 }}>
                           <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
                             <h4 style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '0.96rem', fontWeight: 800, color: isDark ? '#ffffff' : '#0F172A', margin: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                              {sp.name}
+                              {sp.businessName || sp.name}
                             </h4>
                             <ShieldCheck size={14} color="#f5b942" style={{ flexShrink: 0 }} />
                           </div>
+                          {sp.businessName && (
+                            <div style={{ fontSize: '0.74rem', color: isDark ? '#94a3b8' : '#64748b', marginTop: '0.05rem', fontFamily: 'Plus Jakarta Sans' }}>
+                              by {sp.name}
+                            </div>
+                          )}
                           
                           <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', marginTop: '0.15rem', flexWrap: 'wrap' }}>
                             <span style={{ fontSize: '0.74rem', color: '#94a3b8' }}>{sp.role}</span>
@@ -1621,7 +1627,7 @@ export const Booking = () => {
                     size={24}
                     borderRadius="50%"
                   />
-                  <span>{stylist}</span>
+                  <span>{selectedSpecialist?.businessName ? `${selectedSpecialist.businessName} (${stylist})` : stylist}</span>
                   <ShieldCheck size={14} color="#f5b942" />
                 </span>
               </div>

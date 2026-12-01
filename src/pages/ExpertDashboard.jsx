@@ -1046,11 +1046,75 @@ export const ExpertDashboard = () => {
                   {user?.firstname || 'Specialist'} {user?.lastname || ''}
                 </h2>
               </div>
-              <p style={{ color: isDark ? '#f5b942' : '#b47806', fontSize: '0.78rem', fontFamily: 'Plus Jakarta Sans', fontWeight: 800, margin: '0.2rem 0 0.45rem', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+              {user?.businessName ? (
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', margin: '0.25rem 0 0', flexWrap: 'wrap' }}>
+                  <span style={{ fontSize: '0.74rem', color: isDark ? '#f5b942' : '#b47806', fontFamily: 'Plus Jakarta Sans', fontWeight: 800, background: isDark ? 'rgba(245,185,66,0.12)' : 'rgba(180,120,6,0.1)', border: isDark ? '1px solid rgba(245,185,66,0.3)' : '1px solid rgba(180,120,6,0.25)', padding: '0.18rem 0.6rem', borderRadius: '50px', display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}>
+                    <Building2 size={11} /> {user.businessName}
+                  </span>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => navigate('/expert/profile-edit')}
+                  style={{
+                    marginTop: '0.25rem',
+                    background: 'transparent',
+                    border: isDark ? '1px dashed rgba(245,185,66,0.35)' : '1px dashed rgba(180,120,6,0.4)',
+                    color: isDark ? '#f5b942' : '#b47806',
+                    fontSize: '0.7rem',
+                    fontFamily: 'Plus Jakarta Sans',
+                    fontWeight: 700,
+                    padding: '0.15rem 0.55rem',
+                    borderRadius: '50px',
+                    cursor: 'pointer',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '0.25rem',
+                  }}
+                >
+                  <Building2 size={11} /> + Add Business / Brand Name
+                </button>
+              )}
+              <p style={{ color: isDark ? '#f5b942' : '#b47806', fontSize: '0.78rem', fontFamily: 'Plus Jakarta Sans', fontWeight: 800, margin: '0.25rem 0 0.45rem', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
                 {user?.title ? user.title : 'SALON & BEAUTY SPECIALIST'}
               </p>
 
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexWrap: 'wrap' }}>
+                {/* Registered Craft / Specialty Badge */}
+                {(() => {
+                  const craftLabel =
+                    (Array.isArray(user?.specialties) && user.specialties.length > 0
+                      ? user.specialties.filter(Boolean).join(' • ')
+                      : '') ||
+                    (Array.isArray(user?.services) && user.services.length > 0
+                      ? user.services.map((s) => (typeof s === 'string' ? s : s?.name)).filter(Boolean).join(' • ')
+                      : '') ||
+                    user?.title ||
+                    '';
+                  if (!craftLabel) return null;
+                  return (
+                    <span
+                      style={{
+                        background: isDark ? 'rgba(16, 185, 129, 0.12)' : 'rgba(16, 185, 129, 0.1)',
+                        border: '1px solid rgba(16, 185, 129, 0.32)',
+                        color: isDark ? '#34d399' : '#047857',
+                        fontSize: '0.72rem',
+                        fontFamily: 'Plus Jakarta Sans',
+                        fontWeight: 800,
+                        padding: '0.2rem 0.65rem',
+                        borderRadius: '50px',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '0.3rem',
+                      }}
+                      title="Registered service specialty"
+                    >
+                      <Scissors size={11} />
+                      <span>{craftLabel}</span>
+                    </span>
+                  );
+                })()}
+
                 {/* Real Rating & Review Count Badge */}
                 <button
                   type="button"
