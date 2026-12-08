@@ -25,6 +25,7 @@ import {
 } from 'lucide-react';
 import { PageContainer } from '../components/common/PageContainer';
 import { Avatar } from '../components/common/Avatar';
+import { StyleCornerSquareEmblem } from '../components/common/StyleCornerLoader';
 import { api } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
@@ -266,7 +267,7 @@ export const AiStylistFinder = () => {
 
     const stepInterval = setInterval(() => {
       setSimStep((prev) => (prev < simSteps.length - 1 ? prev + 1 : prev));
-    }, 480);
+    }, 240);
 
     try {
       const queryPayload = [
@@ -284,8 +285,8 @@ export const AiStylistFinder = () => {
         api.getSpecialists().catch(() => []),
       ]);
 
-      // Give simulation steps time to feel deliberate (~1.6s total)
-      await new Promise((r) => setTimeout(r, 1100));
+      // Smooth & fast simulation feedback (~650ms)
+      await new Promise((r) => setTimeout(r, 650));
       clearInterval(stepInterval);
 
       // STRICT FILTER 1: Only ₦3,000-activated & verified experts (NEVER unactivated or customers)
@@ -911,20 +912,8 @@ export const AiStylistFinder = () => {
               boxShadow: isDark ? '0 16px 40px rgba(0,0,0,0.45)' : '0 8px 28px rgba(245,185,66,0.12)',
             }}
           >
-            <div style={{ position: 'relative', width: '68px', height: '68px', margin: '0 auto 1.25rem', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              <div style={{ position: 'absolute', inset: 0, borderRadius: '50%', border: '2px solid rgba(245,185,66,0.18)' }} />
-              <div
-                style={{
-                  position: 'absolute',
-                  inset: '-3px',
-                  borderRadius: '50%',
-                  border: '3px solid transparent',
-                  borderTopColor: c.gold,
-                  borderRightColor: c.gold,
-                  animation: 'spin 0.75s linear infinite',
-                }}
-              />
-              <Zap size={24} color={c.gold} />
+            <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '1.15rem' }}>
+              <StyleCornerSquareEmblem size="lg" />
             </div>
 
             <p style={{ margin: '0 0 0.45rem', fontSize: '0.98rem', color: c.goldText, fontFamily: 'Plus Jakarta Sans', fontWeight: 800 }}>

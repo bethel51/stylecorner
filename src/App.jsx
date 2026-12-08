@@ -7,6 +7,7 @@ import { ProtectedRoute } from './components/common/ProtectedRoute';
 import { ScrollToTop } from './components/common/ScrollToTop';
 import { TermsAcceptanceGate } from './components/common/TermsAcceptanceGate';
 import { PremiumLoadingScreen } from './components/common/PremiumLoadingScreen';
+import { StyleCornerLoader } from './components/common/StyleCornerLoader';
 
 
 // Eager load Home page for instant initial render
@@ -124,94 +125,16 @@ const OrderTrackingPage = safeLazy(() => import('./pages/OrderTrackingPage').the
 
 // High-Performance Smooth PageLoader (Theme Responsive & 60fps)
 export const PageLoader = () => (
-  <div
-    style={{
-      minHeight: '60vh',
-      display: 'flex',
-      flexDirection: 'column',
-      alignItems: 'center',
-      justifyContent: 'center',
-      gap: '1rem',
-      padding: '2rem 1rem',
-      animation: 'fadeIn 0.12s ease-out',
-      willChange: 'opacity',
-    }}
-  >
-    {/* Ultra-fast top indeterminate progress line */}
+  <>
     <div className="top-nav-loader" />
-
-    {/* Luxury Atelier Dual Ring Spinner */}
-    <div
-      style={{
-        position: 'relative',
-        width: '46px',
-        height: '46px',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-      }}
-    >
-      <div
-        style={{
-          position: 'absolute',
-          inset: 0,
-          borderRadius: '50%',
-          border: '2px solid var(--color-border)',
-        }}
-      />
-      <div
-        style={{
-          position: 'absolute',
-          inset: '-2px',
-          borderRadius: '50%',
-          border: '2.5px solid transparent',
-          borderTopColor: 'var(--color-accent)',
-          borderRightColor: 'var(--color-accent)',
-          animation: 'spin 0.6s cubic-bezier(0.4, 0, 0.2, 1) infinite',
-          willChange: 'transform',
-        }}
-      />
-      <img
-        src="/pwa-icon-192.png"
-        alt="StyleCorner Logo"
-        style={{
-          width: '24px',
-          height: '24px',
-          borderRadius: '6px',
-          objectFit: 'cover',
-          animation: 'pulse 1.8s ease-in-out infinite',
-          boxShadow: '0 2px 8px rgba(0,0,0,0.3)',
-        }}
-      />
-    </div>
-
-    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.2rem' }}>
-      <span
-        style={{
-          fontFamily: 'var(--font-heading)',
-          fontSize: '0.78rem',
-          fontWeight: 800,
-          letterSpacing: '0.12em',
-          textTransform: 'uppercase',
-          color: 'var(--color-text-primary)',
-          margin: 0,
-        }}
-      >
-        Style Corner
-      </span>
-      <span
-        style={{
-          fontFamily: 'var(--font-heading)',
-          fontSize: '0.68rem',
-          fontWeight: 600,
-          letterSpacing: '0.04em',
-          color: 'var(--color-text-muted)',
-        }}
-      >
-        Atelier Experience
-      </span>
-    </div>
-  </div>
+    <StyleCornerLoader
+      size="md"
+      label="Style Corner"
+      sublabel="Atelier Experience"
+      showBar={true}
+      minHeight="60vh"
+    />
+  </>
 );
 
 /**

@@ -77,39 +77,34 @@ export const PremiumLoadingScreen = () => {
     if (prefersReducedMotion) {
       const timer = setTimeout(() => {
         handleComplete();
-      }, 1200);
+      }, 650);
       return () => clearTimeout(timer);
     }
 
-    // Phase 1 -> 2: Scatter letters after initial appearance (at 0.9s)
+    // Snappy luxury timeline (~1.6s total, smooth & fast)
     const tScatter = setTimeout(() => {
       setPhase('scatter');
-    }, 900);
+    }, 280);
 
-    // Phase 2 -> 3: Reassemble letters back into position (at 2.1s)
     const tReassemble = setTimeout(() => {
       setPhase('reassemble');
-    }, 2100);
+    }, 700);
 
-    // Phase 3 -> 4: Final logo reveal with ATELIER & gold shimmer (at 3.1s)
     const tReveal = setTimeout(() => {
       setPhase('reveal');
-    }, 3100);
+    }, 1050);
 
-    // Phase 4 -> 5: Smooth exit fade out (at 4.2s)
     const tExit = setTimeout(() => {
       setPhase('exit');
-    }, 4200);
+    }, 1450);
 
-    // Unmount after exit completes (at 4.7s)
     const tComplete = setTimeout(() => {
       handleComplete();
-    }, 4700);
+    }, 1780);
 
-    // Absolute fallback failsafe (5.2s max) to guarantee the screen never hangs
     const tFailsafe = setTimeout(() => {
       handleComplete();
-    }, 5200);
+    }, 2000);
 
     return () => {
       clearTimeout(tScatter);
@@ -158,7 +153,7 @@ export const PremiumLoadingScreen = () => {
             opacity: phase === 'exit' ? 0 : 1,
             scale: phase === 'exit' ? 1.02 : 1,
           }}
-          transition={{ duration: 0.55, ease: [0.4, 0, 0.2, 1] }}
+          transition={{ duration: 0.32, ease: [0.4, 0, 0.2, 1] }}
           onAnimationComplete={() => {
             if (phase === 'exit') handleComplete();
           }}
@@ -259,8 +254,8 @@ export const PremiumLoadingScreen = () => {
                             }
                       }
                       transition={{
-                        duration: isScattered ? 1.1 : 0.85,
-                        delay: isScattered ? p.delay * 0.4 : 0,
+                        duration: isScattered ? 0.45 : 0.35,
+                        delay: isScattered ? p.delay * 0.2 : 0,
                         ease: [0.25, 1, 0.5, 1],
                       }}
                       style={{

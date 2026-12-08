@@ -28,6 +28,7 @@ import {
 import { PageContainer } from '../components/common/PageContainer';
 import { PopupModal } from '../components/common/PopupModal';
 import { Avatar } from '../components/common/Avatar';
+import { StyleCornerLoader } from '../components/common/StyleCornerLoader';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import { api } from '../services/api';
@@ -392,9 +393,12 @@ export const ExpertProfile = () => {
   if (loadingProfile) {
     return (
       <PageContainer hideHeader={true} noPadding={true}>
-        <div style={{ minHeight: '80vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-          <p style={{ color: '#94a3b8', fontFamily: 'Plus Jakarta Sans' }}>Loading specialist profile...</p>
-        </div>
+        <StyleCornerLoader
+          size="md"
+          label="Style Corner"
+          sublabel="Loading specialist profile…"
+          minHeight="80vh"
+        />
       </PageContainer>
     );
   }
