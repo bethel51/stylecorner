@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import {
   Scissors,
   CheckCircle,
@@ -46,10 +46,12 @@ import { BookingChatSheet } from '../components/booking/BookingChatSheet';
 import { LocationSelector } from '../components/store/LocationSelector';
 import { CheckInScannerModal } from '../components/booking/CheckInScannerModal';
 import { useTheme } from '../context/ThemeContext';
+import { parsePriceNumber } from '../utils/serviceCategories';
 
 // ─── Main Expert Dashboard Component ─────────────────────────────────────────
 export const ExpertDashboard = () => {
   const navigate = useNavigate();
+  const routeLocation = useLocation();
   const { theme, isDark } = useTheme();
   const { user, logout, updateProfile, updateUser, deleteAccount, showToast } = useAuth();
 
@@ -87,6 +89,99 @@ export const ExpertDashboard = () => {
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [deletingAccount, setDeletingAccount] = useState(false);
   const [savingProfile, setSavingProfile] = useState(false);
+
+  // Specialist Offered Services & Custom Pricing State
+  const [serviceMenu, setServiceMenu] = useState(() => {
+    const raw = Array.isArray(user?.services) && user.services.length > 0
+      ? user.services
+      : (Array.isArray(user?.specialties) ? user.specialties.map((s) => ({ name: s, price: '' })) : []);
+    return raw.map((item) => {
+      if (typeof item === 'string') return { name: item, price: '' };
+      const num = parsePriceNumber(item?.price);
+      return { name: item?.name || '', price: num > 0 ? String(num) : '' };
+    });
+  });
+  const [savingServicesMenu, setSavingServicesMenu] = useState(false);
+  const servicesHydratedRef = useRef(null);
+
+  useEffect(() => {
+    if (!user?._id || servicesHydratedRef.current === user._id) return;
+    servicesHydratedRef.current = user._id;
+    const raw = Array.isArray(user.services) && user.services.length > 0
+      ? user.services
+      : (Array.isArray(user.specialties) ? user.specialties.map((s) => ({ name: s, price: '' })) : []);
+    setServiceMenu(
+      raw.map((item) => {
+        if (typeof item === 'string') return { name: item, price: '' };
+        const num = parsePriceNumber(item?.price);
+        return { name: item?.name || '', price: num > 0 ? String(num) : '' };
+      })
+    );
+  }, [user]);
+
+  useEffect(() => {
+    if (routeLocation.hash) {
+      const targetId = routeLocation.hash.replace('#', '');
+      setTimeout(() => {
+        const el = document.getElementById(targetId);
+        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 150);
+    }
+  }, [routeLocation.hash]);
+
+  const handleServiceRowChange = (index, field, value) => {
+    setServiceMenu((prev) =>
+      prev.map((row, idx) => (idx === index ? { ...row, [field]: value } : row))
+    );
+  };
+
+  const handleAddServiceRow = () => {
+    setServiceMenu((prev) => [...prev, { name: '', price: '' }]);
+  };
+
+  const handleRemoveServiceRow = (index) => {
+    setServiceMenu((prev) => prev.filter((_, idx) => idx !== index));
+  };
+
+  const handleSaveServicesMenu = async (e) => {
+    if (e) e.preventDefault();
+    const cleaned = serviceMenu
+      .map((item) => ({
+        name: (item.name || '').trim(),
+        price: parsePriceNumber(item.price) > 0 ? String(parsePriceNumber(item.price)) : '',
+      }))
+      .filter((item) => item.name.length > 0);
+
+    if (cleaned.length === 0) {
+      showToast('Please add at least one service before saving.', 'error');
+      return;
+    }
+
+    const missingPrice = cleaned.some((item) => !item.price);
+    if (missingPrice) {
+      showToast('Please enter your desired price (₦) for each service.', 'error');
+      return;
+    }
+
+    setSavingServicesMenu(true);
+    try {
+      const updated = await updateProfile({ services: cleaned });
+      if (user?._id) {
+        localStorage.removeItem(`expert_profile_custom_${user._id}`);
+      }
+      setServiceMenu(
+        (updated?.services || cleaned).map((s) => ({
+          name: s.name || '',
+          price: parsePriceNumber(s.price) > 0 ? String(parsePriceNumber(s.price)) : '',
+        }))
+      );
+      showToast('Your service prices are now live across your profile and booking pages!', 'success');
+    } catch (err) {
+      showToast(err.message || 'Failed to save service prices', 'error');
+    } finally {
+      setSavingServicesMenu(false);
+    }
+  };
 
   // Expert profile edit form state
   const [expertProfileForm, setExpertProfileForm] = useState({
@@ -1216,6 +1311,32 @@ export const ExpertDashboard = () => {
             </button>
 
             <button
+              type="button"
+              onClick={() => {
+                const el = document.getElementById('services-menu');
+                if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+              }}
+              style={{
+                background: isDark ? 'rgba(16, 185, 129, 0.1)' : 'rgba(16, 185, 129, 0.08)',
+                border: '1px solid rgba(16, 185, 129, 0.3)',
+                color: isDark ? '#34d399' : '#047857',
+                padding: '0.65rem 0.85rem',
+                borderRadius: '14px',
+                fontSize: '0.78rem',
+                fontFamily: 'Plus Jakarta Sans',
+                fontWeight: 800,
+                cursor: 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: '0.4rem',
+                transition: 'all 0.2s ease',
+              }}
+            >
+              <Scissors size={14} /> Set Service Prices
+            </button>
+
+            <button
               onClick={() => navigate('/expert/reviews')}
               style={{
                 background: isDark ? 'rgba(255, 255, 255, 0.04)' : 'rgba(0, 0, 0, 0.04)',
@@ -1547,6 +1668,221 @@ export const ExpertDashboard = () => {
           </div>
         </div>
 
+
+        {/* ── 3. My Services & Desired Pricing Menu ── */}
+        <div
+          id="services-menu"
+          style={{
+            background: isDark
+              ? 'linear-gradient(145deg, #151824 0%, #10121c 100%)'
+              : 'linear-gradient(145deg, #ffffff 0%, #fdfbf7 100%)',
+            border: isDark ? '1px solid rgba(245, 185, 66, 0.25)' : '1.5px solid rgba(245, 185, 66, 0.35)',
+            borderRadius: '24px',
+            padding: '1.4rem',
+            boxShadow: isDark ? '0 12px 36px -10px rgba(0, 0, 0, 0.6)' : '0 10px 30px -8px rgba(0, 0, 0, 0.06)',
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1rem', flexWrap: 'wrap', gap: '0.65rem' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
+              <div style={{
+                width: '42px',
+                height: '42px',
+                borderRadius: '14px',
+                background: 'linear-gradient(135deg, rgba(245, 185, 66, 0.2), rgba(212, 175, 55, 0.1))',
+                border: '1px solid rgba(245, 185, 66, 0.35)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                color: isDark ? '#f5b942' : '#b47806',
+              }}>
+                <Scissors size={20} />
+              </div>
+              <div>
+                <h3 style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '1.12rem', fontWeight: 800, color: 'var(--color-text-primary, #ffffff)', margin: 0 }}>
+                  My Services & Pricing
+                </h3>
+                <p style={{ color: isDark ? '#94a3b8' : '#64748b', fontSize: '0.76rem', margin: '0.15rem 0 0' }}>
+                  Set your own desired prices — shown on your public profile & client booking pages.
+                </p>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={handleAddServiceRow}
+              style={{
+                background: isDark ? 'rgba(245, 185, 66, 0.12)' : 'rgba(245, 185, 66, 0.14)',
+                border: '1px solid rgba(245, 185, 66, 0.38)',
+                color: isDark ? '#f5b942' : '#b47806',
+                borderRadius: '50px',
+                padding: '0.45rem 0.9rem',
+                fontSize: '0.76rem',
+                fontFamily: 'Plus Jakarta Sans',
+                fontWeight: 800,
+                cursor: 'pointer',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '0.3rem',
+              }}
+            >
+              <Plus size={14} /> Add Service
+            </button>
+          </div>
+
+          {serviceMenu.some((s) => !s.price || parsePriceNumber(s.price) <= 0) && (
+            <div style={{
+              background: isDark ? 'rgba(245, 185, 66, 0.1)' : '#fffbeb',
+              border: '1px solid rgba(245, 185, 66, 0.35)',
+              borderRadius: '12px',
+              padding: '0.65rem 0.85rem',
+              marginBottom: '0.9rem',
+              fontSize: '0.76rem',
+              color: isDark ? '#fde68a' : '#92400e',
+              fontWeight: 600,
+              display: 'flex',
+              alignItems: 'center',
+              gap: '0.45rem',
+            }}>
+              <AlertCircle size={15} color="#f5b942" style={{ flexShrink: 0 }} />
+              <span>Enter your desired price (₦) below so customers can view your rate and book you directly.</span>
+            </div>
+          )}
+
+          <form onSubmit={handleSaveServicesMenu} style={{ display: 'flex', flexDirection: 'column', gap: '0.7rem' }}>
+            {serviceMenu.length === 0 ? (
+              <div style={{
+                padding: '1.25rem',
+                textAlign: 'center',
+                borderRadius: '14px',
+                border: isDark ? '1px dashed rgba(255,255,255,0.12)' : '1px dashed rgba(0,0,0,0.12)',
+                color: isDark ? '#94a3b8' : '#64748b',
+                fontSize: '0.8rem',
+              }}>
+                No services listed yet. Tap "Add Service" to set your service name and desired price.
+              </div>
+            ) : (
+              serviceMenu.map((row, idx) => (
+                <div
+                  key={idx}
+                  style={{
+                    display: 'grid',
+                    gridTemplateColumns: 'minmax(0, 1.4fr) minmax(0, 1fr) auto',
+                    gap: '0.55rem',
+                    alignItems: 'center',
+                    background: isDark ? 'rgba(255, 255, 255, 0.03)' : '#f8fafc',
+                    border: isDark ? '1px solid rgba(255, 255, 255, 0.08)' : '1px solid rgba(0, 0, 0, 0.08)',
+                    borderRadius: '14px',
+                    padding: '0.6rem',
+                  }}
+                >
+                  <input
+                    type="text"
+                    placeholder="Service name (e.g. Fade & Beard)"
+                    value={row.name}
+                    onChange={(e) => handleServiceRowChange(idx, 'name', e.target.value)}
+                    style={{
+                      width: '100%',
+                      minWidth: 0,
+                      background: isDark ? '#0e111a' : '#ffffff',
+                      border: isDark ? '1px solid rgba(255,255,255,0.1)' : '1px solid rgba(0,0,0,0.1)',
+                      borderRadius: '10px',
+                      padding: '0.55rem 0.7rem',
+                      color: isDark ? '#ffffff' : '#0F172A',
+                      fontSize: '0.84rem',
+                      fontFamily: 'Plus Jakarta Sans',
+                      fontWeight: 600,
+                      boxSizing: 'border-box',
+                    }}
+                  />
+
+                  <div style={{ position: 'relative', minWidth: 0 }}>
+                    <span style={{
+                      position: 'absolute',
+                      left: '0.6rem',
+                      top: '50%',
+                      transform: 'translateY(-50%)',
+                      color: isDark ? '#f5b942' : '#b47806',
+                      fontWeight: 800,
+                      fontSize: '0.82rem',
+                      pointerEvents: 'none',
+                    }}>
+                      ₦
+                    </span>
+                    <input
+                      type="number"
+                      min="0"
+                      inputMode="numeric"
+                      placeholder="Desired price"
+                      value={row.price}
+                      onChange={(e) => handleServiceRowChange(idx, 'price', e.target.value)}
+                      style={{
+                        width: '100%',
+                        minWidth: 0,
+                        background: isDark ? '#0e111a' : '#ffffff',
+                        border: isDark ? '1px solid rgba(255,255,255,0.1)' : '1px solid rgba(0,0,0,0.1)',
+                        borderRadius: '10px',
+                        padding: '0.55rem 0.6rem 0.55rem 1.45rem',
+                        color: isDark ? '#ffffff' : '#0F172A',
+                        fontSize: '0.84rem',
+                        fontFamily: 'Plus Jakarta Sans',
+                        fontWeight: 700,
+                        boxSizing: 'border-box',
+                      }}
+                    />
+                  </div>
+
+                  {serviceMenu.length > 1 && (
+                    <button
+                      type="button"
+                      onClick={() => handleRemoveServiceRow(idx)}
+                      style={{
+                        width: '34px',
+                        height: '34px',
+                        borderRadius: '10px',
+                        background: 'rgba(239, 68, 68, 0.1)',
+                        border: '1px solid rgba(239, 68, 68, 0.25)',
+                        color: '#ef4444',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        cursor: 'pointer',
+                        flexShrink: 0,
+                      }}
+                      title="Remove service"
+                    >
+                      <Trash2 size={14} />
+                    </button>
+                  )}
+                </div>
+              ))
+            )}
+
+            <button
+              type="submit"
+              disabled={savingServicesMenu}
+              style={{
+                marginTop: '0.35rem',
+                background: 'linear-gradient(135deg, #f5b942 0%, #e0a32d 100%)',
+                color: '#0c0e14',
+                border: 'none',
+                borderRadius: '14px',
+                padding: '0.8rem 1.1rem',
+                fontFamily: 'Plus Jakarta Sans',
+                fontSize: '0.86rem',
+                fontWeight: 800,
+                cursor: savingServicesMenu ? 'wait' : 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: '0.45rem',
+                boxShadow: '0 4px 14px rgba(245, 185, 66, 0.28)',
+              }}
+            >
+              <Check size={16} strokeWidth={2.5} />
+              <span>{savingServicesMenu ? 'Saving Service Prices…' : 'Save Services & Prices'}</span>
+            </button>
+          </form>
+        </div>
 
         {/* ── 4. Client Appointments & Requests Hub (Executive Overview) ── */}
         <div

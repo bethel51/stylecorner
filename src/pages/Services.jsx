@@ -1,17 +1,19 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { SEOHead } from '../components/common/SEOHead';
 import { useNavigate } from 'react-router-dom';
 import { Sparkles, ChevronRight, ArrowRight } from 'lucide-react';
 import { PageContainer } from '../components/common/PageContainer';
 import { preloadRoute } from '../App';
 import { useTheme } from '../context/ThemeContext';
+import { api } from '../services/api';
+import { detectSpecialistCategories, getSpecialistRate } from '../utils/serviceCategories';
 
 const SERVICES_LIST = [
   {
     id: 'lash_tech',
     categoryKey: 'lash_tech',
+    categoryName: 'Lash Tech',
     title: 'Lash Tech',
-    price: 'From ₦6,000',
     duration: '75 mins',
     desc: 'Classic, hybrid & volume silk lash extensions — tailored to your eye shape.',
     image: '/images/crafts/lash_tech.jpg',
@@ -21,8 +23,8 @@ const SERVICES_LIST = [
   {
     id: 'nail_tech',
     categoryKey: 'nail_tech',
+    categoryName: 'Nail Tech',
     title: 'Nail Tech',
-    price: 'From ₦4,500',
     duration: '60 mins',
     desc: 'Gel extensions, nail architecture & 3D nail art — precision finish every time.',
     image: '/images/crafts/nail_tech.jpg',
@@ -32,8 +34,8 @@ const SERVICES_LIST = [
   {
     id: 'hair_braider',
     categoryKey: 'hair_braider',
+    categoryName: 'Hair Braider & Stylist',
     title: 'Hair Braider & Stylist',
-    price: 'From ₦6,500',
     duration: '120 mins',
     desc: 'Knotless box braids, goddess braids, twists & protective styles done by skilled hands.',
     image: '/images/crafts/hair_braider.jpg',
@@ -43,8 +45,8 @@ const SERVICES_LIST = [
   {
     id: 'barber',
     categoryKey: 'barber',
+    categoryName: 'Barber',
     title: 'Barber',
-    price: 'From ₦4,000',
     duration: '45 mins',
     desc: 'Precision fades, sharp line-ups & beard sculpting — always clean, always fresh.',
     image: '/images/crafts/barber.jpg',
@@ -54,8 +56,8 @@ const SERVICES_LIST = [
   {
     id: 'makeup_artist',
     categoryKey: 'makeup_artist',
+    categoryName: 'Makeup Artist',
     title: 'Makeup Artist',
-    price: 'From ₦9,000',
     duration: '90 mins',
     desc: 'Bridal glam, soft natural beat, photoshoot makeup & sculpted brows by certified artists.',
     image: '/images/crafts/makeup_artist.jpg',
@@ -65,8 +67,8 @@ const SERVICES_LIST = [
   {
     id: 'wig_installer',
     categoryKey: 'wig_installer',
+    categoryName: 'Wig Installer & Revamper',
     title: 'Wig Installer & Revamper',
-    price: 'From ₦7,500',
     duration: '90 mins',
     desc: 'Lace melting, custom frontal install, deep washing & hot-comb wig revival services.',
     image: '/images/crafts/wig_installer.jpg',
@@ -78,6 +80,33 @@ const SERVICES_LIST = [
 export const Services = () => {
   const navigate = useNavigate();
   const { isDark } = useTheme();
+  const [categoryMinRates, setCategoryMinRates] = useState({});
+
+  useEffect(() => {
+    api.getSpecialists()
+      .then((data) => {
+        if (!Array.isArray(data)) return;
+        const verified = data.filter(
+          (s) =>
+            (s.role === 'staff' || s.role === 'expert') &&
+            s.role !== 'customer' &&
+            s.isActivated === true &&
+            s.isVerified === true
+        );
+        const minMap = {};
+        SERVICES_LIST.forEach((svc) => {
+          const rates = verified
+            .filter((sp) => detectSpecialistCategories(sp).includes(svc.categoryName))
+            .map((sp) => getSpecialistRate(sp, svc.categoryName))
+            .filter((r) => r > 0);
+          if (rates.length > 0) {
+            minMap[svc.id] = Math.min(...rates);
+          }
+        });
+        setCategoryMinRates(minMap);
+      })
+      .catch(() => {});
+  }, []);
 
   const handleSelectService = (categoryKey) => {
     // Direct navigation to registered specialists matching this category (no modal popup)
@@ -230,7 +259,9 @@ export const Services = () => {
                     {service.title}
                   </h3>
                   <p style={{ fontSize: '0.78rem', color: service.color, fontWeight: 800, fontFamily: 'Plus Jakarta Sans', margin: 0 }}>
-                    {service.price}
+                    {categoryMinRates[service.id]
+                      ? `From ₦${categoryMinRates[service.id].toLocaleString()}`
+                      : 'Rates set by specialist'}
                   </p>
                 </div>
               </div>

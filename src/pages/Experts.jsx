@@ -9,6 +9,7 @@ import { preloadRoute } from '../App';
 import { api } from '../services/api';
 import { getFavorites, toggleFavorite as toggleFavUtil, subscribeToFavorites } from '../utils/favorites';
 import { useTheme } from '../context/ThemeContext';
+import { getSpecialistLowestRate } from '../utils/serviceCategories';
 
 export const EXPERT_CATEGORIES = [
   'All',
@@ -108,6 +109,8 @@ export const Experts = () => {
               businessName: spec.businessName || '',
               categories: detectedCategories,
               specialty: spec.title || firstSpec,
+              services: Array.isArray(spec.services) ? spec.services : [],
+              minRate: getSpecialistLowestRate(spec),
               rating: spec.rating || 5.0,
               reviewsCount: `${spec.reviewsCount || 0}+`,
               image: spec.avatarUrl || spec.profileImage || '',
@@ -385,7 +388,7 @@ export const Experts = () => {
                   style={{
                     fontSize: '0.72rem',
                     color: isDark ? '#94a3b8' : '#64748b',
-                    margin: '0 0 0.75rem',
+                    margin: '0 0 0.35rem',
                     fontFamily: 'Plus Jakarta Sans',
                     lineHeight: 1.3,
                     display: '-webkit-box',
@@ -398,12 +401,26 @@ export const Experts = () => {
                   {stylist.specialty}
                 </p>
 
+                {/* Specialist-Set Starting Rate */}
+                <div
+                  style={{
+                    fontSize: '0.76rem',
+                    fontWeight: 800,
+                    fontFamily: 'Plus Jakarta Sans',
+                    color: stylist.minRate > 0 ? (isDark ? '#f5b942' : '#b47806') : (isDark ? '#64748b' : '#94a3b8'),
+                    marginBottom: '0.65rem',
+                  }}
+                >
+                  {stylist.minRate > 0 ? `From ₦${stylist.minRate.toLocaleString()}` : 'Rate on profile'}
+                </div>
+
                 {/* Solid Gold "Book Now" Button */}
                 <button
                   onClick={(e) => {
                     e.stopPropagation();
                     const primaryCategory = Array.isArray(stylist.categories) && stylist.categories.length > 0 ? stylist.categories[0] : '';
-                    navigate(`/booking?stylist=${encodeURIComponent(stylist.name)}&stylistId=${encodeURIComponent(stylist.id)}${primaryCategory ? `&service=${encodeURIComponent(primaryCategory)}` : ''}`);
+                    const priceParam = stylist.minRate > 0 ? `&price=${encodeURIComponent(stylist.minRate)}` : '';
+                    navigate(`/booking?stylist=${encodeURIComponent(stylist.name)}&stylistId=${encodeURIComponent(stylist.id)}${primaryCategory ? `&service=${encodeURIComponent(primaryCategory)}` : ''}${priceParam}`);
                   }}
                   className="app-btn app-btn-accent"
                   style={{

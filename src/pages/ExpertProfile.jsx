@@ -32,23 +32,10 @@ import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import { api } from '../services/api';
 import { uploadToCloudinary } from '../services/cloudinary';
+import { normalizeExpertServices, parsePriceNumber } from '../utils/serviceCategories';
 
-const normalizeServices = (rawServices) => {
-  if (!Array.isArray(rawServices) || rawServices.length === 0) {
-    return [{ name: 'Bespoke Styling', price: '₦20,000' }];
-  }
-  return rawServices.map((s, idx) => {
-    if (typeof s === 'string') {
-      return { name: s, price: `₦${(idx + 1) * 10 + 15},000` };
-    }
-    if (s && typeof s === 'object') {
-      return {
-        name: s.name || s.title || 'Specialist Service',
-        price: s.price ? (String(s.price).startsWith('₦') ? s.price : `₦${Number(s.price || 20000).toLocaleString()}`) : '₦20,000'
-      };
-    }
-    return { name: 'Specialist Service', price: '₦20,000' };
-  });
+const normalizeServices = (rawServices, fallbackSpecialties = []) => {
+  return normalizeExpertServices(rawServices, fallbackSpecialties);
 };
 
 export const ExpertProfile = () => {
@@ -113,7 +100,7 @@ export const ExpertProfile = () => {
     }
 
     if (isViewingMyself) {
-      const userServices = normalizeServices(user.services);
+      const userServices = normalizeServices(user.services, user.specialties);
       const userProfile = {
         id: user._id || searchLower.replace(/\s+/g, '-'),
         name: `${user.firstname || ''} ${user.lastname || ''}`.trim() || 'Verified Specialist',
@@ -176,7 +163,7 @@ export const ExpertProfile = () => {
 
           if (matched) {
             const fullName = `${matched.firstname || ''} ${matched.lastname || ''}`.trim() || 'Verified Specialist';
-            const specs = normalizeServices(matched.services);
+            const specs = normalizeServices(matched.services, matched.specialties);
             
             const dynamicProfile = {
               id: matched._id || fullName.toLowerCase().replace(/\s+/g, '-'),
@@ -204,7 +191,10 @@ export const ExpertProfile = () => {
                   ...parsed,
                   avatar: matched?.avatarUrl || user?.avatarUrl || parsed.avatar || dynamicProfile.avatar || '',
                   businessName: matched?.businessName || dynamicProfile.businessName || parsed.businessName || '',
-                  services: normalizeServices(parsed.services || dynamicProfile.services),
+                  services: normalizeServices(
+                    Array.isArray(matched.services) && matched.services.length > 0 ? matched.services : parsed.services,
+                    matched.specialties
+                  ),
                   portfolio: parsed.portfolio || dynamicProfile.portfolio
                 };
                 setExpert(merged);
@@ -387,8 +377,16 @@ export const ExpertProfile = () => {
 
   const handleBookNow = () => {
     if (!expert) return;
-    const serviceName = selectedService ? selectedService.name : (expert.services[0]?.name || '');
-    navigate(`/booking?stylist=${encodeURIComponent(expert.name)}&stylistId=${encodeURIComponent(expert.id || '')}&service=${encodeURIComponent(serviceName)}`);
+    const targetSvc = selectedService || expert.services[0] || null;
+    const serviceName = targetSvc?.name || expert.role || '';
+    const numericPrice = targetSvc ? parsePriceNumber(targetSvc.price) : 0;
+    const params = new URLSearchParams({
+      stylist: expert.name,
+      stylistId: expert.id || '',
+    });
+    if (serviceName) params.set('service', serviceName);
+    if (numericPrice > 0) params.set('price', String(numericPrice));
+    navigate(`/booking?${params.toString()}`);
   };
 
   if (loadingProfile) {
@@ -721,7 +719,7 @@ export const ExpertProfile = () => {
 
             {isViewingMyself && (
             <button
-              onClick={() => navigate('/expert-dashboard')}
+              onClick={() => navigate('/expert-dashboard#services-menu')}
               onMouseEnter={() => preloadRoute('/expert-dashboard')}
               style={{
                 background: 'none',
@@ -791,10 +789,18 @@ export const ExpertProfile = () => {
                   </div>
 
                   <div style={{ textAlign: 'right', flexShrink: 0 }}>
-                    <span style={{ fontSize: '0.68rem', color: '#94a3b8', fontWeight: 600, marginRight: '0.2rem' }}>From</span>
-                    <span style={{ fontFamily: 'Plus Jakarta Sans', fontSize: 'clamp(0.82rem, 2.5vw, 0.95rem)', fontWeight: 900, color: '#f5b942', whiteSpace: 'nowrap' }}>
-                      {service.price}
-                    </span>
+                    {service.price ? (
+                      <>
+                        <span style={{ fontSize: '0.68rem', color: '#94a3b8', fontWeight: 600, marginRight: '0.2rem' }}>From</span>
+                        <span style={{ fontFamily: 'Plus Jakarta Sans', fontSize: 'clamp(0.82rem, 2.5vw, 0.95rem)', fontWeight: 900, color: '#f5b942', whiteSpace: 'nowrap' }}>
+                          {service.price}
+                        </span>
+                      </>
+                    ) : (
+                      <span style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '0.74rem', fontWeight: 700, color: '#94a3b8', whiteSpace: 'nowrap' }}>
+                        Price not set
+                      </span>
+                    )}
                   </div>
                 </div>
               );
@@ -1138,7 +1144,11 @@ export const ExpertProfile = () => {
             }}
           >
             <Calendar size={16} style={{ flexShrink: 0 }} />
-            <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>Book Now ({selectedService?.price || expert?.services?.[0]?.price || '₦20,000'})</span>
+            <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+              {(selectedService?.price || expert?.services?.[0]?.price)
+                ? `Book Now (${selectedService?.price || expert?.services?.[0]?.price})`
+                : 'Book Now'}
+            </span>
           </button>
         </div>
 

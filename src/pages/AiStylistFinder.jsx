@@ -28,6 +28,7 @@ import { Avatar } from '../components/common/Avatar';
 import { api } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
+import { getSpecialistRate } from '../utils/serviceCategories';
 
 // SVG Icons for the 6 Official Atelier Crafts
 const BarberIcon = () => (
@@ -94,7 +95,6 @@ const CRAFTS = [
     id: 'barber',
     label: 'Barbering & Fades',
     craftName: 'Barber',
-    price: 4500,
     duration: '45 mins',
     icon: BarberIcon,
     accent: '#60a5fa',
@@ -106,7 +106,6 @@ const CRAFTS = [
     id: 'hair_braider',
     label: 'Braids & Twists',
     craftName: 'Hair Braider & Stylist',
-    price: 7500,
     duration: '120 mins',
     icon: BraiderIcon,
     accent: '#34d399',
@@ -118,7 +117,6 @@ const CRAFTS = [
     id: 'nail_tech',
     label: 'Nails & Artistry',
     craftName: 'Nail Tech',
-    price: 5000,
     duration: '60 mins',
     icon: NailIcon,
     accent: '#e879f9',
@@ -130,7 +128,6 @@ const CRAFTS = [
     id: 'lash_tech',
     label: 'Lash & Brow',
     craftName: 'Lash Tech',
-    price: 7000,
     duration: '75 mins',
     icon: LashIcon,
     accent: '#f5b942',
@@ -142,7 +139,6 @@ const CRAFTS = [
     id: 'makeup_artist',
     label: 'Bridal & Soft Glam',
     craftName: 'Makeup Artist',
-    price: 10000,
     duration: '90 mins',
     icon: MakeupIcon,
     accent: '#f87171',
@@ -154,7 +150,6 @@ const CRAFTS = [
     id: 'wig_installer',
     label: 'Wigs & Frontal Melt',
     craftName: 'Wig Installer & Revamper',
-    price: 8500,
     duration: '90 mins',
     icon: WigIcon,
     accent: '#a78bfa',
@@ -363,11 +358,13 @@ export const AiStylistFinder = () => {
     let defaultTime = '12:00 PM';
     if (selectedTimeSlot.toLowerCase().includes('morning')) defaultTime = '10:00 AM';
     else if (selectedTimeSlot.toLowerCase().includes('evening')) defaultTime = '5:00 PM';
+    const specRate = getSpecialistRate(stylist, selectedCraft.craftName);
     const params = new URLSearchParams({
       stylist: stylist.name, stylistId: stylist._id || stylist.id,
       service: selectedCraft.craftName, date: selectedDate, time: defaultTime,
       location: `${selectedLocation} (${serviceMode === 'home' ? 'VIP Home Service' : 'In-Salon'})`,
     });
+    if (specRate > 0) params.set('price', String(specRate));
     navigate(`/booking?${params.toString()}`);
   };
 
@@ -939,8 +936,13 @@ export const AiStylistFinder = () => {
                 <Avatar src={matchResult.primary.avatarUrl} name={matchResult.primary.name} size={72} borderRadius="20px" />
                 <div style={{ minWidth: 0, flex: 1 }}>
                   <h3 style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '1.2rem', fontWeight: 900, color: c.textPrimary, margin: '0 0 0.2rem', letterSpacing: '-0.01em' }}>
-                    {matchResult.primary.name}
+                    {matchResult.primary.businessName || matchResult.primary.name}
                   </h3>
+                  {matchResult.primary.businessName && (
+                    <div style={{ fontSize: '0.74rem', color: c.textSecondary, fontFamily: 'Plus Jakarta Sans', marginBottom: '0.15rem' }}>
+                      by {matchResult.primary.name}
+                    </div>
+                  )}
                   <div style={{ fontSize: '0.82rem', color: c.gold, fontFamily: 'Plus Jakarta Sans', fontWeight: 700, marginBottom: '0.3rem' }}>
                     {matchResult.primary.title || selectedCraft.craftName}
                   </div>
@@ -1002,11 +1004,16 @@ export const AiStylistFinder = () => {
               }}>
                 <div>
                   <span style={{ fontSize: '0.65rem', color: c.textMuted, textTransform: 'uppercase', fontWeight: 800, display: 'block', letterSpacing: '0.04em' }}>
-                    Starting Rate
+                    Specialist Rate
                   </span>
-                  <span style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '1.4rem', fontWeight: 900, color: c.gold, letterSpacing: '-0.02em' }}>
-                    ₦{selectedCraft.price.toLocaleString()}
-                  </span>
+                  {(() => {
+                    const matchedRate = getSpecialistRate(matchResult.primary, selectedCraft.craftName);
+                    return (
+                      <span style={{ fontFamily: 'Plus Jakarta Sans', fontSize: matchedRate > 0 ? '1.4rem' : '0.95rem', fontWeight: 900, color: c.gold, letterSpacing: '-0.02em' }}>
+                        {matchedRate > 0 ? `₦${matchedRate.toLocaleString()}` : 'See Profile'}
+                      </span>
+                    );
+                  })()}
                 </div>
 
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap' }}>
@@ -1066,10 +1073,10 @@ export const AiStylistFinder = () => {
                         <Avatar src={alt.avatarUrl} name={alt.name} size={44} borderRadius="12px" />
                         <div style={{ minWidth: 0 }}>
                           <h5 style={{ margin: 0, fontFamily: 'Plus Jakarta Sans', fontSize: '0.9rem', fontWeight: 800, color: c.textPrimary }}>
-                            {alt.name}
+                            {alt.businessName || alt.name}
                           </h5>
                           <span style={{ fontSize: '0.72rem', color: c.textSecondary, display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                            {alt.location}
+                            {alt.location}{getSpecialistRate(alt, selectedCraft.craftName) > 0 ? ` · ₦${getSpecialistRate(alt, selectedCraft.craftName).toLocaleString()}` : ''}
                           </span>
                         </div>
                       </div>

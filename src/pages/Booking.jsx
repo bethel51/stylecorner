@@ -25,7 +25,15 @@ import { PageContainer } from '../components/common/PageContainer';
 import { OptimizedImage } from '../components/common/OptimizedImage';
 import { Avatar } from '../components/common/Avatar';
 import { isSameLga, isSameState } from '../utils/locations';
-import { getServiceCategory, detectSpecialistCategories, specialistMatchesService } from '../utils/serviceCategories';
+import {
+  getServiceCategory,
+  detectSpecialistCategories,
+  specialistMatchesService,
+  getSpecialistRate,
+  getSpecialistServiceEntry,
+  normalizeExpertServices,
+  parsePriceNumber,
+} from '../utils/serviceCategories';
 
 const SERVICES = [
   {
@@ -33,7 +41,6 @@ const SERVICES = [
     title: 'Lash Tech & Eye Aesthetics',
     category: 'Lash Tech',
     tags: ['Lashes', 'Skincare', 'Beauty', 'Eyes'],
-    price: 6000,
     duration: '75 mins',
     desc: 'Classic, hybrid & volume silk lash extensions — tailored to your eye shape.',
     image: '/images/crafts/lash_tech.jpg',
@@ -43,7 +50,6 @@ const SERVICES = [
     title: 'Nail Tech',
     category: 'Nail Tech',
     tags: ['Nails', 'Manicure', 'Pedicure', 'Art'],
-    price: 4500,
     duration: '60 mins',
     desc: 'Gel extensions, nail architecture & 3D nail art — precision finish every time.',
     image: '/images/crafts/nail_tech.jpg',
@@ -53,7 +59,6 @@ const SERVICES = [
     title: 'Hair Braider & Stylist',
     category: 'Hair Braider & Stylist',
     tags: ['Hair', 'Braids', 'Styling', 'Twists'],
-    price: 6500,
     duration: '120 mins',
     desc: 'Knotless box braids, goddess braids, twists & protective stylist services.',
     image: '/images/crafts/hair_braider.jpg',
@@ -63,7 +68,6 @@ const SERVICES = [
     title: 'Barber & Men Grooming',
     category: 'Barber',
     tags: ['Hair', 'Barber', 'Grooming', 'Fades'],
-    price: 4000,
     duration: '45 mins',
     desc: 'Precision fades, line-ups & beard sculpting — sharp, clean & fresh.',
     image: '/images/crafts/barber.jpg',
@@ -73,7 +77,6 @@ const SERVICES = [
     title: 'Makeup Artist',
     category: 'Makeup Artist',
     tags: ['Makeup', 'Beauty', 'Glam', 'Bridal'],
-    price: 9000,
     duration: '90 mins',
     desc: 'Bridal glam, soft natural beat, photoshoot makeup & brow sculpting.',
     image: '/images/crafts/makeup_artist.jpg',
@@ -83,7 +86,6 @@ const SERVICES = [
     title: 'Wig Installer & Revamper',
     category: 'Wig Installer & Revamper',
     tags: ['Hair', 'Wigs', 'Lace', 'Revamp'],
-    price: 7500,
     duration: '90 mins',
     desc: 'Lace melting, custom frontal install, deep washing & hot-comb revamp.',
     image: '/images/crafts/wig_installer.jpg',
@@ -214,6 +216,7 @@ export const Booking = () => {
   const queryStylistId = searchParams.get('stylistId') || '';
   const queryDate = searchParams.get('date') || '';
   const queryTime = searchParams.get('time') || '';
+  const queryPrice = searchParams.get('price') || '';
 
   const { user, isAuthenticated, showToast, role } = useAuth();
   const { isDark } = useTheme();
@@ -239,6 +242,7 @@ export const Booking = () => {
   const [selectedTime, setSelectedTime] = useState(queryTime || '11:00 AM');
   const [stylist, setStylist] = useState(queryStylist || '');
   const [selectedSpecialist, setSelectedSpecialist] = useState(null);
+  const [selectedSpecialistService, setSelectedSpecialistService] = useState(null);
   const [specialistsList, setSpecialistsList] = useState([]);
   const [loadingSpecialists, setLoadingSpecialists] = useState(true);
   const [busySlots, setBusySlots] = useState([]);
@@ -479,14 +483,36 @@ export const Booking = () => {
     }
   }, [selectedDate, busySlots]);
 
-  const getPrice = (title) => {
-    const match = SERVICES.find((s) => s.title.toLowerCase() === title.toLowerCase());
-    return match ? match.price : 5000;
-  };
+  // Sync chosen specialist's offered service item when specialist or requested service changes
+  useEffect(() => {
+    if (!selectedSpecialist) {
+      setSelectedSpecialistService(null);
+      return;
+    }
+    const normalized = normalizeExpertServices(selectedSpecialist.services, selectedSpecialist.specialties);
+    if (normalized.length === 0) {
+      setSelectedSpecialistService(null);
+      return;
+    }
+    const matched = getSpecialistServiceEntry(selectedSpecialist, queryService || selectedService || currentCategory);
+    setSelectedSpecialistService(matched || normalized[0]);
+  }, [selectedSpecialist, selectedService, currentCategory, queryService]);
 
-  const rawTotalPrice = getPrice(selectedService);
-  const discountAmount = appliedVoucher ? 2000 : 0;
+  const rawTotalPrice = useMemo(() => {
+    if (selectedSpecialistService && selectedSpecialistService.numericPrice > 0) {
+      return selectedSpecialistService.numericPrice;
+    }
+    if (selectedSpecialist) {
+      const rate = getSpecialistRate(selectedSpecialist, selectedService || currentCategory);
+      if (rate > 0) return rate;
+    }
+    const paramPrice = parsePriceNumber(queryPrice);
+    return paramPrice > 0 ? paramPrice : 0;
+  }, [selectedSpecialistService, selectedSpecialist, selectedService, currentCategory, queryPrice]);
+
+  const discountAmount = appliedVoucher && rawTotalPrice > 0 ? Math.min(2000, rawTotalPrice) : 0;
   const totalPrice = Math.max(0, rawTotalPrice - discountAmount);
+  const effectiveServiceName = selectedSpecialistService?.name || selectedService;
 
   const handleNextStep = () => {
     if (activeStep === 2) {
@@ -541,6 +567,11 @@ export const Booking = () => {
     }
 
 
+    if (rawTotalPrice <= 0) {
+      showToast('This specialist has not set a price for this service yet. Please select a priced service or contact them first.', 'error');
+      return;
+    }
+
     const currentSpecialist =
       selectedSpecialist ||
       specialistsList.find((s) => s.name === stylist) || { name: stylist || 'Specialist' };
@@ -552,7 +583,7 @@ export const Booking = () => {
       stylist: currentSpecialist.name,
       stylistId: currentSpecialist.id || undefined,
       stylistAvatar: currentSpecialist.image || currentSpecialist.avatarUrl || '',
-      service: appliedVoucher ? `${selectedService} [Voucher Applied]` : selectedService,
+      service: appliedVoucher ? `${effectiveServiceName} [Voucher Applied]` : effectiveServiceName,
       location: location,
       price: totalPrice,
       discountApplied: discountAmount,
@@ -568,7 +599,7 @@ export const Booking = () => {
       navigate('/payment', {
         state: {
           bookingId: createdBooking?._id,
-          title: `Booking: ${selectedService}`,
+          title: `Booking: ${effectiveServiceName}`,
           amount: totalPrice,
           description: `Specialist: ${currentSpecialist.name} · Date: ${selectedDate} at ${selectedTime}`,
         },
@@ -892,7 +923,13 @@ export const Booking = () => {
               {SERVICES.filter((s) => serviceMatchesCategory(s, selectedCategory)).map((s) => {
                 const isSelected =
                   selectedService.toLowerCase().includes(s.title.toLowerCase()) ||
-                  s.title.toLowerCase().includes(selectedService.toLowerCase());
+                  s.title.toLowerCase().includes(selectedService.toLowerCase()) ||
+                  getServiceCategory(selectedService) === s.category;
+                const matchingRates = specialistsList
+                  .filter((sp) => specialistMatchesService(sp, s.category))
+                  .map((sp) => getSpecialistRate(sp, s.category))
+                  .filter((r) => r > 0);
+                const lowestCategoryRate = matchingRates.length > 0 ? Math.min(...matchingRates) : 0;
 
                 return (
                   <div
@@ -939,8 +976,8 @@ export const Booking = () => {
                       <p style={{ fontSize: '0.74rem', color: isDark ? '#94a3b8' : '#64748b', margin: '0.2rem 0 0.4rem', lineHeight: 1.35 }}>
                         {s.desc}
                       </p>
-                      <span style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '0.95rem', fontWeight: 800, color: isDark ? '#f5b942' : '#b47806' }}>
-                        ₦{Number(s.price).toLocaleString()}
+                      <span style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '0.84rem', fontWeight: 800, color: isDark ? '#f5b942' : '#b47806' }}>
+                        {lowestCategoryRate > 0 ? `From ₦${lowestCategoryRate.toLocaleString()} (by specialist)` : 'Rates set by specialist'}
                       </span>
                     </div>
 
@@ -1246,6 +1283,18 @@ export const Booking = () => {
                                 {sp.rating || 4.95}
                               </span>
                             </div>
+                            {(() => {
+                              const specRate = getSpecialistRate(sp, currentCategory);
+                              return (
+                                <span style={{
+                                  fontSize: '0.72rem',
+                                  fontWeight: 800,
+                                  color: specRate > 0 ? (isDark ? '#34d399' : '#047857') : '#94a3b8',
+                                }}>
+                                  {specRate > 0 ? `From ₦${specRate.toLocaleString()}` : 'Rate not set'}
+                                </span>
+                              );
+                            })()}
                             {locationDisplay ? (
                               <div style={{ display: 'flex', alignItems: 'center', gap: '0.2rem' }}>
                                 <MapPin size={10} color="#64748b" />
@@ -1279,6 +1328,57 @@ export const Booking = () => {
                   );
                 }))}
             </div>
+
+            {/* Specialist Offered Services & Rates Picker */}
+            {selectedSpecialist && (() => {
+              const offered = normalizeExpertServices(selectedSpecialist.services, selectedSpecialist.specialties);
+              if (offered.length === 0) return null;
+              return (
+                <div
+                  style={{
+                    background: isDark ? '#151822' : '#ffffff',
+                    borderRadius: '18px',
+                    padding: '1rem',
+                    border: '1px solid rgba(245, 185, 66, 0.25)',
+                    marginBottom: '1.25rem',
+                  }}
+                >
+                  <div style={{ fontSize: '0.78rem', fontWeight: 800, color: isDark ? '#f5b942' : '#b47806', fontFamily: 'Plus Jakarta Sans', marginBottom: '0.6rem', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                    Choose Service & Rate from {selectedSpecialist.businessName || selectedSpecialist.name}
+                  </div>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem' }}>
+                    {offered.map((svc, idx) => {
+                      const active = selectedSpecialistService?.name === svc.name;
+                      return (
+                        <button
+                          key={idx}
+                          type="button"
+                          onClick={() => setSelectedSpecialistService(svc)}
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'space-between',
+                            padding: '0.65rem 0.85rem',
+                            borderRadius: '12px',
+                            background: active ? 'rgba(245, 185, 66, 0.1)' : (isDark ? 'rgba(255,255,255,0.03)' : '#f8fafc'),
+                            border: active ? '1.5px solid #f5b942' : (isDark ? '1px solid rgba(255,255,255,0.08)' : '1px solid rgba(0,0,0,0.08)'),
+                            cursor: 'pointer',
+                            textAlign: 'left',
+                          }}
+                        >
+                          <span style={{ fontSize: '0.84rem', fontWeight: 700, color: isDark ? '#ffffff' : '#0F172A', fontFamily: 'Plus Jakarta Sans' }}>
+                            {svc.name}
+                          </span>
+                          <span style={{ fontSize: '0.86rem', fontWeight: 900, color: svc.numericPrice > 0 ? (isDark ? '#f5b942' : '#b47806') : '#94a3b8', fontFamily: 'Plus Jakarta Sans' }}>
+                            {svc.price || 'Price not set'}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              );
+            })()}
 
             <div
               style={{
@@ -1615,7 +1715,7 @@ export const Booking = () => {
             >
               <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.75rem' }}>
                 <span style={{ color: 'var(--color-text-secondary, #94a3b8)', fontSize: '0.82rem' }}>Service:</span>
-                <span style={{ color: 'var(--color-text-primary, #ffffff)', fontWeight: 800, fontSize: '0.88rem' }}>{selectedService}</span>
+                <span style={{ color: 'var(--color-text-primary, #ffffff)', fontWeight: 800, fontSize: '0.88rem' }}>{effectiveServiceName}</span>
               </div>
 
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
@@ -1650,24 +1750,42 @@ export const Booking = () => {
               <div style={{ borderTop: '1px solid var(--color-border, rgba(255, 255, 255, 0.08))', paddingTop: '0.75rem', marginTop: '0.5rem' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.4rem' }}>
                   <span style={{ color: 'var(--color-text-secondary, #94a3b8)', fontSize: '0.82rem' }}>Subtotal:</span>
-                  <span style={{ color: 'var(--color-text-primary, #ffffff)', fontWeight: 700, fontSize: '0.88rem' }}>₦{rawTotalPrice.toLocaleString()}</span>
+                  <span style={{ color: 'var(--color-text-primary, #ffffff)', fontWeight: 700, fontSize: '0.88rem' }}>
+                    {rawTotalPrice > 0 ? `₦${rawTotalPrice.toLocaleString()}` : 'Not set yet'}
+                  </span>
                 </div>
 
                 {appliedVoucher && (
                   <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.4rem', color: '#10b981' }}>
                     <span style={{ fontSize: '0.82rem', fontWeight: 700 }}>Voucher Discount:</span>
-                    <span style={{ fontSize: '0.88rem', fontWeight: 800 }}>-₦2,000</span>
+                    <span style={{ fontSize: '0.88rem', fontWeight: 800 }}>-₦{discountAmount.toLocaleString()}</span>
                   </div>
                 )}
 
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '0.65rem' }}>
                   <span style={{ color: 'var(--color-text-primary, #ffffff)', fontWeight: 800, fontSize: '1rem' }}>Total Fee:</span>
                   <span style={{ color: '#f5b942', fontWeight: 900, fontSize: '1.25rem' }}>
-                    ₦{totalPrice.toLocaleString()}
+                    {rawTotalPrice > 0 ? `₦${totalPrice.toLocaleString()}` : 'Price not set'}
                   </span>
                 </div>
               </div>
             </div>
+
+            {rawTotalPrice <= 0 && (
+              <div style={{
+                background: isDark ? 'rgba(245, 185, 66, 0.1)' : '#fffbeb',
+                border: '1px solid rgba(245, 185, 66, 0.35)',
+                borderRadius: '14px',
+                padding: '0.85rem 1rem',
+                marginBottom: '1rem',
+                fontSize: '0.8rem',
+                color: isDark ? '#fde68a' : '#92400e',
+                fontWeight: 600,
+                lineHeight: 1.45,
+              }}>
+                This specialist has not set a rate for <strong>{effectiveServiceName}</strong> yet. Message them from their profile or pick another specialist with a listed price.
+              </div>
+            )}
 
             {/* Promo Code Input */}
             <form onSubmit={handleApplyVoucher} style={{ display: 'flex', gap: '0.5rem', marginBottom: '1.5rem' }}>
@@ -1705,9 +1823,16 @@ export const Booking = () => {
               </button>
               <button
                 onClick={handleBookingSubmit}
-                disabled={submitting}
+                disabled={submitting || rawTotalPrice <= 0}
                 className="app-btn app-btn-accent"
-                style={{ flex: 2, minHeight: '48px', borderRadius: '14px', touchAction: 'manipulation' }}
+                style={{
+                  flex: 2,
+                  minHeight: '48px',
+                  borderRadius: '14px',
+                  touchAction: 'manipulation',
+                  opacity: (submitting || rawTotalPrice <= 0) ? 0.5 : 1,
+                  cursor: (submitting || rawTotalPrice <= 0) ? 'not-allowed' : 'pointer',
+                }}
               >
                 {submitting ? 'Scheduling Session...' : 'Proceed to Payment'}
               </button>

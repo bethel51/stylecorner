@@ -182,3 +182,84 @@ export const specialistMatchesService = (specialist, serviceTitleOrCategory) => 
 
   return false;
 };
+
+// Parse price strings like "₦15,000", "15000", or numbers -> positive integer or 0 if unset
+export const parsePriceNumber = (val) => {
+  if (val === null || val === undefined || val === '') return 0;
+  if (typeof val === 'number') return Number.isFinite(val) && val > 0 ? Math.round(val) : 0;
+  const cleaned = String(val).replace(/[^0-9.]/g, '');
+  if (!cleaned) return 0;
+  const num = Number(cleaned);
+  return Number.isFinite(num) && num > 0 ? Math.round(num) : 0;
+};
+
+export const formatNaira = (val) => {
+  const num = parsePriceNumber(val);
+  return num > 0 ? `₦${num.toLocaleString()}` : '';
+};
+
+// Normalize specialist services array without injecting hardcoded fallback prices
+export const normalizeExpertServices = (rawServices, fallbackSpecialties = []) => {
+  const sourceList = Array.isArray(rawServices) && rawServices.length > 0
+    ? rawServices
+    : (Array.isArray(fallbackSpecialties) ? fallbackSpecialties : []);
+
+  if (sourceList.length === 0) return [];
+
+  return sourceList
+    .map((s) => {
+      if (typeof s === 'string') {
+        const name = s.trim();
+        return name ? { name, price: '', numericPrice: 0 } : null;
+      }
+      if (s && typeof s === 'object') {
+        const name = (s.name || s.title || s.service || '').trim();
+        if (!name) return null;
+        const num = parsePriceNumber(s.price);
+        return {
+          name,
+          price: num > 0 ? `₦${num.toLocaleString()}` : '',
+          numericPrice: num,
+        };
+      }
+      return null;
+    })
+    .filter(Boolean);
+};
+
+// Resolve the expert's desired price entry matching a requested service or category
+export const getSpecialistServiceEntry = (specialist, serviceOrCategory = '') => {
+  const normalized = normalizeExpertServices(specialist?.services, specialist?.specialties);
+  if (normalized.length === 0) return null;
+
+  const q = String(serviceOrCategory || '').trim().toLowerCase();
+  const qCat = getServiceCategory(serviceOrCategory).toLowerCase();
+
+  if (q) {
+    const exact = normalized.find((s) => s.name.toLowerCase() === q);
+    if (exact) return exact;
+
+    const partial = normalized.find(
+      (s) => s.name.toLowerCase().includes(q) || q.includes(s.name.toLowerCase())
+    );
+    if (partial) return partial;
+
+    const byCat = normalized.find(
+      (s) => getServiceCategory(s.name).toLowerCase() === qCat
+    );
+    if (byCat) return byCat;
+  }
+
+  return normalized.find((s) => s.numericPrice > 0) || normalized[0];
+};
+
+export const getSpecialistRate = (specialist, serviceOrCategory = '') => {
+  const entry = getSpecialistServiceEntry(specialist, serviceOrCategory);
+  return entry ? entry.numericPrice : 0;
+};
+
+export const getSpecialistLowestRate = (specialist) => {
+  const normalized = normalizeExpertServices(specialist?.services, specialist?.specialties);
+  const priced = normalized.map((s) => s.numericPrice).filter((n) => n > 0);
+  return priced.length > 0 ? Math.min(...priced) : 0;
+};
