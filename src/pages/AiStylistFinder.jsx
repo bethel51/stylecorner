@@ -25,7 +25,7 @@ import {
 } from 'lucide-react';
 import { PageContainer } from '../components/common/PageContainer';
 import { Avatar } from '../components/common/Avatar';
-import { StyleCornerSquareEmblem } from '../components/common/StyleCornerLoader';
+import { StyleCornerLoader } from '../components/common/StyleCornerLoader';
 import { api } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
@@ -903,7 +903,7 @@ export const AiStylistFinder = () => {
         {stage === 'simulating' && (
           <div
             style={{
-              padding: '2.25rem 1.5rem',
+              padding: '2.5rem 1.5rem',
               borderRadius: '24px',
               background: c.cardBg,
               border: '1.5px solid rgba(245,185,66,0.35)',
@@ -912,18 +912,19 @@ export const AiStylistFinder = () => {
               boxShadow: isDark ? '0 16px 40px rgba(0,0,0,0.45)' : '0 8px 28px rgba(245,185,66,0.12)',
             }}
           >
-            <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '1.15rem' }}>
-              <StyleCornerSquareEmblem size="lg" />
-            </div>
+            <StyleCornerLoader
+              size="lg"
+              label="StyleCorner"
+              sublabel={simSteps[simStep]}
+              showBar={true}
+              inline
+            />
 
-            <p style={{ margin: '0 0 0.45rem', fontSize: '0.98rem', color: c.goldText, fontFamily: 'Plus Jakarta Sans', fontWeight: 800 }}>
-              {simSteps[simStep]}
-            </p>
-            <span style={{ fontSize: '0.76rem', color: c.textSecondary, fontFamily: 'Plus Jakarta Sans' }}>
+            <p style={{ margin: '1rem 0 0', fontSize: '0.76rem', color: c.textSecondary, fontFamily: 'Plus Jakarta Sans' }}>
               Checking service match ({selectedService?.label}) · Enforcing ₦3,000 activation check
-            </span>
+            </p>
 
-            <div style={{ display: 'flex', justifyContent: 'center', gap: '0.4rem', marginTop: '1.1rem' }}>
+            <div style={{ display: 'flex', justifyContent: 'center', gap: '0.4rem', marginTop: '0.9rem' }}>
               {simSteps.map((_, i) => (
                 <div
                   key={i}

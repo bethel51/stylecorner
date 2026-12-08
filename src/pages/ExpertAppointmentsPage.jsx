@@ -33,6 +33,7 @@ import { api } from '../services/api';
 import { PageContainer } from '../components/common/PageContainer';
 import { StatusBadge } from '../components/common/StatusBadge';
 import { Avatar } from '../components/common/Avatar';
+import { StyleCornerLoader } from '../components/common/StyleCornerLoader';
 import { CheckInScannerModal } from '../components/booking/CheckInScannerModal';
 import { downloadBookingHistoryCSV, printBookingHistoryReport } from '../utils/bookingHistoryExport';
 
@@ -623,21 +624,15 @@ export const ExpertAppointmentsPage = () => {
           </div>
         </div>
 
-        {/* ── Appointments Loading Skeleton ── */}
+        {/* ── Appointments Loading State ── */}
         {loading && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-            {[1, 2, 3].map((n) => (
-              <div
-                key={n}
-                style={{
-                  height: '160px',
-                  borderRadius: '20px',
-                  background: isDark ? '#141724' : '#f1f5f9',
-                  animation: 'pulse 1.5s infinite',
-                }}
-              />
-            ))}
-          </div>
+          <StyleCornerLoader
+            size="md"
+            label="StyleCorner"
+            sublabel="Loading appointments"
+            showBar={true}
+            minHeight="40vh"
+          />
         )}
 
         {/* ── Empty State ── */}

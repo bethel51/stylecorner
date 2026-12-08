@@ -21,7 +21,7 @@ import { useAuth } from '../context/AuthContext';
 import { OptimizedImage } from '../components/common/OptimizedImage';
 import { preloadRoute } from '../App';
 import { api } from '../services/api';
-import { SkeletonGrid } from '../components/common/SkeletonLoader';
+import { StyleCornerLoader } from '../components/common/StyleCornerLoader';
 import { getFavorites, toggleFavorite as toggleFavUtil, subscribeToFavorites } from '../utils/favorites';
 import { useTheme } from '../context/ThemeContext';
 
@@ -465,8 +465,16 @@ export const Store = () => {
           )}
         </div>
 
-        {/* Loading Skeleton Grid */}
-        {loading && <SkeletonGrid count={4} height={220} />}
+        {/* Loading State */}
+        {loading && (
+          <StyleCornerLoader
+            size="md"
+            label="StyleCorner"
+            sublabel="Loading store collection"
+            showBar={true}
+            minHeight="42vh"
+          />
+        )}
 
         {/* Product Grid — 4 Columns on Desktop, 2 on Mobile */}
         {!loading && filteredProducts.length > 0 && (

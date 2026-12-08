@@ -129,7 +129,7 @@ export const PageLoader = () => (
     <div className="top-nav-loader" />
     <StyleCornerLoader
       size="md"
-      label="Style Corner"
+      label="StyleCorner"
       sublabel="Atelier Experience"
       showBar={true}
       minHeight="60vh"

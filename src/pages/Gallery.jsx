@@ -22,7 +22,7 @@ import {
 import { PageContainer } from '../components/common/PageContainer';
 import { api } from '../services/api';
 import { getFavorites, toggleFavorite as toggleFavUtil, subscribeToFavorites } from '../utils/favorites';
-import { SkeletonGrid } from '../components/common/SkeletonLoader';
+import { StyleCornerLoader } from '../components/common/StyleCornerLoader';
 import { Avatar } from '../components/common/Avatar';
 import { useTheme } from '../context/ThemeContext';
 
@@ -371,9 +371,13 @@ export const Gallery = () => {
 
         {/* Loading State */}
         {loading ? (
-          <div style={{ padding: '2rem 0' }}>
-            <SkeletonGrid count={4} columns={2} />
-          </div>
+          <StyleCornerLoader
+            size="md"
+            label="StyleCorner"
+            sublabel="Loading lookbook"
+            showBar={true}
+            minHeight="42vh"
+          />
         ) : galleryItems.length === 0 ? (
           /* ── STRICT EMPTY STATE: No dummy photos. Only verified uploads allowed ── */
           <div

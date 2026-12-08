@@ -26,6 +26,7 @@ import { api } from '../services/api';
 import { PageContainer } from '../components/common/PageContainer';
 import { Avatar } from '../components/common/Avatar';
 import { StatusBadge } from '../components/common/StatusBadge';
+import { StyleCornerLoader } from '../components/common/StyleCornerLoader';
 
 const formatTime = (dateStr) => {
   if (!dateStr) return '';
@@ -342,9 +343,14 @@ export const ExpertChatPage = () => {
             {/* Client Items Scroll Area */}
             <div style={{ flex: 1, overflowY: 'auto', padding: '0.5rem' }}>
               {loadingBookings ? (
-                <div style={{ padding: '2rem 1rem', textAlign: 'center', color: textSecondary }}>
-                  <Loader2 size={24} className="animate-spin" style={{ margin: '0 auto 0.5rem', display: 'block' }} />
-                  <span style={{ fontSize: '0.8rem' }}>Loading client conversations...</span>
+                <div style={{ padding: '2rem 1rem' }}>
+                  <StyleCornerLoader
+                    size="sm"
+                    label="StyleCorner"
+                    sublabel="Loading conversations"
+                    showBar={true}
+                    inline
+                  />
                 </div>
               ) : filteredClients.length === 0 ? (
                 <div style={{ padding: '2.5rem 1rem', textAlign: 'center', color: textSecondary }}>

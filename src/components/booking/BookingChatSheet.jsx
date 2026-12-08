@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { api } from '../../services/api';
 import { Avatar } from '../common/Avatar';
+import { StyleCornerLoader } from '../common/StyleCornerLoader';
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
@@ -293,9 +294,14 @@ export const BookingChatSheet = ({ booking, currentUserEmail, viewerRole, isOpen
           style={{ flex: 1, overflowY: 'auto', padding: '0.9rem 1rem', display: 'flex', flexDirection: 'column', gap: '0.3rem' }}
         >
           {loading ? (
-            <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '0.7rem', color: 'var(--color-text-secondary, #64748b)' }}>
-              <Loader2 size={28} color="#a78bfa" style={{ animation: 'bcsSpin 1s linear infinite' }} />
-              <span style={{ fontSize: '0.82rem', fontFamily: 'Plus Jakarta Sans, sans-serif' }}>Loading conversation…</span>
+            <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              <StyleCornerLoader
+                size="sm"
+                label="StyleCorner"
+                sublabel="Loading conversation"
+                showBar={true}
+                inline
+              />
             </div>
           ) : error ? (
             <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '0.55rem', color: '#f87171', textAlign: 'center', padding: '2rem' }}>

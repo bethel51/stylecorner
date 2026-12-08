@@ -395,8 +395,8 @@ export const ExpertProfile = () => {
       <PageContainer hideHeader={true} noPadding={true}>
         <StyleCornerLoader
           size="md"
-          label="Style Corner"
-          sublabel="Loading specialist profile…"
+          label="StyleCorner"
+          sublabel="Loading specialist profile"
           minHeight="80vh"
         />
       </PageContainer>

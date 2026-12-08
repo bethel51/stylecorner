@@ -4,7 +4,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Search, SlidersHorizontal, Star, Heart, Users, Sparkles } from 'lucide-react';
 import { PageContainer } from '../components/common/PageContainer';
 import { Avatar } from '../components/common/Avatar';
-import { SkeletonGrid } from '../components/common/SkeletonLoader';
+import { StyleCornerLoader } from '../components/common/StyleCornerLoader';
 import { preloadRoute } from '../App';
 import { api } from '../services/api';
 import { getFavorites, toggleFavorite as toggleFavUtil, subscribeToFavorites } from '../utils/favorites';
@@ -250,8 +250,16 @@ export const Experts = () => {
           ))}
         </div>
 
-        {/* Loading Skeletons */}
-        {loading && <SkeletonGrid count={4} height={230} />}
+        {/* Loading State */}
+        {loading && (
+          <StyleCornerLoader
+            size="md"
+            label="StyleCorner"
+            sublabel="Loading specialists"
+            showBar={true}
+            minHeight="45vh"
+          />
+        )}
 
         {/* Specialists Grid */}
         {!loading && filteredStylists.length > 0 && (

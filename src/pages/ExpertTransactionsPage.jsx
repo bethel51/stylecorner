@@ -18,6 +18,7 @@ import {
   ChevronRight,
 } from 'lucide-react';
 import { PageContainer } from '../components/common/PageContainer';
+import { StyleCornerLoader } from '../components/common/StyleCornerLoader';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import { api } from '../services/api';
@@ -384,22 +385,13 @@ export const ExpertTransactionsPage = () => {
 
         {/* Transaction History List */}
         {loading ? (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-            {[1, 2, 3, 4].map((n) => (
-              <div
-                key={n}
-                style={{
-                  background: isDark ? '#151824' : '#ffffff',
-                  borderRadius: '16px',
-                  padding: '1rem',
-                  border: isDark ? '1px solid rgba(255, 255, 255, 0.06)' : '1px solid rgba(0, 0, 0, 0.06)',
-                  height: '70px',
-                  opacity: 0.5,
-                  animation: 'pulse 1.5s ease-in-out infinite',
-                }}
-              />
-            ))}
-          </div>
+          <StyleCornerLoader
+            size="md"
+            label="StyleCorner"
+            sublabel="Loading transactions"
+            showBar={true}
+            minHeight="40vh"
+          />
         ) : filteredTransactions.length === 0 ? (
           <div
             style={{

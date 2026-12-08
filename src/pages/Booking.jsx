@@ -24,6 +24,7 @@ import { api } from '../services/api';
 import { PageContainer } from '../components/common/PageContainer';
 import { OptimizedImage } from '../components/common/OptimizedImage';
 import { Avatar } from '../components/common/Avatar';
+import { StyleCornerLoader } from '../components/common/StyleCornerLoader';
 import { isSameLga, isSameState } from '../utils/locations';
 import {
   getServiceCategory,
@@ -1131,27 +1132,37 @@ export const Booking = () => {
                   border: isDark ? '1.5px dashed rgba(245, 185, 66, 0.3)' : '1.5px dashed rgba(245, 185, 66, 0.45)',
                   boxShadow: isDark ? '0 8px 24px -10px rgba(0, 0, 0, 0.5)' : '0 8px 24px -10px rgba(0, 0, 0, 0.06)',
                 }}>
-                  <div style={{
-                    width: '56px',
-                    height: '56px',
-                    borderRadius: '50%',
-                    background: 'rgba(245, 185, 66, 0.12)',
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    color: isDark ? '#f5b942' : '#b47806',
-                    marginBottom: '1rem',
-                  }}>
-                    <Scissors size={26} />
-                  </div>
-                  <h3 style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '1.15rem', fontWeight: 800, color: isDark ? '#ffffff' : '#0F172A', margin: '0 0 0.45rem' }}>
-                    {loadingSpecialists ? 'Checking Specialist Availability…' : `No Verified ${currentCategory} Specialists Available`}
-                  </h3>
-                  <p style={{ color: '#94a3b8', fontSize: '0.84rem', margin: '0 auto 1.35rem', maxWidth: '380px', lineHeight: 1.5 }}>
-                    {loadingSpecialists
-                      ? 'Looking up licensed specialists matching this service...'
-                      : `Currently, no verified ${currentCategory} artists have registered or activated their profile yet. We are actively vetting new specialists. Please choose another service or check back soon!`}
-                  </p>
+                  {loadingSpecialists ? (
+                    <StyleCornerLoader
+                      size="md"
+                      label="StyleCorner"
+                      sublabel="Checking specialist availability"
+                      showBar={true}
+                      inline
+                    />
+                  ) : (
+                    <>
+                      <div style={{
+                        width: '56px',
+                        height: '56px',
+                        borderRadius: '50%',
+                        background: 'rgba(245, 185, 66, 0.12)',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        color: isDark ? '#f5b942' : '#b47806',
+                        marginBottom: '1rem',
+                      }}>
+                        <Scissors size={26} />
+                      </div>
+                      <h3 style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '1.15rem', fontWeight: 800, color: isDark ? '#ffffff' : '#0F172A', margin: '0 0 0.45rem' }}>
+                        {`No Verified ${currentCategory} Specialists Available`}
+                      </h3>
+                      <p style={{ color: '#94a3b8', fontSize: '0.84rem', margin: '0 auto 1.35rem', maxWidth: '380px', lineHeight: 1.5 }}>
+                        {`Currently, no verified ${currentCategory} artists have registered or activated their profile yet. We are actively vetting new specialists. Please choose another service or check back soon!`}
+                      </p>
+                    </>
+                  )}
                   {!loadingSpecialists && (
                     <button
                       type="button"

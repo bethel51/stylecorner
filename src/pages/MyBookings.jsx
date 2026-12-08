@@ -33,7 +33,7 @@ import { api } from '../services/api';
 import { PageContainer } from '../components/common/PageContainer';
 import { StatusBadge } from '../components/common/StatusBadge';
 import { Avatar } from '../components/common/Avatar';
-import { SkeletonList } from '../components/common/SkeletonLoader';
+import { StyleCornerLoader } from '../components/common/StyleCornerLoader';
 import { PopupModal } from '../components/common/PopupModal';
 import { AppointmentPassModal } from '../components/booking/AppointmentPassModal';
 import { BookingChatSheet } from '../components/booking/BookingChatSheet';
@@ -816,7 +816,13 @@ export const MyBookings = () => {
 
         {/* Content Section */}
         {loading ? (
-          <SkeletonList count={4} />
+          <StyleCornerLoader
+            size="md"
+            label="StyleCorner"
+            sublabel="Loading bookings"
+            showBar={true}
+            minHeight="40vh"
+          />
         ) : filteredBookings.length === 0 ? (
           /* Empty State */
           <div

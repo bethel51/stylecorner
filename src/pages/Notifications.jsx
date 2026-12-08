@@ -14,6 +14,7 @@ import {
   ArrowRight,
 } from 'lucide-react';
 import { PageContainer } from '../components/common/PageContainer';
+import { StyleCornerLoader } from '../components/common/StyleCornerLoader';
 import { api } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 
@@ -240,10 +241,13 @@ export const Notifications = () => {
 
         {/* Notifications Feed */}
         {loading ? (
-          <div style={{ textAlign: 'center', padding: '3rem 0', color: 'var(--color-text-secondary, #94a3b8)' }}>
-            <Sparkles size={28} className="animate-spin" style={{ color: 'var(--color-accent, #d4af37)', margin: '0 auto 0.75rem' }} />
-            <p style={{ fontSize: '0.85rem' }}>Loading messages...</p>
-          </div>
+          <StyleCornerLoader
+            size="md"
+            label="StyleCorner"
+            sublabel="Loading notifications"
+            showBar={true}
+            minHeight="42vh"
+          />
         ) : filteredNotifs.length === 0 ? (
           <div style={{
             background: 'var(--color-surface, #151822)',

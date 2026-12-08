@@ -21,6 +21,7 @@ import {
 import { api } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { printOrderInvoice } from '../utils/orderInvoiceExport';
+import { StyleCornerLoader } from '../components/common/StyleCornerLoader';
 
 const TRACKING_STAGES = [
   { id: 'Order Placed', label: 'Order Placed', icon: Package },
@@ -173,13 +174,13 @@ export const OrderTrackingPage = () => {
           background: 'var(--color-bg, #0c0e14)',
         }}
       >
-        <div style={{ textAlign: 'center' }}>
-          <Package
-            size={36}
-            style={{ color: accent, marginBottom: '1rem', animation: 'pulse 1.5s ease infinite' }}
-          />
-          <p style={{ color: textSecondary, fontSize: '0.85rem' }}>Loading order details…</p>
-        </div>
+        <StyleCornerLoader
+          size="md"
+          label="StyleCorner"
+          sublabel="Loading order details"
+          showBar={true}
+          inline
+        />
       </div>
     );
   }

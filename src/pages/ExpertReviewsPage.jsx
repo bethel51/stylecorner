@@ -17,6 +17,7 @@ import {
   Share2,
 } from 'lucide-react';
 import { PageContainer } from '../components/common/PageContainer';
+import { StyleCornerLoader } from '../components/common/StyleCornerLoader';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import { api } from '../services/api';
@@ -353,22 +354,13 @@ export const ExpertReviewsPage = () => {
 
         {/* Reviews List */}
         {loading ? (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
-            {[1, 2, 3].map((n) => (
-              <div
-                key={n}
-                style={{
-                  background: isDark ? '#151824' : '#ffffff',
-                  borderRadius: '18px',
-                  padding: '1.25rem',
-                  border: isDark ? '1px solid rgba(255, 255, 255, 0.06)' : '1px solid rgba(0, 0, 0, 0.06)',
-                  height: '110px',
-                  opacity: 0.5,
-                  animation: 'pulse 1.5s ease-in-out infinite',
-                }}
-              />
-            ))}
-          </div>
+          <StyleCornerLoader
+            size="md"
+            label="StyleCorner"
+            sublabel="Loading reviews"
+            showBar={true}
+            minHeight="40vh"
+          />
         ) : filteredReviews.length === 0 ? (
           <div
             style={{
