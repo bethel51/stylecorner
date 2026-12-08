@@ -9,15 +9,13 @@ import {
   Sparkles,
   Check,
   Compass,
-  Sun,
-  Moon,
 } from 'lucide-react';
 import { useTheme } from '../context/ThemeContext';
 import { useAuth } from '../context/AuthContext';
 
 export const RoleSelection = () => {
   const navigate = useNavigate();
-  const { isDark, toggleTheme } = useTheme();
+  const { isDark } = useTheme();
   const { isAuthenticated, role: userRole } = useAuth();
   const [selectedRole, setSelectedRole] = useState('customer');
 
@@ -217,26 +215,8 @@ export const RoleSelection = () => {
           </div>
         </div>
 
-        {/* Right: theme toggle + login */}
+        {/* Right: login (theme is controlled via User Dashboard toggle) */}
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
-          <button
-            onClick={toggleTheme}
-            style={{
-              width: '36px',
-              height: '36px',
-              borderRadius: '10px',
-              border: `1px solid ${isDark ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.09)'}`,
-              background: 'transparent',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              cursor: 'pointer',
-              color: isDark ? '#94a3b8' : '#64748b',
-              WebkitTapHighlightColor: 'transparent',
-            }}
-          >
-            {isDark ? <Sun size={16} /> : <Moon size={16} />}
-          </button>
           <button
             onClick={() => {
               if (isAuthenticated) {
