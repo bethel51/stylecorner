@@ -265,9 +265,10 @@ export const AiStylistFinder = () => {
     setMatchResult(null);
     setNoMatchFound(false);
 
+    const simStartTime = Date.now();
     const stepInterval = setInterval(() => {
       setSimStep((prev) => (prev < simSteps.length - 1 ? prev + 1 : prev));
-    }, 240);
+    }, 360);
 
     try {
       const queryPayload = [
@@ -285,8 +286,12 @@ export const AiStylistFinder = () => {
         api.getSpecialists().catch(() => []),
       ]);
 
-      // Smooth & fast simulation feedback (~650ms)
-      await new Promise((r) => setTimeout(r, 650));
+      // Smooth 1.5-second (1500ms) simulation duration
+      const elapsed = Date.now() - simStartTime;
+      const remainingMs = Math.max(0, 1500 - elapsed);
+      if (remainingMs > 0) {
+        await new Promise((r) => setTimeout(r, remainingMs));
+      }
       clearInterval(stepInterval);
 
       // STRICT FILTER 1: Only ₦3,000-activated & verified experts (NEVER unactivated or customers)
@@ -917,6 +922,7 @@ export const AiStylistFinder = () => {
               label="StyleCorner"
               sublabel={simSteps[simStep]}
               showBar={true}
+              durationMs={1500}
               inline
             />
 

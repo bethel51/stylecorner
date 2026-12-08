@@ -18,6 +18,7 @@ import {
   Users,
 } from 'lucide-react';
 import { PageContainer } from '../components/common/PageContainer';
+import { StyleCornerLoader } from '../components/common/StyleCornerLoader';
 import { useAuth } from '../context/AuthContext';
 import { api } from '../services/api';
 import { WithdrawFundsModal } from '../components/common/WithdrawFundsModal';
@@ -411,9 +412,13 @@ export const Wallet = () => {
       >
         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
           {loadingTx ? (
-            <div style={{ textAlign: 'center', padding: '2rem', color: '#64748b', fontFamily: 'Plus Jakarta Sans', fontSize: '0.85rem' }}>
-              Loading transactions...
-            </div>
+            <StyleCornerLoader
+              size="sm"
+              label="StyleCorner"
+              sublabel="Loading transactions"
+              showBar={true}
+              inline
+            />
           ) : transactions.length === 0 ? (
             <div style={{ textAlign: 'center', padding: '2rem' }}>
               <History size={32} color="#64748b" style={{ marginBottom: '0.65rem', opacity: 0.6 }} />

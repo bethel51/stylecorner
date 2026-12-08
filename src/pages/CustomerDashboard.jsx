@@ -40,7 +40,7 @@ import { api } from '../services/api';
 import { uploadToCloudinary } from '../services/cloudinary';
 import { PageContainer } from '../components/common/PageContainer';
 import { StatusBadge } from '../components/common/StatusBadge';
-import { SkeletonList } from '../components/common/SkeletonLoader';
+import { StyleCornerLoader } from '../components/common/StyleCornerLoader';
 import { BottomSheet } from '../components/common/BottomSheet';
 import { PopupModal } from '../components/common/PopupModal';
 import { WithdrawFundsModal } from '../components/common/WithdrawFundsModal';
@@ -1392,7 +1392,13 @@ export const CustomerDashboard = () => {
           {activeTab === 'bookings' && (
             <div>
               {loading ? (
-                <SkeletonList count={2} />
+                <StyleCornerLoader
+                  size="sm"
+                  label="StyleCorner"
+                  sublabel="Loading bookings"
+                  showBar={true}
+                  minHeight="28vh"
+                />
               ) : bookings.length === 0 ? (
                 <div style={{ textAlign: 'center', padding: '2.5rem 1rem' }}>
                   <Calendar size={40} color="#e5e7eb" style={{ marginBottom: '0.75rem' }} />
@@ -1604,7 +1610,13 @@ export const CustomerDashboard = () => {
           {activeTab === 'orders' && (
             <div>
               {loading ? (
-                <SkeletonList count={2} />
+                <StyleCornerLoader
+                  size="sm"
+                  label="StyleCorner"
+                  sublabel="Loading orders"
+                  showBar={true}
+                  minHeight="28vh"
+                />
               ) : orders.length === 0 ? (
                 <div style={{ textAlign: 'center', padding: '2.5rem 1rem' }}>
                   <ShoppingBag size={40} color="#e5e7eb" style={{ marginBottom: '0.75rem' }} />
