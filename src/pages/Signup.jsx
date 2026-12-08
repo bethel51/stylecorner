@@ -1,7 +1,22 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useSearchParams, Link } from 'react-router-dom';
-import { Scissors, Sparkles, ArrowRight, Check, Gift } from 'lucide-react';
+import {
+  Scissors,
+  Sparkles,
+  ArrowRight,
+  Check,
+  Gift,
+  User,
+  Mail,
+  Phone,
+  Lock,
+  Eye,
+  EyeOff,
+  MapPin,
+  ShieldCheck,
+} from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { useTheme } from '../context/ThemeContext';
 import { api } from '../services/api';
 import { PageContainer } from '../components/common/PageContainer';
 import { SUPPORTED_STATES } from '../utils/locations';
@@ -11,53 +26,61 @@ const EXPERT_SERVICES = [
     id: 'lash_tech',
     label: 'Lash Tech',
     image: '/images/crafts/lash_tech.jpg',
-    color: '#F5B942',
     desc: 'Classic, hybrid & volume silk lash extensions',
   },
   {
     id: 'nail_tech',
     label: 'Nail Tech',
     image: '/images/crafts/nail_tech.jpg',
-    color: '#F5B942',
     desc: 'Gel extensions, nail architecture & 3D art',
   },
   {
     id: 'hair_braider',
     label: 'Hair Braider & Stylist',
     image: '/images/crafts/hair_braider.jpg',
-    color: '#F5B942',
     desc: 'Knotless box braids, goddess braids & twists',
   },
   {
     id: 'barber',
     label: 'Barber',
     image: '/images/crafts/barber.jpg',
-    color: '#F5B942',
     desc: 'Precision fades, line-ups & beard sculpting',
   },
   {
     id: 'makeup_artist',
     label: 'Makeup Artist',
     image: '/images/crafts/makeup_artist.jpg',
-    color: '#F5B942',
     desc: 'Bridal glam, soft natural beat & sculpted brows',
   },
   {
     id: 'wig_installer',
     label: 'Wig Installer & Revamper',
     image: '/images/crafts/wig_installer.jpg',
-    color: '#F5B942',
     desc: 'Lace melting, custom frontal install & revamp',
   },
 ];
 
-const MAX_SERVICES = 1;
-
 export const Signup = () => {
   const navigate = useNavigate();
-  const [searchParams] = useSearchParams();
-  const role = searchParams.get('role') || 'customer';
+  const [searchParams, setSearchParams] = useSearchParams();
+  const initialRole = searchParams.get('role') === 'staff' ? 'staff' : 'customer';
+  const [accountRole, setAccountRole] = useState(initialRole);
   const { register, showToast } = useAuth();
+  const { isDark } = useTheme();
+
+  useEffect(() => {
+    const paramRole = searchParams.get('role');
+    if (paramRole === 'staff' || paramRole === 'customer') {
+      setAccountRole(paramRole);
+    }
+  }, [searchParams]);
+
+  const handleRoleSwitch = (nextRole) => {
+    setAccountRole(nextRole);
+    const nextParams = new URLSearchParams(searchParams);
+    nextParams.set('role', nextRole);
+    setSearchParams(nextParams, { replace: true });
+  };
 
   const [form, setForm] = useState({
     firstname: '',
@@ -67,6 +90,7 @@ export const Signup = () => {
     password: '',
   });
 
+  const [showPassword, setShowPassword] = useState(false);
   const [selectedServices, setSelectedServices] = useState([]);
   const [selectedState, setSelectedState] = useState('Lagos');
   const [selectedLga, setSelectedLga] = useState('Ikeja');
@@ -112,18 +136,21 @@ export const Signup = () => {
   };
 
   const toggleService = (label) => {
-    // Single service selection: an expert chooses a single primary specialty
     setSelectedServices([label]);
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!form.firstname || !form.email || !form.password) {
-      showToast('Please fill out all required fields.', 'error');
+    if (!form.firstname.trim() || !form.email.trim() || !form.password) {
+      showToast('Please fill out your first name, email, and password.', 'error');
+      return;
+    }
+    if (form.password.length < 6) {
+      showToast('Password should be at least 6 characters long.', 'error');
       return;
     }
 
-    if (role === 'staff') {
+    if (accountRole === 'staff') {
       if (!businessAddress.trim()) {
         showToast('Please enter the street address of your salon or business atelier.', 'error');
         return;
@@ -138,10 +165,14 @@ export const Signup = () => {
     try {
       await register({
         ...form,
-        role: role === 'staff' ? 'staff' : 'customer',
-        services: role === 'staff' ? selectedServices : [],
-        service: role === 'staff' ? selectedServices[0] : '',
-        title: role === 'staff' ? selectedServices[0] : '',
+        firstname: form.firstname.trim(),
+        lastname: form.lastname.trim(),
+        email: form.email.trim(),
+        phone: form.phone.trim(),
+        role: accountRole === 'staff' ? 'staff' : 'customer',
+        services: accountRole === 'staff' ? selectedServices : [],
+        service: accountRole === 'staff' ? selectedServices[0] : '',
+        title: accountRole === 'staff' ? selectedServices[0] : '',
         state: selectedState,
         lga: selectedLga,
         address: businessAddress.trim(),
@@ -150,7 +181,7 @@ export const Signup = () => {
         referralCode: referralCode.trim(),
       });
       showToast('Registration successful! Check your email for OTP code.', 'success');
-      navigate(`/verify?email=${encodeURIComponent(form.email)}`);
+      navigate(`/verify?email=${encodeURIComponent(form.email.trim())}`);
     } catch (err) {
       showToast(err.message || 'Registration failed', 'error');
     } finally {
@@ -158,141 +189,365 @@ export const Signup = () => {
     }
   };
 
+  // Theme-aware tokens
+  const surfaceBg = isDark
+    ? 'linear-gradient(160deg, #161926 0%, #10131d 100%)'
+    : 'linear-gradient(160deg, #ffffff 0%, #fdfbf7 100%)';
+  const cardBorder = isDark ? 'rgba(245, 185, 66, 0.22)' : 'rgba(245, 185, 66, 0.35)';
+  const inputBg = isDark ? '#0b0d14' : '#f8fafc';
+  const inputBorder = isDark ? 'rgba(255, 255, 255, 0.1)' : 'rgba(15, 23, 42, 0.12)';
+  const textPrimary = isDark ? '#ffffff' : '#0F172A';
+  const textSecondary = isDark ? '#94a3b8' : '#64748b';
+  const goldText = isDark ? '#f5b942' : '#b47806';
+  const innerCardBg = isDark ? 'rgba(255, 255, 255, 0.025)' : 'rgba(15, 23, 42, 0.025)';
+  const innerCardBorder = isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(15, 23, 42, 0.08)';
+
+  const labelStyle = {
+    display: 'block',
+    fontSize: '0.75rem',
+    fontWeight: 700,
+    color: textSecondary,
+    marginBottom: '0.38rem',
+    fontFamily: 'Plus Jakarta Sans',
+    letterSpacing: '0.01em',
+  };
+
+  const inputBaseStyle = {
+    width: '100%',
+    padding: '0.78rem 0.9rem 0.78rem 2.35rem',
+    borderRadius: '13px',
+    background: inputBg,
+    border: `1px solid ${inputBorder}`,
+    color: textPrimary,
+    fontFamily: 'Plus Jakarta Sans',
+    fontSize: '15px',
+    outline: 'none',
+    boxSizing: 'border-box',
+    transition: 'border-color 0.15s ease',
+  };
+
+  const inputIconStyle = {
+    position: 'absolute',
+    left: '0.82rem',
+    top: '50%',
+    transform: 'translateY(-50%)',
+    color: textSecondary,
+    pointerEvents: 'none',
+  };
+
   return (
-    <PageContainer title={`Register as ${role === 'staff' ? 'Expert' : 'Client'}`}>
-      <div style={{ maxWidth: '460px', margin: '0.5rem auto 2rem' }}>
-        <div style={{ textAlign: 'center', marginBottom: '1.5rem' }}>
+    <PageContainer title={`Register as ${accountRole === 'staff' ? 'Expert' : 'Client'}`}>
+      <div style={{ maxWidth: '480px', margin: '0.25rem auto 2.5rem' }}>
+        {/* Main Elevated Signup Card */}
+        <div
+          style={{
+            position: 'relative',
+            background: surfaceBg,
+            borderRadius: '28px',
+            border: `1px solid ${cardBorder}`,
+            boxShadow: isDark
+              ? '0 24px 56px -14px rgba(0, 0, 0, 0.75), 0 0 32px rgba(245, 185, 66, 0.06)'
+              : '0 20px 48px -14px rgba(15, 23, 42, 0.1), 0 0 24px rgba(245, 185, 66, 0.08)',
+            overflow: 'hidden',
+            marginBottom: '1.25rem',
+          }}
+        >
+          {/* Top Accent Shimmer Bar */}
           <div
             style={{
-              width: '64px',
-              height: '64px',
-              borderRadius: '16px',
-              overflow: 'hidden',
-              margin: '0 auto 1rem',
-              border: '2px solid rgba(245, 185, 66, 0.45)',
-              boxShadow: '0 10px 25px rgba(245,185,66,0.25)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
+              height: '4px',
+              width: '100%',
+              background: 'linear-gradient(90deg, rgba(245,185,66,0.2), #f5b942, rgba(245,185,66,0.2))',
+            }}
+          />
+
+          {/* Card Header Banner */}
+          <div
+            style={{
+              padding: '1.5rem 1.4rem 1.15rem',
+              textAlign: 'center',
+              borderBottom: `1px solid ${innerCardBorder}`,
+              background: isDark
+                ? 'radial-gradient(circle at 50% 0%, rgba(245,185,66,0.12) 0%, transparent 75%)'
+                : 'radial-gradient(circle at 50% 0%, rgba(245,185,66,0.14) 0%, transparent 75%)',
             }}
           >
-            <img
-              src="/pwa-icon-192.png"
-              alt="StyleCorner Official Logo"
-              style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-            />
+            <div
+              style={{
+                width: '56px',
+                height: '56px',
+                borderRadius: '16px',
+                overflow: 'hidden',
+                margin: '0 auto 0.85rem',
+                border: '2px solid rgba(245, 185, 66, 0.5)',
+                boxShadow: '0 8px 22px rgba(245, 185, 66, 0.25)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                background: '#0c0e14',
+              }}
+            >
+              <img
+                src="/pwa-icon-192.png"
+                alt="StyleCorner Official Logo"
+                style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+              />
+            </div>
+
+            <div
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '0.35rem',
+                background: isDark ? 'rgba(245, 185, 66, 0.12)' : 'rgba(245, 185, 66, 0.15)',
+                border: '1px solid rgba(245, 185, 66, 0.3)',
+                borderRadius: '50px',
+                padding: '0.2rem 0.65rem',
+                fontSize: '0.68rem',
+                fontWeight: 800,
+                color: goldText,
+                fontFamily: 'Plus Jakarta Sans',
+                textTransform: 'uppercase',
+                letterSpacing: '0.06em',
+                marginBottom: '0.55rem',
+              }}
+            >
+              <Sparkles size={11} /> StyleCorner Atelier
+            </div>
+
+            <h2
+              style={{
+                fontFamily: 'Plus Jakarta Sans',
+                fontSize: '1.5rem',
+                fontWeight: 900,
+                color: textPrimary,
+                margin: '0 0 0.25rem',
+                letterSpacing: '-0.02em',
+              }}
+            >
+              {accountRole === 'staff' ? 'Join as a Beauty Expert' : 'Create Your Account'}
+            </h2>
+            <p style={{ color: textSecondary, fontSize: '0.82rem', margin: '0 auto 1rem', maxWidth: '330px', lineHeight: 1.45 }}>
+              {accountRole === 'staff'
+                ? 'Showcase your craft, set your own prices, and receive escrow-backed bookings.'
+                : 'Book verified specialists near you with protected payments & rewards.'}
+            </p>
+
+            {/* Role Toggle Pill */}
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: '1fr 1fr',
+                gap: '0.35rem',
+                background: isDark ? 'rgba(0, 0, 0, 0.35)' : 'rgba(15, 23, 42, 0.05)',
+                border: `1px solid ${innerCardBorder}`,
+                borderRadius: '14px',
+                padding: '0.28rem',
+              }}
+            >
+              <button
+                type="button"
+                onClick={() => handleRoleSwitch('customer')}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: '0.4rem',
+                  padding: '0.55rem 0.75rem',
+                  borderRadius: '11px',
+                  border: 'none',
+                  cursor: 'pointer',
+                  fontFamily: 'Plus Jakarta Sans',
+                  fontSize: '0.8rem',
+                  fontWeight: 800,
+                  background: accountRole === 'customer'
+                    ? 'linear-gradient(135deg, #f5b942 0%, #e0a32d 100%)'
+                    : 'transparent',
+                  color: accountRole === 'customer' ? '#0c0e14' : textSecondary,
+                  boxShadow: accountRole === 'customer' ? '0 4px 12px rgba(245, 185, 66, 0.28)' : 'none',
+                  transition: 'all 0.18s ease',
+                }}
+              >
+                <User size={14} /> Client
+              </button>
+
+              <button
+                type="button"
+                onClick={() => handleRoleSwitch('staff')}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: '0.4rem',
+                  padding: '0.55rem 0.75rem',
+                  borderRadius: '11px',
+                  border: 'none',
+                  cursor: 'pointer',
+                  fontFamily: 'Plus Jakarta Sans',
+                  fontSize: '0.8rem',
+                  fontWeight: 800,
+                  background: accountRole === 'staff'
+                    ? 'linear-gradient(135deg, #f5b942 0%, #e0a32d 100%)'
+                    : 'transparent',
+                  color: accountRole === 'staff' ? '#0c0e14' : textSecondary,
+                  boxShadow: accountRole === 'staff' ? '0 4px 12px rgba(245, 185, 66, 0.28)' : 'none',
+                  transition: 'all 0.18s ease',
+                }}
+              >
+                <Scissors size={14} /> Beauty Expert
+              </button>
+            </div>
           </div>
-          <h2 style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '1.6rem', fontWeight: 800, color: 'var(--color-text-primary, #FFFFFF)' }}>
-            Create Your Account
-          </h2>
-          <p style={{ color: '#9AA2B3', fontSize: '0.88rem', marginTop: '0.2rem' }}>
-            {role === 'staff'
-              ? 'Join our artisan squad of elite grooming experts'
-              : 'Unlock seamless mobile booking and grooming rewards'}
-          </p>
-        </div>
 
-        <div style={{ background: 'var(--color-surface, #151822)', borderRadius: '24px', padding: '1.5rem', border: '1px solid var(--color-border, rgba(255,255,255,0.06))', marginBottom: '1.25rem' }}>
-          <form onSubmit={handleSubmit}>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem', marginBottom: '1rem' }}>
+          {/* Form Body */}
+          <form onSubmit={handleSubmit} noValidate style={{ padding: '1.35rem 1.4rem 1.5rem' }}>
+            {/* Name Row */}
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.7rem', marginBottom: '0.9rem' }}>
               <div>
-                <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 700, color: 'var(--color-text-secondary, #9AA2B3)', marginBottom: '0.4rem', fontFamily: 'Plus Jakarta Sans' }}>First Name *</label>
+                <label style={labelStyle}>First Name *</label>
+                <div style={{ position: 'relative' }}>
+                  <User size={15} style={inputIconStyle} />
+                  <input
+                    type="text"
+                    name="firstname"
+                    value={form.firstname}
+                    onChange={handleChange}
+                    placeholder="Alex"
+                    required
+                    style={inputBaseStyle}
+                  />
+                </div>
+              </div>
+              <div>
+                <label style={labelStyle}>Last Name</label>
+                <div style={{ position: 'relative' }}>
+                  <User size={15} style={inputIconStyle} />
+                  <input
+                    type="text"
+                    name="lastname"
+                    value={form.lastname}
+                    onChange={handleChange}
+                    placeholder="Morgan"
+                    style={inputBaseStyle}
+                  />
+                </div>
+              </div>
+            </div>
+
+            {/* Email */}
+            <div style={{ marginBottom: '0.9rem' }}>
+              <label style={labelStyle}>Email Address *</label>
+              <div style={{ position: 'relative' }}>
+                <Mail size={15} style={inputIconStyle} />
                 <input
-                  type="text"
-                  name="firstname"
-                  value={form.firstname}
+                  type="email"
+                  name="email"
+                  value={form.email}
                   onChange={handleChange}
-                  placeholder="Alex"
+                  placeholder="alex@example.com"
                   required
-                  style={{ width: '100%', padding: '0.8rem 0.9rem', borderRadius: '12px', background: 'var(--color-bg, #0C0E14)', border: '1px solid var(--color-border, rgba(255,255,255,0.1))', color: 'var(--color-text-primary, #FFFFFF)', fontFamily: 'Plus Jakarta Sans', fontSize: '16px', outline: 'none', boxSizing: 'border-box' }}
+                  style={inputBaseStyle}
                 />
               </div>
-              <div>
-                <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 700, color: 'var(--color-text-secondary, #9AA2B3)', marginBottom: '0.4rem', fontFamily: 'Plus Jakarta Sans' }}>Last Name</label>
+            </div>
+
+            {/* Phone */}
+            <div style={{ marginBottom: '0.9rem' }}>
+              <label style={labelStyle}>Phone / WhatsApp Number</label>
+              <div style={{ position: 'relative' }}>
+                <Phone size={15} style={inputIconStyle} />
                 <input
-                  type="text"
-                  name="lastname"
-                  value={form.lastname}
+                  type="tel"
+                  name="phone"
+                  value={form.phone}
                   onChange={handleChange}
-                  placeholder="Morgan"
-                  style={{ width: '100%', padding: '0.8rem 0.9rem', borderRadius: '12px', background: 'var(--color-bg, #0C0E14)', border: '1px solid var(--color-border, rgba(255,255,255,0.1))', color: 'var(--color-text-primary, #FFFFFF)', fontFamily: 'Plus Jakarta Sans', fontSize: '16px', outline: 'none', boxSizing: 'border-box' }}
+                  placeholder="+234 800 000 0000"
+                  style={inputBaseStyle}
                 />
               </div>
             </div>
 
-            <div style={{ marginBottom: '1rem' }}>
-              <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 700, color: 'var(--color-text-secondary, #9AA2B3)', marginBottom: '0.4rem', fontFamily: 'Plus Jakarta Sans' }}>Email Address *</label>
-              <input
-                type="email"
-                name="email"
-                value={form.email}
-                onChange={handleChange}
-                placeholder="alex@example.com"
-                required
-                style={{ width: '100%', padding: '0.8rem 0.9rem', borderRadius: '12px', background: 'var(--color-bg, #0C0E14)', border: '1px solid var(--color-border, rgba(255,255,255,0.1))', color: 'var(--color-text-primary, #FFFFFF)', fontFamily: 'Plus Jakarta Sans', fontSize: '16px', outline: 'none', boxSizing: 'border-box' }}
-              />
-            </div>
-
-            <div style={{ marginBottom: '1rem' }}>
-              <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 700, color: 'var(--color-text-secondary, #9AA2B3)', marginBottom: '0.4rem', fontFamily: 'Plus Jakarta Sans' }}>Phone Number</label>
-              <input
-                type="tel"
-                name="phone"
-                value={form.phone}
-                onChange={handleChange}
-                placeholder="+234 800 000 0000"
-                style={{ width: '100%', padding: '0.8rem 0.9rem', borderRadius: '12px', background: 'var(--color-bg, #0C0E14)', border: '1px solid var(--color-border, rgba(255,255,255,0.1))', color: 'var(--color-text-primary, #FFFFFF)', fontFamily: 'Plus Jakarta Sans', fontSize: '16px', outline: 'none', boxSizing: 'border-box' }}
-              />
-            </div>
-
-            <div style={{ marginBottom: '1rem' }}>
-              <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 700, color: 'var(--color-text-secondary, #9AA2B3)', marginBottom: '0.4rem', fontFamily: 'Plus Jakarta Sans' }}>Password *</label>
-              <input
-                type="password"
-                name="password"
-                value={form.password}
-                onChange={handleChange}
-                placeholder="••••••••"
-                required
-                style={{ width: '100%', padding: '0.8rem 0.9rem', borderRadius: '12px', background: 'var(--color-bg, #0C0E14)', border: '1px solid var(--color-border, rgba(255,255,255,0.1))', color: 'var(--color-text-primary, #FFFFFF)', fontFamily: 'Plus Jakarta Sans', fontSize: '16px', outline: 'none', boxSizing: 'border-box' }}
-              />
+            {/* Password with Show/Hide toggle */}
+            <div style={{ marginBottom: '1.1rem' }}>
+              <label style={labelStyle}>Password *</label>
+              <div style={{ position: 'relative' }}>
+                <Lock size={15} style={inputIconStyle} />
+                <input
+                  type={showPassword ? 'text' : 'password'}
+                  name="password"
+                  value={form.password}
+                  onChange={handleChange}
+                  placeholder="At least 6 characters"
+                  required
+                  style={{ ...inputBaseStyle, paddingRight: '2.6rem' }}
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  style={{
+                    position: 'absolute',
+                    right: '0.6rem',
+                    top: '50%',
+                    transform: 'translateY(-50%)',
+                    background: 'none',
+                    border: 'none',
+                    color: textSecondary,
+                    cursor: 'pointer',
+                    padding: '0.25rem',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}
+                >
+                  {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                </button>
+              </div>
             </div>
 
             {/* Location & Operating Base */}
             <div
               style={{
-                marginTop: '1.25rem',
-                padding: '1.15rem',
+                padding: '1.05rem',
                 borderRadius: '18px',
-                background: 'rgba(255,255,255,0.02)',
-                border: '1px solid rgba(255,255,255,0.08)',
+                background: innerCardBg,
+                border: `1px solid ${innerCardBorder}`,
                 marginBottom: '1rem',
               }}
             >
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.4rem' }}>
-                <label style={{ margin: 0, color: 'var(--color-text-primary, #FFFFFF)', fontWeight: 800, fontSize: '0.86rem', fontFamily: 'Plus Jakarta Sans' }}>
-                  {role === 'staff' ? 'Business Location & Base *' : 'Your Location'}
-                </label>
-                <span style={{ fontSize: '0.72rem', color: '#F5B942', fontWeight: 800, fontFamily: 'Plus Jakarta Sans' }}>
-                  Lagos & Ibadan Only
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.35rem', gap: '0.5rem' }}>
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', color: textPrimary, fontWeight: 800, fontSize: '0.84rem', fontFamily: 'Plus Jakarta Sans' }}>
+                  <MapPin size={14} color="#f5b942" />
+                  {accountRole === 'staff' ? 'Studio Location & Base *' : 'Your Location'}
+                </span>
+                <span style={{ fontSize: '0.68rem', color: goldText, fontWeight: 800, fontFamily: 'Plus Jakarta Sans', background: 'rgba(245,185,66,0.12)', padding: '0.15rem 0.55rem', borderRadius: '50px' }}>
+                  Lagos & Ibadan
                 </span>
               </div>
-              <p style={{ fontSize: '0.76rem', color: '#9AA2B3', margin: '0 0 0.85rem', lineHeight: 1.4 }}>
-                {role === 'staff'
-                  ? 'Set your exact salon or studio base so nearby clients can find and book your services.'
-                  : 'Select your state and area to find verified specialists nearest to you.'}
+              <p style={{ fontSize: '0.74rem', color: textSecondary, margin: '0 0 0.8rem', lineHeight: 1.4 }}>
+                {accountRole === 'staff'
+                  ? 'Set your salon or studio base so nearby clients can discover and book you.'
+                  : 'Used to match you with verified specialists closest to your neighborhood.'}
               </p>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem', marginBottom: '0.75rem' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.65rem', marginBottom: '0.7rem' }}>
                 <div>
-                  <label style={{ display: 'block', fontSize: '0.76rem', fontWeight: 700, color: '#9AA2B3', marginBottom: '0.35rem', fontFamily: 'Plus Jakarta Sans' }}>
-                    State *
-                  </label>
+                  <label style={labelStyle}>State *</label>
                   <select
                     value={selectedState}
                     onChange={handleStateChange}
-                    className="app-select"
-                    style={{ width: '100%', background: '#0C0E14', padding: '0.75rem', fontSize: '15px' }}
+                    style={{
+                      width: '100%',
+                      background: inputBg,
+                      color: textPrimary,
+                      border: `1px solid ${inputBorder}`,
+                      borderRadius: '12px',
+                      padding: '0.72rem 0.65rem',
+                      fontSize: '14px',
+                      fontFamily: 'Plus Jakarta Sans',
+                      fontWeight: 600,
+                      outline: 'none',
+                    }}
                   >
                     {SUPPORTED_STATES.map((s) => (
                       <option key={s.name} value={s.name}>{s.label}</option>
@@ -301,14 +556,22 @@ export const Signup = () => {
                 </div>
 
                 <div>
-                  <label style={{ display: 'block', fontSize: '0.76rem', fontWeight: 700, color: '#9AA2B3', marginBottom: '0.35rem', fontFamily: 'Plus Jakarta Sans' }}>
-                    LGA / Area *
-                  </label>
+                  <label style={labelStyle}>LGA / Area *</label>
                   <select
                     value={selectedLga}
                     onChange={(e) => setSelectedLga(e.target.value)}
-                    className="app-select"
-                    style={{ width: '100%', background: '#0C0E14', padding: '0.75rem', fontSize: '15px' }}
+                    style={{
+                      width: '100%',
+                      background: inputBg,
+                      color: textPrimary,
+                      border: `1px solid ${inputBorder}`,
+                      borderRadius: '12px',
+                      padding: '0.72rem 0.65rem',
+                      fontSize: '14px',
+                      fontFamily: 'Plus Jakarta Sans',
+                      fontWeight: 600,
+                      outline: 'none',
+                    }}
                   >
                     {(SUPPORTED_STATES.find((s) => s.name === selectedState)?.lgas || []).map((lga) => (
                       <option key={lga} value={lga}>{lga}</option>
@@ -317,69 +580,60 @@ export const Signup = () => {
                 </div>
               </div>
 
-              {/* Exact Business / Atelier Address */}
               <div>
-                <label style={{ display: 'block', fontSize: '0.76rem', fontWeight: 700, color: '#9AA2B3', marginBottom: '0.35rem', fontFamily: 'Plus Jakarta Sans' }}>
-                  {role === 'staff' ? 'Studio / Salon Street Address *' : 'Street / Home Address'}
+                <label style={labelStyle}>
+                  {accountRole === 'staff' ? 'Studio / Salon Street Address *' : 'Street / Home Address'}
                 </label>
-                <input
-                  type="text"
-                  value={businessAddress}
-                  onChange={(e) => setBusinessAddress(e.target.value)}
-                  placeholder={role === 'staff' ? 'e.g. Suite 4B, Admiralty Way, Lekki Phase 1' : 'e.g. Victoria Island, Lagos'}
-                  required={role === 'staff'}
-                  style={{
-                    width: '100%',
-                    padding: '0.8rem 0.9rem',
-                    borderRadius: '12px',
-                    background: 'var(--color-bg, #0C0E14)',
-                    border: '1px solid var(--color-border, rgba(255,255,255,0.1))',
-                    color: 'var(--color-text-primary, #FFFFFF)',
-                    fontFamily: 'Plus Jakarta Sans',
-                    fontSize: '15px',
-                    outline: 'none',
-                    boxSizing: 'border-box',
-                  }}
-                />
+                <div style={{ position: 'relative' }}>
+                  <MapPin size={15} style={inputIconStyle} />
+                  <input
+                    type="text"
+                    value={businessAddress}
+                    onChange={(e) => setBusinessAddress(e.target.value)}
+                    placeholder={accountRole === 'staff' ? 'e.g. Suite 4B, Admiralty Way, Lekki' : 'e.g. Victoria Island, Lagos'}
+                    required={accountRole === 'staff'}
+                    style={inputBaseStyle}
+                  />
+                </div>
               </div>
             </div>
 
-            {/* Service Selection for Experts (Single Specialty Craft) */}
-            {role === 'staff' && (
+            {/* Specialty Craft Selector for Experts */}
+            {accountRole === 'staff' && (
               <div
                 style={{
-                  marginTop: '1.25rem',
-                  padding: '1.2rem 1.1rem',
-                  borderRadius: '20px',
-                  background: 'rgba(245, 185, 66, 0.04)',
-                  border: '1px solid rgba(245, 185, 66, 0.25)',
+                  padding: '1.1rem',
+                  borderRadius: '18px',
+                  background: isDark ? 'rgba(245, 185, 66, 0.04)' : '#fffbeb',
+                  border: '1px solid rgba(245, 185, 66, 0.3)',
+                  marginBottom: '1rem',
                 }}
               >
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.35rem' }}>
-                  <label style={{ margin: 0, color: 'var(--color-text-primary, #FFFFFF)', fontWeight: 800, fontSize: '0.88rem', fontFamily: 'Plus Jakarta Sans, sans-serif' }}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.35rem', gap: '0.5rem' }}>
+                  <span style={{ color: textPrimary, fontWeight: 800, fontSize: '0.86rem', fontFamily: 'Plus Jakarta Sans' }}>
                     Select Your Specialty Craft *
-                  </label>
+                  </span>
                   <span
                     style={{
-                      fontSize: '0.72rem',
+                      fontSize: '0.68rem',
                       fontWeight: 800,
-                      color: selectedServices.length === 1 ? '#10b981' : '#B47806',
-                      fontFamily: 'Plus Jakarta Sans, sans-serif',
-                      background: selectedServices.length === 1 ? 'rgba(16,185,129,0.12)' : 'rgba(245,185,66,0.14)',
-                      padding: '0.22rem 0.75rem',
+                      color: selectedServices.length === 1 ? '#10b981' : goldText,
+                      fontFamily: 'Plus Jakarta Sans',
+                      background: selectedServices.length === 1 ? 'rgba(16,185,129,0.12)' : 'rgba(245,185,66,0.16)',
+                      padding: '0.18rem 0.65rem',
                       borderRadius: '50px',
                       border: selectedServices.length === 1 ? '1px solid rgba(16,185,129,0.35)' : '1px solid rgba(245,185,66,0.35)',
                     }}
                   >
-                    {selectedServices.length === 1 ? 'Specialty Selected ✓' : 'Choose 1 Service'}
+                    {selectedServices.length === 1 ? 'Selected ✓' : 'Pick 1 Craft'}
                   </span>
                 </div>
 
-                <p style={{ fontSize: '0.76rem', color: 'var(--color-text-secondary, #9AA2B3)', margin: '0 0 0.85rem', lineHeight: 1.45 }}>
-                  Choose the single primary service you provide as a StyleCorner expert:
+                <p style={{ fontSize: '0.74rem', color: textSecondary, margin: '0 0 0.8rem', lineHeight: 1.4 }}>
+                  Pick your primary craft below — you can set your custom service prices in your dashboard after signup.
                 </p>
 
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: '0.65rem' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: '0.55rem' }}>
                   {EXPERT_SERVICES.map((service) => {
                     const isSelected = selectedServices.includes(service.label);
 
@@ -392,57 +646,48 @@ export const Signup = () => {
                           display: 'flex',
                           alignItems: 'center',
                           justifyContent: 'space-between',
-                          gap: '0.85rem',
-                          padding: '0.65rem 0.85rem',
-                          borderRadius: '16px',
-                          border: isSelected ? '2px solid #F5B942' : '1px solid var(--color-border, rgba(255,255,255,0.08))',
-                          backgroundColor: isSelected ? 'rgba(245,185,66,0.12)' : 'rgba(255,255,255,0.03)',
+                          gap: '0.75rem',
+                          padding: '0.58rem 0.78rem',
+                          borderRadius: '15px',
+                          border: isSelected ? '2px solid #F5B942' : `1px solid ${innerCardBorder}`,
+                          backgroundColor: isSelected
+                            ? (isDark ? 'rgba(245,185,66,0.14)' : 'rgba(245,185,66,0.12)')
+                            : (isDark ? 'rgba(255,255,255,0.03)' : '#ffffff'),
                           cursor: 'pointer',
                           textAlign: 'left',
-                          transition: 'all 0.18s cubic-bezier(0.16, 1, 0.3, 1)',
-                          boxShadow: isSelected ? '0 6px 20px rgba(245,185,66,0.22)' : 'none',
+                          transition: 'all 0.16s ease',
+                          boxShadow: isSelected ? '0 6px 18px rgba(245,185,66,0.18)' : 'none',
                           WebkitTapHighlightColor: 'transparent',
                         }}
                       >
-                        {/* Craft Image Badge */}
                         <div
                           style={{
-                            width: '74px',
-                            height: '52px',
-                            borderRadius: '13px',
+                            width: '54px',
+                            height: '48px',
+                            borderRadius: '12px',
                             overflow: 'hidden',
                             background: '#FAF6EF',
-                            border: isSelected ? '1.5px solid rgba(245, 185, 66, 0.45)' : '1px solid rgba(245, 185, 66, 0.2)',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
+                            border: isSelected ? '1.5px solid #F5B942' : '1px solid rgba(245, 185, 66, 0.25)',
                             flexShrink: 0,
-                            boxShadow: '0 2px 6px rgba(0, 0, 0, 0.05)',
                           }}
                         >
                           <img
                             src={service.image}
                             alt={service.label}
-                            style={{
-                              width: '100%',
-                              height: '100%',
-                              objectFit: 'cover',
-                              display: 'block',
-                            }}
+                            style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
                           />
                         </div>
 
-                        {/* Title & Description */}
                         <div style={{ flex: 1, minWidth: 0 }}>
                           <span
                             style={{
                               display: 'block',
-                              fontSize: '0.88rem',
+                              fontSize: '0.85rem',
                               fontWeight: isSelected ? 800 : 700,
-                              color: isSelected ? '#F5B942' : 'var(--color-text-primary, #FFFFFF)',
-                              fontFamily: 'Outfit, sans-serif',
+                              color: isSelected ? goldText : textPrimary,
+                              fontFamily: 'Plus Jakarta Sans',
                               lineHeight: 1.25,
-                              marginBottom: '0.2rem',
+                              marginBottom: '0.15rem',
                             }}
                           >
                             {service.label}
@@ -450,33 +695,30 @@ export const Signup = () => {
                           <span
                             style={{
                               display: 'block',
-                              fontSize: '0.72rem',
-                              color: 'var(--color-text-secondary, #9AA2B3)',
-                              lineHeight: 1.35,
-                              fontFamily: 'Plus Jakarta Sans, sans-serif',
+                              fontSize: '0.71rem',
+                              color: textSecondary,
+                              lineHeight: 1.32,
+                              fontFamily: 'Plus Jakarta Sans',
                             }}
                           >
                             {service.desc}
                           </span>
                         </div>
 
-                        {/* Radio selection circle */}
                         <div
                           style={{
-                            width: '22px',
-                            height: '22px',
+                            width: '21px',
+                            height: '21px',
                             borderRadius: '50%',
-                            border: isSelected ? '2px solid #F5B942' : '1.5px solid var(--color-border, rgba(255,255,255,0.25))',
+                            border: isSelected ? '2px solid #F5B942' : `1.5px solid ${inputBorder}`,
                             background: isSelected ? '#F5B942' : 'transparent',
                             display: 'flex',
                             alignItems: 'center',
                             justifyContent: 'center',
                             flexShrink: 0,
-                            boxShadow: isSelected ? '0 0 0 3px rgba(245,185,66,0.25)' : 'none',
-                            transition: 'all 0.18s ease',
                           }}
                         >
-                          {isSelected && <Check size={13} color="#08090C" strokeWidth={3.2} />}
+                          {isSelected && <Check size={12} color="#08090C" strokeWidth={3.2} />}
                         </div>
                       </button>
                     );
@@ -485,11 +727,11 @@ export const Signup = () => {
               </div>
             )}
 
-            {/* Optional Referral Code Section */}
-            <div style={{ marginTop: '1.25rem' }}>
+            {/* Optional Referral Code */}
+            <div style={{ marginBottom: '1.15rem' }}>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.35rem' }}>
-                <label style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.76rem', fontWeight: 700, color: '#9AA2B3', fontFamily: 'Plus Jakarta Sans', margin: 0 }}>
-                  <Gift size={14} color="#F5B942" />
+                <label style={{ ...labelStyle, display: 'inline-flex', alignItems: 'center', gap: '0.35rem', marginBottom: 0 }}>
+                  <Gift size={13} color="#F5B942" />
                   <span>Referral Code (Optional)</span>
                 </label>
                 {referrerInfo && (
@@ -498,55 +740,81 @@ export const Signup = () => {
                   </span>
                 )}
               </div>
-              <input
-                type="text"
-                value={referralCode}
-                onChange={(e) => setReferralCode(e.target.value.toUpperCase())}
-                placeholder="e.g. SC-BETHEL-842"
-                style={{
-                  width: '100%',
-                  padding: '0.8rem 0.9rem',
-                  borderRadius: '12px',
-                  background: 'var(--color-bg, #0C0E14)',
-                  border: referrerInfo
-                    ? '1.5px solid #10b981'
-                    : '1px solid var(--color-border, rgba(255,255,255,0.1))',
-                  color: 'var(--color-text-primary, #FFFFFF)',
-                  fontFamily: 'Space Grotesk, monospace',
-                  fontSize: '14px',
-                  letterSpacing: '0.05em',
-                  outline: 'none',
-                  boxSizing: 'border-box',
-                }}
-              />
-              <span style={{ display: 'block', fontSize: '0.72rem', color: '#64748b', marginTop: '0.3rem', fontFamily: 'Plus Jakarta Sans' }}>
-                Invited by a friend? Enter their unique code to link rewards.
-              </span>
+              <div style={{ position: 'relative' }}>
+                <Gift size={15} style={inputIconStyle} />
+                <input
+                  type="text"
+                  value={referralCode}
+                  onChange={(e) => setReferralCode(e.target.value.toUpperCase())}
+                  placeholder="e.g. SC-BETHEL-842"
+                  style={{
+                    ...inputBaseStyle,
+                    border: referrerInfo ? '1.5px solid #10b981' : `1px solid ${inputBorder}`,
+                    fontFamily: 'Space Grotesk, monospace',
+                    fontSize: '14px',
+                    letterSpacing: '0.05em',
+                  }}
+                />
+              </div>
             </div>
 
+            {/* Submit CTA */}
             <button
               type="submit"
               disabled={submitting}
-              className="app-btn app-btn-accent"
               style={{
                 width: '100%',
-                marginTop: '1.25rem',
-                minHeight: '48px',
-                borderRadius: '14px',
-                fontSize: '0.95rem',
-                fontWeight: 800,
+                minHeight: '50px',
+                borderRadius: '15px',
+                border: 'none',
+                background: 'linear-gradient(135deg, #f5b942 0%, #e0a32d 100%)',
+                color: '#0c0e14',
+                fontFamily: 'Plus Jakarta Sans',
+                fontSize: '0.96rem',
+                fontWeight: 900,
+                cursor: submitting ? 'wait' : 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: '0.45rem',
+                boxShadow: '0 8px 24px rgba(245, 185, 66, 0.32)',
+                transition: 'transform 0.15s ease',
               }}
             >
-              {submitting ? 'Creating Account...' : 'Continue'}
+              <span>
+                {submitting
+                  ? 'Creating Account…'
+                  : accountRole === 'staff'
+                    ? 'Create Expert Account'
+                    : 'Create Account'}
+              </span>
               {!submitting && <ArrowRight size={18} />}
             </button>
+
+            {/* Trust Micro-Footer inside card */}
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: '0.4rem',
+                marginTop: '0.9rem',
+                fontSize: '0.72rem',
+                color: textSecondary,
+                fontFamily: 'Plus Jakarta Sans',
+              }}
+            >
+              <ShieldCheck size={13} color="#10b981" />
+              <span>OTP verified signup · 100% escrow-protected bookings</span>
+            </div>
           </form>
         </div>
 
+        {/* Bottom Login Link */}
         <div style={{ textAlign: 'center' }}>
-          <p style={{ color: '#9AA2B3', fontSize: '0.85rem' }}>
+          <p style={{ color: textSecondary, fontSize: '0.86rem', margin: 0 }}>
             Already have an account?{' '}
-            <Link to="/login" style={{ color: '#F5B942', fontWeight: 700, textDecoration: 'none' }}>
+            <Link to={`/login?role=${accountRole}`} style={{ color: goldText, fontWeight: 800, textDecoration: 'none' }}>
               Sign In
             </Link>
           </p>
