@@ -4,169 +4,115 @@ import { SEOHead } from '../components/common/SEOHead';
 import {
   Sparkles,
   ArrowRight,
+  ArrowLeft,
   Star,
   ShieldCheck,
   MapPin,
-  Calendar,
-  Clock,
   Check,
   RefreshCw,
   Award,
   Zap,
   Phone,
-  MessageSquare,
   Home as HomeIcon,
   Store,
   ChevronRight,
-  SlidersHorizontal,
-  Compass,
   AlertCircle,
   Eye,
+  RotateCcw,
+  Crown,
+  Feather,
+  Wand2,
 } from 'lucide-react';
 import { PageContainer } from '../components/common/PageContainer';
 import { Avatar } from '../components/common/Avatar';
 import { api } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
-import { getSpecialistRate } from '../utils/serviceCategories';
+import {
+  getSpecialistRate,
+  specialistMatchesService,
+} from '../utils/serviceCategories';
 
-// SVG Icons for the 6 Official Atelier Crafts
-const BarberIcon = () => (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" width="22" height="22">
-    <path d="M6 3 L10 12 L6 21" />
-    <path d="M18 3 L14 12 L18 21" />
-    <line x1="8.5" y1="12" x2="15.5" y2="12" />
-    <rect x="5" y="19" width="14" height="2" rx="1" />
-  </svg>
-);
-
-const BraiderIcon = () => (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" width="22" height="22">
-    <circle cx="12" cy="6" r="3" />
-    <path d="M9 9 C9 13 8 17 9 21" />
-    <path d="M15 9 C15 13 16 17 15 21" />
-    <path d="M10 12 L14 15" />
-    <path d="M14 12 L10 15" />
-    <path d="M10 17 L14 20" />
-  </svg>
-);
-
-const NailIcon = () => (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" width="22" height="22">
-    <rect x="7" y="3" width="10" height="15" rx="3" />
-    <path d="M7 11 H17" />
-    <rect x="9.5" y="4" width="5" height="4" rx="1.5" fill="currentColor" fillOpacity="0.4" />
-    <path d="M6 21 H18" />
-  </svg>
-);
-
-const LashIcon = () => (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" width="22" height="22">
-    <ellipse cx="12" cy="13" rx="7" ry="4" stroke="currentColor" fill="none" />
-    <path d="M5 13 C8 8 16 8 19 13" />
-    <path d="M7 11 L6 8" />
-    <path d="M10 10 L10 7" />
-    <path d="M14 10 L14 7" />
-    <path d="M17 11 L18 8" />
-    <circle cx="12" cy="13.5" r="1.5" fill="currentColor" />
-  </svg>
-);
-
-const MakeupIcon = () => (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" width="22" height="22">
-    <path d="M8 21 L16 21" />
-    <path d="M9 13 L15 13" />
-    <path d="M10 13 L10 7 C10 4.8 11 3 12 3 C13 3 14 4.8 14 7 L14 13" fill="currentColor" fillOpacity="0.3" />
-    <rect x="8" y="13" width="8" height="8" rx="2" />
-  </svg>
-);
-
-const WigIcon = () => (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" width="22" height="22">
-    <path d="M5 14 C4 8 8 4 12 4 C16 4 20 8 19 14" />
-    <path d="M5 14 C4 18 6 21 8 21" />
-    <path d="M19 14 C20 18 18 21 16 21" />
-    <path d="M8 8 C10 6 14 6 16 8" />
-  </svg>
-);
-
-const CRAFTS = [
+const SERVICE_OPTIONS = [
   {
     id: 'barber',
-    label: 'Barbering & Fades',
+    label: 'Barber',
     craftName: 'Barber',
-    duration: '45 mins',
-    icon: BarberIcon,
+    image: '/images/crafts/barber.jpg',
     accent: '#60a5fa',
-    gradient: 'linear-gradient(135deg, #1e3a5f 0%, #0a1628 100%)',
-    lightGradient: 'linear-gradient(135deg, #dbeafe 0%, #eff6ff 100%)',
-    tagline: 'Precision skin fades, hot towel beard sculpting & sharp tapers',
+    tagline: 'Precision skin fades, sharp line-ups & beard sculpting',
   },
   {
     id: 'hair_braider',
-    label: 'Braids & Twists',
+    label: 'Hair Braider & Stylist',
     craftName: 'Hair Braider & Stylist',
-    duration: '120 mins',
-    icon: BraiderIcon,
+    image: '/images/crafts/hair_braider.jpg',
     accent: '#34d399',
-    gradient: 'linear-gradient(135deg, #064e3b 0%, #022c22 100%)',
-    lightGradient: 'linear-gradient(135deg, #d1fae5 0%, #ecfdf5 100%)',
-    tagline: 'Knotless goddess braids, bohemian curls & cornrow artistry',
+    tagline: 'Knotless box braids, goddess braids & twists',
   },
   {
     id: 'nail_tech',
-    label: 'Nails & Artistry',
+    label: 'Nail Tech',
     craftName: 'Nail Tech',
-    duration: '60 mins',
-    icon: NailIcon,
+    image: '/images/crafts/nail_tech.jpg',
     accent: '#e879f9',
-    gradient: 'linear-gradient(135deg, #4a044e 0%, #1a0021 100%)',
-    lightGradient: 'linear-gradient(135deg, #fae8ff 0%, #fdf4ff 100%)',
-    tagline: 'BIAB builder gel, ombre acrylic extensions & 3D chrome art',
+    tagline: 'BIAB builder gel, acrylic extensions & 3D nail art',
   },
   {
     id: 'lash_tech',
-    label: 'Lash & Brow',
+    label: 'Lash Tech',
     craftName: 'Lash Tech',
-    duration: '75 mins',
-    icon: LashIcon,
+    image: '/images/crafts/lash_tech.jpg',
     accent: '#f5b942',
-    gradient: 'linear-gradient(135deg, #451a03 0%, #1c0a01 100%)',
-    lightGradient: 'linear-gradient(135deg, #fef3c7 0%, #fffbeb 100%)',
-    tagline: 'Russian volume silk extensions, hybrid cat-eye & brow mapping',
+    tagline: 'Classic, hybrid & volume silk lash extensions',
   },
   {
     id: 'makeup_artist',
-    label: 'Bridal & Soft Glam',
+    label: 'Makeup Artist',
     craftName: 'Makeup Artist',
-    duration: '90 mins',
-    icon: MakeupIcon,
+    image: '/images/crafts/makeup_artist.jpg',
     accent: '#f87171',
-    gradient: 'linear-gradient(135deg, #450a0a 0%, #1c0303 100%)',
-    lightGradient: 'linear-gradient(135deg, #fee2e2 0%, #fff5f5 100%)',
-    tagline: 'Soft matte glow, bridal contour, cut-crease & editorial finish',
+    tagline: 'Soft matte glam, bridal beat & sculpted brows',
   },
   {
     id: 'wig_installer',
-    label: 'Wigs & Frontal Melt',
+    label: 'Wig Installer & Revamper',
     craftName: 'Wig Installer & Revamper',
-    duration: '90 mins',
-    icon: WigIcon,
+    image: '/images/crafts/wig_installer.jpg',
     accent: '#a78bfa',
-    gradient: 'linear-gradient(135deg, #2e1065 0%, #120040 100%)',
-    lightGradient: 'linear-gradient(135deg, #ede9fe 0%, #f5f3ff 100%)',
-    tagline: 'Seamless HD lace frontal melt, custom closure & wig revamp',
+    tagline: 'HD lace melting, frontal install & custom revamp',
   },
 ];
 
-const VIBES = [
-  { id: 'executive', label: 'Executive Sharp', emoji: '💼', desc: 'Crisp, distinguished and boardroom-ready' },
-  { id: 'redcarpet', label: 'Gala & Red Carpet', emoji: '🥂', desc: 'Max glamour for weddings, birthdays and events' },
-  { id: 'daily', label: 'Effortless Daily', emoji: '🌿', desc: 'Natural, clean, low-maintenance daily polish' },
-  { id: 'bold', label: 'Trendsetter & Bold', emoji: '🔥', desc: 'Statement colors, avant-garde styling & modern shapes' },
+const LOOK_LEVELS = [
+  {
+    id: 'simple',
+    label: 'Simple',
+    subtitle: 'Clean & Everyday Minimal',
+    desc: 'Neat, natural, and effortless styling tailored for daily confidence and quick upkeep.',
+    Icon: Feather,
+    accent: '#34d399',
+  },
+  {
+    id: 'attractive',
+    label: 'Attractive',
+    subtitle: 'Elevated & Standout Finish',
+    desc: 'Sharp detailing, camera-ready polish, and sculpted precision made to turn heads.',
+    Icon: Wand2,
+    accent: '#f5b942',
+  },
+  {
+    id: 'event',
+    label: 'Event & Occasion',
+    subtitle: 'Wedding, Gala & VIP Glam',
+    desc: 'Full luxury execution crafted for weddings, birthdays, photoshoots, and special events.',
+    Icon: Crown,
+    accent: '#a78bfa',
+  },
 ];
 
-const LOCATIONS = [
+const AREAS = [
+  'Any Area (Best Match)',
   'Eti-Osa (Lekki / Victoria Island / Ikoyi), Lagos',
   'Ikeja (GRA / Maryland / Allen), Lagos',
   'Lagos Mainland (Yaba / Surulere), Lagos',
@@ -177,14 +123,19 @@ const LOCATIONS = [
   'Ibadan North-West (Dugbe, Mokola), Oyo',
 ];
 
-const PROMPT_SUGGESTIONS = [
-  'Clean low taper fade with sharp beard trim in Lekki Phase 1',
-  'Knotless goddess braids with curly human hair in Ikeja',
-  'Russian volume lash extensions & brow lamination in Victoria Island',
-  'Soft matte bridal glam makeup for wedding in Bodija, Ibadan',
-  'Seamless HD lace frontal melt & bone straight styling in Surulere',
-  'BIAB builder gel nails with French chrome tips in Lekki',
-];
+const isStrictlyActivatedExpert = (spec) => {
+  if (!spec) return false;
+  const isExpertRole = spec.role === 'staff' || spec.role === 'expert';
+  const isNotCustomer = spec.role !== 'customer';
+  const isActivated = spec.isActivated === true;
+  const isVerified = spec.isVerified === true;
+  const activationPaidEnough =
+    spec.activationAmount === undefined ||
+    spec.activationAmount === null ||
+    Number(spec.activationAmount) === 0 ||
+    Number(spec.activationAmount) >= 3000;
+  return isExpertRole && isNotCustomer && isActivated && isVerified && activationPaidEnough;
+};
 
 export const AiStylistFinder = () => {
   const navigate = useNavigate();
@@ -192,861 +143,1052 @@ export const AiStylistFinder = () => {
   const { showToast } = useAuth();
   const { isDark } = useTheme();
 
-  // Consultation state
-  const [customPrompt, setCustomPrompt] = useState(searchParams.get('q') || '');
-  const [selectedCraft, setSelectedCraft] = useState(CRAFTS[0]);
-  const [selectedVibe, setSelectedVibe] = useState(VIBES[0]);
-  const [serviceMode, setServiceMode] = useState('salon'); // 'salon' | 'home'
-  const [selectedLocation, setSelectedLocation] = useState(LOCATIONS[0]);
-  const [selectedDate, setSelectedDate] = useState(() => {
-    const d = new Date();
-    d.setDate(d.getDate() + 1);
-    return d.toISOString().split('T')[0];
-  });
-  const [selectedTimeSlot, setSelectedTimeSlot] = useState('Afternoon (12:00 PM – 4:00 PM)');
+  // Simulation stages: 'q1' | 'q2' | 'q3' | 'simulating' | 'results'
+  const [stage, setStage] = useState('q1');
+  const [selectedService, setSelectedService] = useState(null);
+  const [selectedLevel, setSelectedLevel] = useState(null);
+  const [serviceMode, setServiceMode] = useState('salon');
+  const [selectedLocation, setSelectedLocation] = useState(AREAS[0]);
+  const [customNote, setCustomNote] = useState(searchParams.get('q') || '');
 
-  // Matching & Results state
-  const [matching, setMatching] = useState(false);
-  const [matchingStep, setMatchingStep] = useState(0);
+  // Simulation progress & match states
+  const [simStep, setSimStep] = useState(0);
   const [matchResult, setMatchResult] = useState(null);
   const [noMatchFound, setNoMatchFound] = useState(false);
 
-  const radarSteps = [
-    'Scanning active directory for verified specialists...',
-    'Filtering exclusively for ₦3,000-activated accounts...',
-    `Cross-referencing verified ${selectedCraft.label} portfolios...`,
-    'Optimizing location proximity & escrow guarantee...',
-    'Locking in your top certified artisan...',
+  // Inject CSS keyframes once
+  useEffect(() => {
+    const id = 'sc-ai-sim-styles';
+    if (!document.getElementById(id)) {
+      const style = document.createElement('style');
+      style.id = id;
+      style.textContent = `
+        @keyframes scAiFadeSlide {
+          from { opacity: 0; transform: translateY(10px); }
+          to { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes spin {
+          to { transform: rotate(360deg); }
+        }
+      `;
+      document.head.appendChild(style);
+    }
+  }, []);
+
+  const simSteps = [
+    `Scanning activated specialists for ${selectedService?.label || 'your service'}...`,
+    'Verifying ₦3,000 account activation & verified status...',
+    'Filtering out unactivated accounts & mismatched crafts...',
+    `Ranking best match for "${selectedLevel?.label || 'custom'}" level...`,
   ];
 
-  // ── Theme-aware palette ──────────────────────────────────────────────
+  // Theme-aware tokens
   const c = {
-    pageBg:        isDark ? '#07080b'                : '#f8f8f6',
-    cardBg:        isDark ? '#111318'                : '#ffffff',
-    cardBorder:    isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.07)',
-    innerBg:       isDark ? '#0c0e14'                : '#f4f4f1',
-    textPrimary:   isDark ? '#ffffff'                : '#0F172A',
-    textSecondary: isDark ? '#94a3b8'                : '#64748b',
-    textMuted:     isDark ? '#475569'                : '#94a3b8',
-    inputBg:       isDark ? '#0c0e14'                : '#ffffff',
-    inputBorder:   isDark ? 'rgba(255,255,255,0.1)'  : 'rgba(0,0,0,0.12)',
-    inputColor:    isDark ? '#ffffff'                : '#0F172A',
-    chipBg:        isDark ? '#141720'                : '#f1f0ee',
-    chipBorder:    isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.08)',
-    chipColor:     isDark ? '#94a3b8'                : '#475569',
-    divider:       isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.06)',
-    craftUnselBg:  isDark ? '#0e111a'                : '#fafaf8',
-    ctaDisabled:   isDark ? 'rgba(245,185,66,0.35)'  : 'rgba(245,185,66,0.5)',
-    altCardBg:     isDark ? '#0f1118'                : '#fafaf8',
-    altCardBorder: isDark ? 'rgba(255,255,255,0.07)' : 'rgba(0,0,0,0.07)',
-    rationBg:      isDark ? 'rgba(0,0,0,0.3)'        : 'rgba(0,0,0,0.04)',
-    rationBorder:  isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.06)',
-    sectionLabel:  isDark ? 'rgba(255,255,255,0.35)' : 'rgba(0,0,0,0.3)',
-    gold:          '#f5b942',
-    gold2:         '#e8a520',
-    green:         '#10b981',
-    blue:          '#38bdf8',
+    cardBg: isDark ? '#141724' : '#ffffff',
+    cardBorder: isDark ? 'rgba(255,255,255,0.08)' : 'rgba(15,23,42,0.08)',
+    innerBg: isDark ? '#0e111a' : '#f8fafc',
+    textPrimary: isDark ? '#ffffff' : '#0F172A',
+    textSecondary: isDark ? '#94a3b8' : '#64748b',
+    textMuted: isDark ? '#64748b' : '#94a3b8',
+    gold: '#f5b942',
+    goldText: isDark ? '#f5b942' : '#b47806',
+    goldSoft: isDark ? 'rgba(245,185,66,0.12)' : 'rgba(245,185,66,0.16)',
+    divider: isDark ? 'rgba(255,255,255,0.08)' : 'rgba(15,23,42,0.08)',
   };
 
-  // Primary AI Matching Handler
-  const handleRunAiMatcher = async (e) => {
-    if (e) e.preventDefault();
-    setMatching(true);
-    setMatchingStep(0);
+  const handleRestart = () => {
+    setStage('q1');
+    setSelectedService(null);
+    setSelectedLevel(null);
+    setMatchResult(null);
+    setNoMatchFound(false);
+    setSimStep(0);
+  };
+
+  const handlePickService = (svc) => {
+    setSelectedService(svc);
+    setMatchResult(null);
+    setNoMatchFound(false);
+    setTimeout(() => setStage('q2'), 160);
+  };
+
+  const handlePickLevel = (lvl) => {
+    setSelectedLevel(lvl);
+    setMatchResult(null);
+    setNoMatchFound(false);
+    setTimeout(() => setStage('q3'), 160);
+  };
+
+  const scoreExpertForLevelAndLocation = (spec, svc, lvl, locText) => {
+    let score = 88;
+    const staffLoc = [spec.lga, spec.state, spec.location, spec.businessAddress, spec.address]
+      .filter(Boolean)
+      .join(' ')
+      .toLowerCase();
+    const locLower = (locText || '').toLowerCase();
+
+    if (locLower && !locLower.startsWith('any area')) {
+      const areaTokens = locLower.split(/[\s,/()]+/).filter((t) => t.length > 3);
+      if (areaTokens.some((tok) => staffLoc.includes(tok))) {
+        score += 7;
+      }
+    }
+
+    const portfolioCount = Array.isArray(spec.portfolio) ? spec.portfolio.length : 0;
+    const hasBio = Boolean((spec.bio || '').trim());
+    const hasCustomPrice = getSpecialistRate(spec, svc.craftName) > 0;
+
+    if (lvl?.id === 'event') {
+      if (portfolioCount >= 2) score += 5;
+      else if (portfolioCount >= 1) score += 3;
+      if (hasBio) score += 2;
+    } else if (lvl?.id === 'attractive') {
+      if (portfolioCount >= 1) score += 4;
+      if (hasCustomPrice) score += 2;
+    } else {
+      if (hasCustomPrice) score += 3;
+      if (portfolioCount >= 1) score += 2;
+    }
+
+    return Math.min(99, score);
+  };
+
+  const runMatchSimulation = async () => {
+    if (!selectedService || !selectedLevel) {
+      setStage('q1');
+      return;
+    }
+
+    setStage('simulating');
+    setSimStep(0);
     setMatchResult(null);
     setNoMatchFound(false);
 
     const stepInterval = setInterval(() => {
-      setMatchingStep((prev) => (prev < radarSteps.length - 1 ? prev + 1 : prev));
-    }, 420);
+      setSimStep((prev) => (prev < simSteps.length - 1 ? prev + 1 : prev));
+    }, 480);
 
     try {
-      const queryPayload = customPrompt
-        ? `${customPrompt} (${selectedCraft.craftName} - ${selectedVibe.label} in ${selectedLocation})`
-        : `${selectedCraft.craftName} session with ${selectedVibe.label} styling in ${selectedLocation} on ${selectedDate} (${serviceMode === 'home' ? 'VIP Home Service' : 'In-Salon'})`;
+      const queryPayload = [
+        selectedService.craftName,
+        `Level: ${selectedLevel.label} (${selectedLevel.subtitle})`,
+        serviceMode === 'home' ? 'VIP Home Service' : 'In-Salon Visit',
+        selectedLocation !== AREAS[0] ? selectedLocation : '',
+        customNote.trim(),
+      ]
+        .filter(Boolean)
+        .join(' · ');
 
-      const [aiData, allSpecialists] = await Promise.all([
-        api.matchAiSpecialist(queryPayload, selectedCraft.craftName, selectedVibe.label).catch(() => ({})),
+      const [aiData, allUsers] = await Promise.all([
+        api.matchAiSpecialist(queryPayload, selectedService.craftName, selectedLevel.label).catch(() => null),
         api.getSpecialists().catch(() => []),
       ]);
 
+      // Give simulation steps time to feel deliberate (~1.6s total)
+      await new Promise((r) => setTimeout(r, 1100));
       clearInterval(stepInterval);
 
-      const activatedExpertsOnly = Array.isArray(allSpecialists)
-        ? allSpecialists.filter((s) => {
-            const isExpertRole = s.role === 'staff' || s.role === 'expert';
-            const isNotCustomer = s.role !== 'customer';
-            const isActivated = s.isActivated === true;
-            const isVerified = s.isVerified === true;
-            return isExpertRole && isNotCustomer && isActivated && isVerified;
-          })
+      // STRICT FILTER 1: Only ₦3,000-activated & verified experts (NEVER unactivated or customers)
+      const activatedExperts = Array.isArray(allUsers)
+        ? allUsers.filter(isStrictlyActivatedExpert)
         : [];
 
-      const craftKeywordsMap = {
-        barber: ['barber', 'fade', 'cut', 'taper', 'line-up', 'beard', 'barbing'],
-        hair_braider: ['braid', 'braider', 'knotless', 'twist', 'cornrow', 'goddess', 'locs'],
-        nail_tech: ['nail', 'acrylic', 'gel', 'pedicure', 'manicure', 'biab'],
-        lash_tech: ['lash', 'lashes', 'brow', 'brows', 'volume'],
-        makeup_artist: ['makeup', 'glam', 'bridal', 'beat', 'contour'],
-        wig_installer: ['wig', 'frontal', 'closure', 'melt', 'revamp'],
-      };
+      // STRICT FILTER 2: Must specifically render the user's chosen service
+      const craftMatchedExperts = activatedExperts.filter((spec) =>
+        specialistMatchesService(spec, selectedService.craftName)
+      );
 
-      const kws = craftKeywordsMap[selectedCraft.id] || [];
-      const craftMatchedSpecialists = activatedExpertsOnly.filter((spec) => {
-        const text = [
-          spec.title || '',
-          spec.service || '',
-          ...(Array.isArray(spec.services) ? spec.services.map((s) => (typeof s === 'object' ? s.name || '' : String(s))) : []),
-          ...(Array.isArray(spec.specialties) ? spec.specialties : []),
-        ].join(' ').toLowerCase();
-        return kws.some((kw) => text.includes(kw));
-      });
+      // Map + rank candidates accurately
+      const ranked = craftMatchedExperts
+        .map((spec) => {
+          const score = scoreExpertForLevelAndLocation(spec, selectedService, selectedLevel, selectedLocation);
+          const fullName = `${spec.firstname || ''} ${spec.lastname || ''}`.trim() || 'Verified Specialist';
+          const locDisplay = [spec.lga, spec.state].filter(Boolean).join(', ') || spec.businessAddress || 'Lagos, Nigeria';
+          const specsDisplay =
+            Array.isArray(spec.specialties) && spec.specialties.length > 0
+              ? spec.specialties.join(', ')
+              : spec.title || selectedService.craftName;
 
-      if (aiData?.available && aiData?.match) {
-        setMatchResult({ primary: aiData.match, alternates: aiData.alternates || [] });
-      } else if (craftMatchedSpecialists.length > 0) {
-        const top = craftMatchedSpecialists[0];
-        const topName = `${top.firstname || ''} ${top.lastname || ''}`.trim() || 'Verified Specialist';
-        const topLoc = [top.lga, top.state].filter(Boolean).join(', ') || top.businessAddress || selectedLocation;
-        const specsText = Array.isArray(top.specialties) && top.specialties.length > 0
-          ? top.specialties.join(', ')
-          : top.title || selectedCraft.craftName;
-
-        setMatchResult({
-          primary: {
-            _id: top._id, id: top._id, name: topName,
-            firstname: top.firstname, lastname: top.lastname || '',
-            title: top.title || selectedCraft.craftName,
-            rating: 5.0, reviewsCount: 0,
-            avatarUrl: top.avatarUrl || '',
-            location: topLoc, businessAddress: top.businessAddress || topLoc,
-            specialties: specsText, primaryService: selectedCraft.craftName,
-            matchScore: 98,
-            portfolio: Array.isArray(top.portfolio) ? top.portfolio : [],
-            isActivated: true, isVerified: true,
-            rationale: `${topName} is your 98% precision match. Verified and ₦3,000-activated with master specialization in ${specsText}. Handpicked for ${selectedCraft.label} in ${topLoc}.`,
-          },
-          alternates: craftMatchedSpecialists.slice(1, 4).map((spec) => ({
-            _id: spec._id, id: spec._id,
-            name: `${spec.firstname || ''} ${spec.lastname || ''}`.trim() || 'Verified Specialist',
-            title: spec.title || selectedCraft.craftName,
-            rating: 5.0, reviewsCount: 0,
+          return {
+            _id: spec._id,
+            id: spec._id,
+            name: fullName,
+            businessName: spec.businessName || '',
+            firstname: spec.firstname,
+            lastname: spec.lastname || '',
+            title: spec.title || selectedService.craftName,
+            phone: spec.phone || '',
             avatarUrl: spec.avatarUrl || '',
-            location: [spec.lga, spec.state].filter(Boolean).join(', ') || spec.businessAddress || selectedLocation,
-            specialties: Array.isArray(spec.specialties) ? spec.specialties.join(', ') : spec.title || '',
+            location: locDisplay,
+            businessAddress: spec.businessAddress || locDisplay,
+            services: Array.isArray(spec.services) ? spec.services : [],
+            specialties: specsDisplay,
             portfolio: Array.isArray(spec.portfolio) ? spec.portfolio : [],
-            matchScore: 94, isActivated: true, isVerified: true,
-          })),
-        });
+            rating: spec.rating || 5.0,
+            reviewsCount: spec.reviewsCount || 0,
+            matchScore: score,
+            isActivated: true,
+            isVerified: true,
+            rationale: `${spec.businessName || fullName} is a ${score}% precision match for ${selectedService.label} (${selectedLevel.label}). Confirmed ₦3,000 account activation and verified specialist in ${specsDisplay}.`,
+          };
+        })
+        .sort((a, b) => b.matchScore - a.matchScore);
+
+      // Only trust backend aiData.match if it ALSO passes strict activation + service check and matches an activated specialist
+      let primary = ranked[0] || null;
+      let alternates = ranked.slice(1, 4);
+
+      if (!primary && aiData?.available && aiData?.match) {
+        const candidate = aiData.match;
+        const candidateActivated = candidate.isActivated === true && candidate.isVerified === true;
+        const candidateCraftOk = specialistMatchesService(candidate, selectedService.craftName);
+        if (candidateActivated && candidateCraftOk) {
+          primary = candidate;
+          alternates = (aiData.alternates || []).filter(
+            (alt) => alt.isActivated === true && alt.isVerified === true && specialistMatchesService(alt, selectedService.craftName)
+          );
+        }
+      }
+
+      if (primary) {
+        setMatchResult({ primary, alternates });
+        setNoMatchFound(false);
       } else {
+        setMatchResult(null);
         setNoMatchFound(true);
       }
 
-      setTimeout(() => {
-        const el = document.getElementById('ai-match-results-target');
-        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      }, 150);
+      setStage('results');
     } catch (err) {
       clearInterval(stepInterval);
-      showToast?.('Could not complete matching radar. Please try again.', 'error');
-    } finally {
-      setMatching(false);
+      showToast?.('Could not complete AI matching. Please try again.', 'error');
+      setStage('q3');
     }
   };
 
   const handleBookDirectly = (stylist) => {
-    let defaultTime = '12:00 PM';
-    if (selectedTimeSlot.toLowerCase().includes('morning')) defaultTime = '10:00 AM';
-    else if (selectedTimeSlot.toLowerCase().includes('evening')) defaultTime = '5:00 PM';
-    const specRate = getSpecialistRate(stylist, selectedCraft.craftName);
+    const rate = getSpecialistRate(stylist, selectedService?.craftName || '');
     const params = new URLSearchParams({
-      stylist: stylist.name, stylistId: stylist._id || stylist.id,
-      service: selectedCraft.craftName, date: selectedDate, time: defaultTime,
-      location: `${selectedLocation} (${serviceMode === 'home' ? 'VIP Home Service' : 'In-Salon'})`,
+      stylist: stylist.name,
+      stylistId: stylist._id || stylist.id,
+      service: selectedService?.craftName || '',
+      location:
+        selectedLocation !== AREAS[0]
+          ? `${selectedLocation} (${serviceMode === 'home' ? 'VIP Home Service' : 'In-Salon'})`
+          : serviceMode === 'home'
+            ? 'At-Home VIP Service'
+            : 'Lagos State',
     });
-    if (specRate > 0) params.set('price', String(specRate));
+    if (rate > 0) params.set('price', String(rate));
     navigate(`/booking?${params.toString()}`);
   };
 
   const openWhatsApp = (phone, name) => {
-    if (!phone) { showToast?.('Specialist has not added a WhatsApp contact yet.', 'info'); return; }
+    if (!phone) {
+      showToast?.('Specialist has not added a WhatsApp contact yet.', 'info');
+      return;
+    }
     const clean = phone.replace(/[^0-9]/g, '');
     const intl = clean.startsWith('0') ? '234' + clean.slice(1) : clean;
-    const msg = encodeURIComponent(`Hello ${name}, I discovered your verified profile via the StyleCorner AI Concierge for ${selectedCraft.label}.`);
+    const msg = encodeURIComponent(
+      `Hello ${name}, I was matched with you on StyleCorner AI Concierge for ${selectedService?.label} (${selectedLevel?.label} style).`
+    );
     window.open(`https://wa.me/${intl}?text=${msg}`, '_blank');
   };
 
-  // Shared card style
-  const sectionCard = {
-    background: c.cardBg,
-    border: `1px solid ${c.cardBorder}`,
-    borderRadius: '24px',
-    padding: '1.35rem',
-    marginBottom: '1rem',
-    boxSizing: 'border-box',
-    boxShadow: isDark ? 'none' : '0 2px 12px rgba(0,0,0,0.05)',
-  };
+  const stepNumber = stage === 'q1' ? 1 : stage === 'q2' ? 2 : 3;
+  const progressPct = stage === 'q1' ? 33 : stage === 'q2' ? 66 : 100;
 
   return (
-    <PageContainer title="AI Style Matcher" showBack={true}>
+    <PageContainer title="AI Style Concierge" showBack={true}>
       <SEOHead
-        title="AI Style Concierge — Match Verified & Activated Beauty Specialists | StyleCorner"
-        description="Discover background-vetted, ₦3,000-activated beauty experts in Lagos & Ibadan. Smart craft-matched barbers, braiders, nail artists, and lash masters backed by 100% escrow protection."
+        title="AI Style Concierge — Guided Specialist Matcher | StyleCorner"
+        description="Answer quick questions to match with ₦3,000-activated, verified beauty experts for Barbering, Braids, Nails, Lashes, Makeup, or Wig Installation."
         canonicalPath="/ai-matcher"
-        keywords="ai stylist matcher Lagos, verified beauty experts Ibadan, escrow protected appointments, hair braider matcher, master barber matcher"
       />
 
       <div
         style={{
-          maxWidth: '680px',
+          maxWidth: '640px',
           width: '100%',
           margin: '0 auto',
-          boxSizing: 'border-box',
-          overflowX: 'hidden',
           paddingBottom: 'calc(var(--bottom-nav-height, 66px) + env(safe-area-inset-bottom, 20px) + 3rem)',
+          boxSizing: 'border-box',
         }}
       >
-        {/* ── HERO HEADER ── */}
+        {/* ── CONCIERGE TOP BAR & PROGRESS ── */}
         <div
           style={{
-            background: isDark
-              ? 'linear-gradient(145deg, #111520 0%, #0d1018 100%)'
-              : 'linear-gradient(145deg, #1a1a2e 0%, #16213e 100%)',
-            borderRadius: '28px',
-            padding: '1.75rem 1.5rem 1.5rem',
+            background: c.cardBg,
+            border: `1px solid ${c.cardBorder}`,
+            borderRadius: '22px',
+            padding: '1.1rem 1.2rem',
             marginBottom: '1rem',
-            position: 'relative',
-            overflow: 'hidden',
-            border: isDark ? '1px solid rgba(255,255,255,0.06)' : 'none',
+            boxShadow: isDark ? '0 10px 28px rgba(0,0,0,0.35)' : '0 4px 18px rgba(15,23,42,0.06)',
           }}
         >
-          {/* Background decorative glows */}
-          <div style={{
-            position: 'absolute', top: '-30px', right: '-30px',
-            width: '180px', height: '180px', borderRadius: '50%',
-            background: `radial-gradient(circle, ${selectedCraft.accent}20 0%, transparent 70%)`,
-            pointerEvents: 'none',
-          }} />
-          <div style={{
-            position: 'absolute', bottom: '-20px', left: '10%',
-            width: '140px', height: '140px', borderRadius: '50%',
-            background: 'radial-gradient(circle, rgba(245,185,66,0.08) 0%, transparent 70%)',
-            pointerEvents: 'none',
-          }} />
-
-          {/* Badge */}
-          <div style={{
-            display: 'inline-flex', alignItems: 'center', gap: '0.4rem',
-            background: 'rgba(245,185,66,0.15)',
-            border: '1px solid rgba(245,185,66,0.35)',
-            borderRadius: '50px',
-            padding: '0.3rem 0.85rem',
-            marginBottom: '0.9rem',
-          }}>
-            <Zap size={12} color="#f5b942" />
-            <span style={{ color: '#f5b942', fontSize: '0.7rem', fontWeight: 800, letterSpacing: '0.07em', textTransform: 'uppercase', fontFamily: 'Plus Jakarta Sans' }}>
-              AI Style Radar · ₦3,000 Activated Experts Only
-            </span>
-          </div>
-
-          <h1 style={{
-            fontFamily: 'Plus Jakarta Sans, sans-serif',
-            fontSize: 'clamp(1.6rem, 5.5vw, 2.2rem)',
-            fontWeight: 900,
-            color: '#ffffff',
-            margin: '0 0 0.5rem',
-            letterSpacing: '-0.03em',
-            lineHeight: 1.15,
-          }}>
-            Precision<br />
-            <span style={{ color: c.gold }}>Craft Matching.</span>
-          </h1>
-
-          <p style={{
-            color: 'rgba(255,255,255,0.6)',
-            fontSize: '0.88rem',
-            lineHeight: 1.6,
-            margin: '0 0 1.1rem',
-            maxWidth: '480px',
-          }}>
-            Discover background-vetted, craft-certified artisans across Lagos & Ibadan. Only ₦3,000-activated specialists — zero mock profiles, 100% escrow guarantee.
-          </p>
-
-          {/* Trust strip */}
-          <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap' }}>
-            {[
-              { icon: ShieldCheck, label: '100% Escrow Protected', color: '#10b981' },
-              { icon: Award, label: 'Craft Certified Only', color: '#f5b942' },
-              { icon: Check, label: '₦3,000 Activated', color: '#38bdf8' },
-            ].map(({ icon: Icon, label, color }) => (
-              <div key={label} style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}>
-                <Icon size={13} color={color} />
-                <span style={{ color, fontSize: '0.73rem', fontFamily: 'Plus Jakarta Sans', fontWeight: 700 }}>{label}</span>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        {/* ── STEP 1: Select Craft ── */}
-        <div style={sectionCard}>
-          {/* Section header */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '1rem' }}>
-            <div style={{
-              width: '28px', height: '28px', borderRadius: '50%',
-              background: 'linear-gradient(135deg, #f5b942 0%, #e8a520 100%)',
-              color: '#0c0e14', display: 'flex', alignItems: 'center', justifyContent: 'center',
-              fontSize: '0.75rem', fontWeight: 900, flexShrink: 0,
-            }}>1</div>
-            <div>
-              <span style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '0.95rem', fontWeight: 800, color: c.textPrimary, display: 'block', lineHeight: 1.2 }}>
-                Choose Your Craft
-              </span>
-              <span style={{ fontSize: '0.73rem', color: c.textSecondary }}>
-                AI matches only specialists certified in this craft
-              </span>
-            </div>
-            <div style={{ marginLeft: 'auto' }}>
-              <span style={{
-                fontSize: '0.68rem', color: selectedCraft.accent, fontWeight: 800,
-                background: `${selectedCraft.accent}15`, padding: '0.2rem 0.6rem',
-                borderRadius: '50px', border: `1px solid ${selectedCraft.accent}35`,
-              }}>
-                {selectedCraft.label}
-              </span>
-            </div>
-          </div>
-
-          {/* Craft cards grid */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '0.6rem' }}>
-            {CRAFTS.map((craft) => {
-              const isSelected = selectedCraft.id === craft.id;
-              const IconComp = craft.icon;
-              return (
-                <button
-                  key={craft.id}
-                  type="button"
-                  onClick={() => setSelectedCraft(craft)}
-                  style={{
-                    display: 'flex',
-                    flexDirection: 'column',
-                    alignItems: 'flex-start',
-                    padding: '1rem',
-                    borderRadius: '18px',
-                    background: isSelected
-                      ? (isDark ? craft.gradient : craft.lightGradient)
-                      : (isDark ? c.craftUnselBg : '#fafaf8'),
-                    border: isSelected
-                      ? `2px solid ${craft.accent}80`
-                      : `1px solid ${c.cardBorder}`,
-                    boxShadow: isSelected ? `0 4px 20px ${craft.accent}20` : 'none',
-                    cursor: 'pointer',
-                    textAlign: 'left',
-                    transition: 'all 0.2s ease',
-                    boxSizing: 'border-box',
-                    position: 'relative',
-                    minHeight: '110px',
-                  }}
-                >
-                  {/* Selected check */}
-                  {isSelected && (
-                    <div style={{
-                      position: 'absolute', top: '8px', right: '8px',
-                      width: '20px', height: '20px', borderRadius: '50%',
-                      background: craft.accent, color: '#0c0e14',
-                      display: 'flex', alignItems: 'center', justifyContent: 'center',
-                      fontSize: '0.7rem', fontWeight: 900,
-                    }}>✓</div>
-                  )}
-
-                  {/* Icon */}
-                  <div style={{
-                    width: '40px', height: '40px', borderRadius: '12px',
-                    background: `${craft.accent}${isSelected ? '30' : '18'}`,
-                    color: craft.accent,
-                    display: 'flex', alignItems: 'center', justifyContent: 'center',
-                    marginBottom: '0.6rem',
-                  }}>
-                    <IconComp />
-                  </div>
-
-                  <span style={{
-                    fontFamily: 'Plus Jakarta Sans', fontSize: '0.82rem', fontWeight: 800,
-                    color: isSelected ? (isDark ? '#ffffff' : '#0F172A') : c.textPrimary,
-                    display: 'block', lineHeight: 1.2, marginBottom: '0.25rem',
-                  }}>
-                    {craft.label}
-                  </span>
-                  <span style={{
-                    fontSize: '0.68rem',
-                    color: isSelected ? (isDark ? 'rgba(255,255,255,0.65)' : c.textSecondary) : c.textMuted,
-                    lineHeight: 1.35,
-                    display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden',
-                  }}>
-                    {craft.tagline}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* ── STEP 2: Vision Prompt ── */}
-        <div style={sectionCard}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.9rem' }}>
-            <div style={{
-              width: '28px', height: '28px', borderRadius: '50%',
-              background: isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.07)',
-              color: c.textSecondary,
-              display: 'flex', alignItems: 'center', justifyContent: 'center',
-              fontSize: '0.75rem', fontWeight: 900, flexShrink: 0,
-            }}>2</div>
-            <div>
-              <span style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '0.95rem', fontWeight: 800, color: c.textPrimary, display: 'block', lineHeight: 1.2 }}>
-                Describe Your Vision
-              </span>
-              <span style={{ fontSize: '0.73rem', color: c.textSecondary }}>
-                Optional — tell our AI your desired style, length or event details
-              </span>
-            </div>
-          </div>
-
-          <textarea
-            rows={3}
-            value={customPrompt}
-            onChange={(e) => setCustomPrompt(e.target.value)}
-            placeholder={`e.g. Clean low taper fade with sharp line-up and hot towel treatment in Lekki Phase 1...`}
-            style={{
-              width: '100%',
-              background: c.inputBg,
-              border: `1.5px solid ${customPrompt ? selectedCraft.accent + '60' : c.inputBorder}`,
-              borderRadius: '16px',
-              padding: '0.9rem 1rem',
-              color: c.inputColor,
-              fontFamily: 'Plus Jakarta Sans',
-              fontSize: '16px',
-              lineHeight: 1.55,
-              outline: 'none',
-              resize: 'none',
-              boxSizing: 'border-box',
-              marginBottom: '0.75rem',
-              transition: 'border-color 0.2s',
-            }}
-          />
-
-          {/* Suggestion chips */}
-          <div>
-            <div style={{
-              fontSize: '0.68rem', color: c.textMuted, fontWeight: 800,
-              textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '0.5rem',
-            }}>
-              One-Tap Inspirations
-            </div>
-            <div style={{
-              display: 'flex', gap: '0.4rem', overflowX: 'auto',
-              WebkitOverflowScrolling: 'touch', paddingBottom: '0.3rem', scrollbarWidth: 'none',
-            }}>
-              {PROMPT_SUGGESTIONS.map((chip, idx) => {
-                const active = customPrompt === chip;
-                return (
-                  <button
-                    key={idx}
-                    type="button"
-                    onClick={() => setCustomPrompt(chip)}
-                    style={{
-                      background: active ? `${selectedCraft.accent}20` : c.chipBg,
-                      border: active ? `1px solid ${selectedCraft.accent}` : `1px solid ${c.chipBorder}`,
-                      color: active ? selectedCraft.accent : c.chipColor,
-                      borderRadius: '50px',
-                      padding: '0.35rem 0.9rem',
-                      fontSize: '0.73rem', fontFamily: 'Plus Jakarta Sans', fontWeight: 600,
-                      cursor: 'pointer', whiteSpace: 'nowrap', flexShrink: 0,
-                      minHeight: '34px', transition: 'all 0.15s ease',
-                    }}
-                  >
-                    {chip}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        </div>
-
-        {/* ── STEP 3: Aesthetic + Mode + Location ── */}
-        <div style={sectionCard}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '1rem' }}>
-            <div style={{
-              width: '28px', height: '28px', borderRadius: '50%',
-              background: isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.07)',
-              color: c.textSecondary,
-              display: 'flex', alignItems: 'center', justifyContent: 'center',
-              fontSize: '0.75rem', fontWeight: 900, flexShrink: 0,
-            }}>3</div>
-            <span style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '0.95rem', fontWeight: 800, color: c.textPrimary }}>
-              Aesthetic, Mode & Location
-            </span>
-          </div>
-
-          {/* Vibe pills */}
-          <div style={{ marginBottom: '1rem' }}>
-            <span style={{ fontSize: '0.73rem', color: c.textSecondary, fontWeight: 700, display: 'block', marginBottom: '0.5rem' }}>
-              Target Aesthetic
-            </span>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '0.5rem' }}>
-              {VIBES.map((vibe) => {
-                const isSelected = selectedVibe.id === vibe.id;
-                return (
-                  <button
-                    key={vibe.id}
-                    type="button"
-                    onClick={() => setSelectedVibe(vibe)}
-                    style={{
-                      display: 'flex', alignItems: 'center', gap: '0.5rem',
-                      padding: '0.7rem 0.75rem', borderRadius: '14px',
-                      background: isSelected ? (isDark ? 'rgba(245,185,66,0.14)' : '#fef9ec') : (isDark ? '#0e111a' : '#fafaf8'),
-                      border: isSelected ? `1.5px solid #f5b942` : `1px solid ${c.cardBorder}`,
-                      color: isSelected ? c.gold : c.textSecondary,
-                      fontFamily: 'Plus Jakarta Sans', fontSize: '0.78rem', fontWeight: 800,
-                      cursor: 'pointer', textAlign: 'left', transition: 'all 0.15s ease',
-                    }}
-                  >
-                    <span style={{ fontSize: '1rem' }}>{vibe.emoji}</span>
-                    <span>{vibe.label}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Service mode toggle */}
-          <div style={{ marginBottom: '1rem' }}>
-            <span style={{ fontSize: '0.73rem', color: c.textSecondary, fontWeight: 700, display: 'block', marginBottom: '0.5rem' }}>
-              Session Mode
-            </span>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.5rem' }}>
-              {[
-                { key: 'salon', label: 'In-Salon Visit', Icon: Store },
-                { key: 'home', label: 'VIP Home Service', Icon: HomeIcon },
-              ].map(({ key, label, Icon }) => {
-                const active = serviceMode === key;
-                return (
-                  <button
-                    key={key}
-                    type="button"
-                    onClick={() => setServiceMode(key)}
-                    style={{
-                      display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.4rem',
-                      padding: '0.8rem 0.5rem', borderRadius: '14px',
-                      background: active ? c.gold : (isDark ? '#0e111a' : '#fafaf8'),
-                      color: active ? '#0c0e14' : c.textSecondary,
-                      border: active ? `1.5px solid ${c.gold}` : `1px solid ${c.cardBorder}`,
-                      fontFamily: 'Plus Jakarta Sans', fontSize: '0.82rem', fontWeight: 900,
-                      cursor: 'pointer', minHeight: '48px', transition: 'all 0.2s ease',
-                    }}
-                  >
-                    <Icon size={16} />
-                    <span>{label}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Location select */}
-          <div>
-            <label style={{ display: 'block', fontSize: '0.73rem', color: c.textSecondary, fontWeight: 700, marginBottom: '0.5rem' }}>
-              Local Area (Lagos / Ibadan)
-            </label>
-            <div style={{ position: 'relative' }}>
-              <MapPin size={15} style={{ position: 'absolute', left: '0.9rem', top: '50%', transform: 'translateY(-50%)', color: c.gold, pointerEvents: 'none' }} />
-              <select
-                value={selectedLocation}
-                onChange={(e) => setSelectedLocation(e.target.value)}
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.75rem', marginBottom: '0.75rem' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
+              <div
                 style={{
-                  width: '100%',
-                  background: c.inputBg,
-                  border: `1.5px solid ${c.inputBorder}`,
-                  borderRadius: '14px',
-                  padding: '0.8rem 1rem 0.8rem 2.4rem',
-                  color: c.inputColor,
-                  fontFamily: 'Plus Jakarta Sans',
-                  fontSize: '16px',
-                  outline: 'none',
-                  boxSizing: 'border-box',
-                  cursor: 'pointer',
-                  appearance: 'none',
-                  WebkitAppearance: 'none',
+                  width: '40px',
+                  height: '40px',
+                  borderRadius: '13px',
+                  background: 'linear-gradient(135deg, #f5b942 0%, #e0a32d 100%)',
+                  color: '#0c0e14',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  flexShrink: 0,
+                  boxShadow: '0 4px 12px rgba(245, 185, 66, 0.3)',
                 }}
               >
-                {LOCATIONS.map((loc) => (
-                  <option key={loc} value={loc} style={{ background: isDark ? '#0c0e14' : '#ffffff', color: c.inputColor }}>
-                    {loc}
-                  </option>
-                ))}
-              </select>
-              <ChevronRight size={15} style={{ position: 'absolute', right: '0.9rem', top: '50%', transform: 'translateY(-50%) rotate(90deg)', color: c.textMuted, pointerEvents: 'none' }} />
+                <Sparkles size={20} />
+              </div>
+              <div>
+                <div style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '0.96rem', fontWeight: 900, color: c.textPrimary }}>
+                  AI Concierge Matcher
+                </div>
+                <div style={{ fontSize: '0.72rem', color: c.textSecondary, fontWeight: 600 }}>
+                  {stage === 'simulating'
+                    ? 'Matching activated specialists…'
+                    : stage === 'results'
+                      ? 'Activated Match Ready'
+                      : `Question ${stepNumber} of 3 · ₦3,000-Activated Experts Only`}
+                </div>
+              </div>
             </div>
+
+            {(selectedService || stage !== 'q1') && (
+              <button
+                type="button"
+                onClick={handleRestart}
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '0.3rem',
+                  background: c.innerBg,
+                  border: `1px solid ${c.cardBorder}`,
+                  borderRadius: '50px',
+                  padding: '0.38rem 0.75rem',
+                  color: c.textSecondary,
+                  fontSize: '0.74rem',
+                  fontFamily: 'Plus Jakarta Sans',
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                }}
+              >
+                <RotateCcw size={13} /> Reset
+              </button>
+            )}
           </div>
+
+          {/* Smooth Progress Bar */}
+          <div style={{ height: '6px', borderRadius: '999px', background: isDark ? 'rgba(255,255,255,0.08)' : 'rgba(15,23,42,0.08)', overflow: 'hidden' }}>
+            <div
+              style={{
+                width: `${progressPct}%`,
+                height: '100%',
+                borderRadius: '999px',
+                background: 'linear-gradient(90deg, #f5b942 0%, #e8a520 100%)',
+                transition: 'width 0.35s ease',
+              }}
+            />
+          </div>
+
+          {/* Interactive Answered Trail Pills */}
+          {(selectedService || selectedLevel) && (
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem', marginTop: '0.8rem' }}>
+              {selectedService && (
+                <button
+                  type="button"
+                  onClick={() => setStage('q1')}
+                  style={{
+                    background: c.goldSoft,
+                    border: '1px solid rgba(245, 185, 66, 0.35)',
+                    color: c.goldText,
+                    borderRadius: '50px',
+                    padding: '0.24rem 0.7rem',
+                    fontSize: '0.72rem',
+                    fontFamily: 'Plus Jakarta Sans',
+                    fontWeight: 800,
+                    cursor: 'pointer',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '0.3rem',
+                  }}
+                >
+                  <Check size={12} /> Service: {selectedService.label}
+                </button>
+              )}
+              {selectedLevel && (
+                <button
+                  type="button"
+                  onClick={() => setStage('q2')}
+                  style={{
+                    background: isDark ? 'rgba(167, 139, 250, 0.14)' : 'rgba(139, 92, 246, 0.1)',
+                    border: '1px solid rgba(167, 139, 250, 0.35)',
+                    color: isDark ? '#c4b5fd' : '#6d28d9',
+                    borderRadius: '50px',
+                    padding: '0.24rem 0.7rem',
+                    fontSize: '0.72rem',
+                    fontFamily: 'Plus Jakarta Sans',
+                    fontWeight: 800,
+                    cursor: 'pointer',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '0.3rem',
+                  }}
+                >
+                  <Check size={12} /> Level: {selectedLevel.label}
+                </button>
+              )}
+            </div>
+          )}
         </div>
 
-        {/* ── CTA BUTTON ── */}
-        <button
-          onClick={handleRunAiMatcher}
-          disabled={matching}
-          style={{
-            width: '100%',
-            minHeight: '58px',
-            borderRadius: '20px',
-            background: matching ? c.ctaDisabled : `linear-gradient(135deg, ${c.gold} 0%, ${c.gold2} 100%)`,
-            color: '#0c0e14',
-            fontFamily: 'Plus Jakarta Sans',
-            fontSize: '1.02rem',
-            fontWeight: 900,
-            border: 'none',
-            display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.6rem',
-            boxShadow: matching ? 'none' : '0 12px 32px rgba(245,185,66,0.38)',
-            cursor: matching ? 'wait' : 'pointer',
-            transition: 'all 0.2s ease',
-            touchAction: 'manipulation',
-            marginBottom: '1.25rem',
-            letterSpacing: '-0.01em',
-          }}
-        >
-          {matching ? (
-            <>
-              <RefreshCw size={20} style={{ animation: 'spin 1s linear infinite' }} />
-              <span>Scanning Verified Directory...</span>
-            </>
-          ) : (
-            <>
-              <Sparkles size={20} />
-              <span>Match Certified {selectedCraft.label} Specialist</span>
-              <ArrowRight size={20} />
-            </>
-          )}
-        </button>
-
-        {/* ── MATCHING RADAR INDICATOR ── */}
-        {matching && (
+        {/* ══════════════════════════════════════════════
+            QUESTION 1: WHICH SERVICE DO YOU WANT?
+        ══════════════════════════════════════════════ */}
+        {stage === 'q1' && (
           <div
             style={{
-              padding: '1.75rem 1.5rem',
+              background: c.cardBg,
+              border: `1px solid ${c.cardBorder}`,
               borderRadius: '24px',
-              background: isDark
-                ? 'linear-gradient(135deg, #111520 0%, #0d1018 100%)'
-                : '#ffffff',
-              border: `1.5px solid rgba(245,185,66,0.3)`,
-              textAlign: 'center',
-              boxShadow: isDark ? '0 0 35px rgba(245,185,66,0.08)' : '0 4px 24px rgba(0,0,0,0.06)',
-              marginBottom: '1rem',
+              padding: '1.35rem',
+              animation: 'scAiFadeSlide 0.25s ease',
+              boxShadow: isDark ? 'none' : '0 4px 20px rgba(15,23,42,0.05)',
             }}
           >
-            {/* Animated rings */}
-            <div style={{ position: 'relative', width: '64px', height: '64px', margin: '0 auto 1.25rem', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              <div style={{ position: 'absolute', inset: 0, borderRadius: '50%', border: `2px solid rgba(245,185,66,0.15)` }} />
-              <div style={{ position: 'absolute', inset: 0, borderRadius: '50%', border: `2px solid rgba(245,185,66,0.08)`, transform: 'scale(1.3)' }} />
-              <div style={{
-                position: 'absolute', inset: '-3px', borderRadius: '50%',
-                border: '2.5px solid transparent',
-                borderTopColor: c.gold, borderRightColor: c.gold,
-                animation: 'spin 0.7s cubic-bezier(0.4, 0, 0.2, 1) infinite',
-              }} />
-              <Zap size={22} color={c.gold} />
+            <span style={{ fontSize: '0.72rem', fontWeight: 800, color: c.goldText, fontFamily: 'Plus Jakarta Sans', textTransform: 'uppercase', letterSpacing: '0.08em' }}>
+              Question 1
+            </span>
+            <h2 style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '1.25rem', fontWeight: 900, color: c.textPrimary, margin: '0.25rem 0 0.35rem', lineHeight: 1.25 }}>
+              Which of the services do you want to book?
+            </h2>
+            <p style={{ fontSize: '0.8rem', color: c.textSecondary, margin: '0 0 1.1rem', lineHeight: 1.45 }}>
+              Tap your desired service below to continue — we only match experts who provide this service and have completed their ₦3,000 activation.
+            </p>
+
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: '0.65rem' }}>
+              {SERVICE_OPTIONS.map((svc) => {
+                const active = selectedService?.id === svc.id;
+                return (
+                  <button
+                    key={svc.id}
+                    type="button"
+                    onClick={() => handlePickService(svc)}
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '0.85rem',
+                      padding: '0.75rem 0.9rem',
+                      borderRadius: '18px',
+                      background: active ? c.goldSoft : c.innerBg,
+                      border: active ? `2px solid ${svc.accent}` : `1px solid ${c.cardBorder}`,
+                      cursor: 'pointer',
+                      textAlign: 'left',
+                      transition: 'all 0.16s ease',
+                      boxShadow: active ? `0 6px 20px ${svc.accent}22` : 'none',
+                    }}
+                  >
+                    <div
+                      style={{
+                        width: '58px',
+                        height: '58px',
+                        borderRadius: '14px',
+                        overflow: 'hidden',
+                        flexShrink: 0,
+                        border: `1.5px solid ${svc.accent}55`,
+                        background: '#FAF6EF',
+                      }}
+                    >
+                      <img src={svc.image} alt={svc.label} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+                    </div>
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <div style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '0.96rem', fontWeight: 800, color: c.textPrimary, marginBottom: '0.15rem' }}>
+                        {svc.label}
+                      </div>
+                      <div style={{ fontSize: '0.75rem', color: c.textSecondary, lineHeight: 1.35 }}>
+                        {svc.tagline}
+                      </div>
+                    </div>
+                    <div
+                      style={{
+                        width: '30px',
+                        height: '30px',
+                        borderRadius: '50%',
+                        background: active ? svc.accent : (isDark ? 'rgba(255,255,255,0.06)' : 'rgba(15,23,42,0.06)'),
+                        color: active ? '#0c0e14' : c.textSecondary,
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        flexShrink: 0,
+                      }}
+                    >
+                      <ChevronRight size={16} />
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {/* ══════════════════════════════════════════════
+            QUESTION 2: WHAT LEVEL / OCCASION?
+        ══════════════════════════════════════════════ */}
+        {stage === 'q2' && selectedService && (
+          <div
+            style={{
+              background: c.cardBg,
+              border: `1px solid ${c.cardBorder}`,
+              borderRadius: '24px',
+              padding: '1.35rem',
+              animation: 'scAiFadeSlide 0.25s ease',
+              boxShadow: isDark ? 'none' : '0 4px 20px rgba(15,23,42,0.05)',
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.25rem' }}>
+              <span style={{ fontSize: '0.72rem', fontWeight: 800, color: c.goldText, fontFamily: 'Plus Jakarta Sans', textTransform: 'uppercase', letterSpacing: '0.08em' }}>
+                Question 2
+              </span>
+              <button
+                type="button"
+                onClick={() => setStage('q1')}
+                style={{ background: 'none', border: 'none', color: c.textSecondary, fontSize: '0.76rem', fontWeight: 700, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '0.25rem' }}
+              >
+                <ArrowLeft size={13} /> Change Service
+              </button>
             </div>
 
-            <p style={{ margin: '0 0 0.4rem', fontSize: '0.95rem', color: c.gold, fontFamily: 'Plus Jakarta Sans', fontWeight: 800 }}>
-              {radarSteps[matchingStep]}
+            <h2 style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '1.25rem', fontWeight: 900, color: c.textPrimary, margin: '0.25rem 0 0.35rem', lineHeight: 1.25 }}>
+              What level of {selectedService.label} finish do you want?
+            </h2>
+            <p style={{ fontSize: '0.8rem', color: c.textSecondary, margin: '0 0 1.1rem', lineHeight: 1.45 }}>
+              Choose your look tier — simple daily elegance, attractive standout glow, or full event & occasion glam.
             </p>
-            <span style={{ fontSize: '0.73rem', color: c.textSecondary, fontFamily: 'Plus Jakarta Sans' }}>
-              Filtering strictly for ₦3,000-activated artisans · Zero customer fallbacks
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.7rem' }}>
+              {LOOK_LEVELS.map((lvl) => {
+                const active = selectedLevel?.id === lvl.id;
+                const IconComp = lvl.Icon;
+                return (
+                  <button
+                    key={lvl.id}
+                    type="button"
+                    onClick={() => handlePickLevel(lvl)}
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '0.9rem',
+                      padding: '0.95rem 1rem',
+                      borderRadius: '18px',
+                      background: active ? `${lvl.accent}18` : c.innerBg,
+                      border: active ? `2px solid ${lvl.accent}` : `1px solid ${c.cardBorder}`,
+                      cursor: 'pointer',
+                      textAlign: 'left',
+                      transition: 'all 0.16s ease',
+                    }}
+                  >
+                    <div
+                      style={{
+                        width: '46px',
+                        height: '46px',
+                        borderRadius: '14px',
+                        background: `${lvl.accent}20`,
+                        border: `1px solid ${lvl.accent}44`,
+                        color: lvl.accent,
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        flexShrink: 0,
+                      }}
+                    >
+                      <IconComp size={22} />
+                    </div>
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexWrap: 'wrap', marginBottom: '0.18rem' }}>
+                        <span style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '1rem', fontWeight: 900, color: c.textPrimary }}>
+                          {lvl.label}
+                        </span>
+                        <span
+                          style={{
+                            fontSize: '0.68rem',
+                            fontWeight: 800,
+                            color: lvl.accent,
+                            background: `${lvl.accent}18`,
+                            padding: '0.12rem 0.5rem',
+                            borderRadius: '50px',
+                          }}
+                        >
+                          {lvl.subtitle}
+                        </span>
+                      </div>
+                      <div style={{ fontSize: '0.76rem', color: c.textSecondary, lineHeight: 1.4 }}>
+                        {lvl.desc}
+                      </div>
+                    </div>
+                    <ChevronRight size={18} color={active ? lvl.accent : c.textMuted} />
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {/* ══════════════════════════════════════════════
+            QUESTION 3: MODE, LOCATION & OPTIONAL NOTE
+        ══════════════════════════════════════════════ */}
+        {stage === 'q3' && selectedService && selectedLevel && (
+          <div
+            style={{
+              background: c.cardBg,
+              border: `1px solid ${c.cardBorder}`,
+              borderRadius: '24px',
+              padding: '1.35rem',
+              animation: 'scAiFadeSlide 0.25s ease',
+              boxShadow: isDark ? 'none' : '0 4px 20px rgba(15,23,42,0.05)',
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.25rem' }}>
+              <span style={{ fontSize: '0.72rem', fontWeight: 800, color: c.goldText, fontFamily: 'Plus Jakarta Sans', textTransform: 'uppercase', letterSpacing: '0.08em' }}>
+                Question 3
+              </span>
+              <button
+                type="button"
+                onClick={() => setStage('q2')}
+                style={{ background: 'none', border: 'none', color: c.textSecondary, fontSize: '0.76rem', fontWeight: 700, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '0.25rem' }}
+              >
+                <ArrowLeft size={13} /> Change Level
+              </button>
+            </div>
+
+            <h2 style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '1.22rem', fontWeight: 900, color: c.textPrimary, margin: '0.25rem 0 0.35rem', lineHeight: 1.25 }}>
+              Where should we match your {selectedService.label} expert?
+            </h2>
+            <p style={{ fontSize: '0.8rem', color: c.textSecondary, margin: '0 0 1.1rem', lineHeight: 1.45 }}>
+              Pick your preferred session mode and area, then start matching.
+            </p>
+
+            {/* Session Mode */}
+            <div style={{ marginBottom: '1rem' }}>
+              <span style={{ display: 'block', fontSize: '0.74rem', fontWeight: 700, color: c.textSecondary, marginBottom: '0.45rem' }}>
+                Session Mode
+              </span>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.55rem' }}>
+                {[
+                  { key: 'salon', label: 'In-Salon Visit', Icon: Store },
+                  { key: 'home', label: 'VIP Home Service', Icon: HomeIcon },
+                ].map(({ key, label, Icon }) => {
+                  const active = serviceMode === key;
+                  return (
+                    <button
+                      key={key}
+                      type="button"
+                      onClick={() => setServiceMode(key)}
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        gap: '0.4rem',
+                        padding: '0.8rem 0.5rem',
+                        borderRadius: '14px',
+                        background: active ? c.gold : c.innerBg,
+                        color: active ? '#0c0e14' : c.textSecondary,
+                        border: active ? `1.5px solid ${c.gold}` : `1px solid ${c.cardBorder}`,
+                        fontFamily: 'Plus Jakarta Sans',
+                        fontSize: '0.82rem',
+                        fontWeight: 900,
+                        cursor: 'pointer',
+                      }}
+                    >
+                      <Icon size={16} />
+                      <span>{label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Area Picker */}
+            <div style={{ marginBottom: '1rem' }}>
+              <label style={{ display: 'block', fontSize: '0.74rem', fontWeight: 700, color: c.textSecondary, marginBottom: '0.45rem' }}>
+                Preferred Neighborhood (Lagos / Ibadan)
+              </label>
+              <div style={{ position: 'relative' }}>
+                <MapPin size={15} style={{ position: 'absolute', left: '0.9rem', top: '50%', transform: 'translateY(-50%)', color: c.gold, pointerEvents: 'none' }} />
+                <select
+                  value={selectedLocation}
+                  onChange={(e) => setSelectedLocation(e.target.value)}
+                  style={{
+                    width: '100%',
+                    background: c.innerBg,
+                    border: `1.5px solid ${c.cardBorder}`,
+                    borderRadius: '14px',
+                    padding: '0.82rem 1rem 0.82rem 2.4rem',
+                    color: c.textPrimary,
+                    fontFamily: 'Plus Jakarta Sans',
+                    fontSize: '15px',
+                    fontWeight: 600,
+                    outline: 'none',
+                    boxSizing: 'border-box',
+                  }}
+                >
+                  {AREAS.map((loc) => (
+                    <option key={loc} value={loc}>{loc}</option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            {/* Optional Note */}
+            <div style={{ marginBottom: '1.25rem' }}>
+              <label style={{ display: 'block', fontSize: '0.74rem', fontWeight: 700, color: c.textSecondary, marginBottom: '0.45rem' }}>
+                Extra Style Note (Optional)
+              </label>
+              <input
+                type="text"
+                value={customNote}
+                onChange={(e) => setCustomNote(e.target.value)}
+                placeholder={`e.g. ${selectedLevel.label} ${selectedService.label} look for Saturday...`}
+                style={{
+                  width: '100%',
+                  background: c.innerBg,
+                  border: `1.5px solid ${c.cardBorder}`,
+                  borderRadius: '14px',
+                  padding: '0.82rem 0.95rem',
+                  color: c.textPrimary,
+                  fontFamily: 'Plus Jakarta Sans',
+                  fontSize: '15px',
+                  outline: 'none',
+                  boxSizing: 'border-box',
+                }}
+              />
+            </div>
+
+            <button
+              type="button"
+              onClick={runMatchSimulation}
+              style={{
+                width: '100%',
+                minHeight: '54px',
+                borderRadius: '16px',
+                border: 'none',
+                background: 'linear-gradient(135deg, #f5b942 0%, #e0a32d 100%)',
+                color: '#0c0e14',
+                fontFamily: 'Plus Jakarta Sans',
+                fontSize: '0.98rem',
+                fontWeight: 900,
+                cursor: 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: '0.5rem',
+                boxShadow: '0 10px 26px rgba(245, 185, 66, 0.34)',
+              }}
+            >
+              <Sparkles size={18} />
+              <span>Find Activated {selectedService.label} Experts</span>
+              <ArrowRight size={18} />
+            </button>
+          </div>
+        )}
+
+        {/* ══════════════════════════════════════════════
+            SIMULATING RADAR STAGE
+        ══════════════════════════════════════════════ */}
+        {stage === 'simulating' && (
+          <div
+            style={{
+              padding: '2.25rem 1.5rem',
+              borderRadius: '24px',
+              background: c.cardBg,
+              border: '1.5px solid rgba(245,185,66,0.35)',
+              textAlign: 'center',
+              animation: 'scAiFadeSlide 0.25s ease',
+              boxShadow: isDark ? '0 16px 40px rgba(0,0,0,0.45)' : '0 8px 28px rgba(245,185,66,0.12)',
+            }}
+          >
+            <div style={{ position: 'relative', width: '68px', height: '68px', margin: '0 auto 1.25rem', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              <div style={{ position: 'absolute', inset: 0, borderRadius: '50%', border: '2px solid rgba(245,185,66,0.18)' }} />
+              <div
+                style={{
+                  position: 'absolute',
+                  inset: '-3px',
+                  borderRadius: '50%',
+                  border: '3px solid transparent',
+                  borderTopColor: c.gold,
+                  borderRightColor: c.gold,
+                  animation: 'spin 0.75s linear infinite',
+                }}
+              />
+              <Zap size={24} color={c.gold} />
+            </div>
+
+            <p style={{ margin: '0 0 0.45rem', fontSize: '0.98rem', color: c.goldText, fontFamily: 'Plus Jakarta Sans', fontWeight: 800 }}>
+              {simSteps[simStep]}
+            </p>
+            <span style={{ fontSize: '0.76rem', color: c.textSecondary, fontFamily: 'Plus Jakarta Sans' }}>
+              Checking service match ({selectedService?.label}) · Enforcing ₦3,000 activation check
             </span>
 
-            {/* Progress dots */}
-            <div style={{ display: 'flex', justifyContent: 'center', gap: '0.4rem', marginTop: '1rem' }}>
-              {radarSteps.map((_, i) => (
-                <div key={i} style={{
-                  width: i === matchingStep ? '20px' : '6px',
-                  height: '6px', borderRadius: '3px',
-                  background: i <= matchingStep ? c.gold : (isDark ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.1)'),
-                  transition: 'all 0.3s ease',
-                }} />
+            <div style={{ display: 'flex', justifyContent: 'center', gap: '0.4rem', marginTop: '1.1rem' }}>
+              {simSteps.map((_, i) => (
+                <div
+                  key={i}
+                  style={{
+                    width: i === simStep ? '22px' : '7px',
+                    height: '7px',
+                    borderRadius: '999px',
+                    background: i <= simStep ? c.gold : (isDark ? 'rgba(255,255,255,0.12)' : 'rgba(15,23,42,0.12)'),
+                    transition: 'all 0.3s ease',
+                  }}
+                />
               ))}
             </div>
           </div>
         )}
 
-        {/* ── RESULTS ANCHOR ── */}
-        <div id="ai-match-results-target" style={{ paddingTop: '0.5rem' }} />
-
-        {/* ── CASE A: MATCH FOUND ── */}
-        {matchResult && matchResult.primary && (
-          <div>
-            {/* Results heading */}
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.9rem' }}>
-              <Sparkles size={18} color={c.gold} />
-              <h2 style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '1.2rem', fontWeight: 900, color: c.textPrimary, margin: 0 }}>
-                Top Matched Specialist
-              </h2>
+        {/* ══════════════════════════════════════════════
+            RESULTS STAGE — STRICT ACTIVATED EXPERTS ONLY
+        ══════════════════════════════════════════════ */}
+        {stage === 'results' && matchResult?.primary && (
+          <div style={{ animation: 'scAiFadeSlide 0.25s ease' }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.9rem', gap: '0.5rem', flexWrap: 'wrap' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
+                <Sparkles size={18} color={c.gold} />
+                <h2 style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '1.18rem', fontWeight: 900, color: c.textPrimary, margin: 0 }}>
+                  Matched {selectedService?.label} Expert
+                </h2>
+              </div>
+              <button
+                type="button"
+                onClick={handleRestart}
+                style={{
+                  background: c.innerBg,
+                  border: `1px solid ${c.cardBorder}`,
+                  borderRadius: '50px',
+                  padding: '0.38rem 0.8rem',
+                  color: c.goldText,
+                  fontSize: '0.74rem',
+                  fontFamily: 'Plus Jakarta Sans',
+                  fontWeight: 800,
+                  cursor: 'pointer',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '0.3rem',
+                }}
+              >
+                <RefreshCw size={12} /> Run New Match
+              </button>
             </div>
 
-            {/* Featured Match Card */}
+            {/* Featured Primary Activated Specialist Card */}
             <div
               style={{
-                background: isDark
-                  ? 'linear-gradient(145deg, #12151f 0%, #0e1118 100%)'
-                  : '#ffffff',
-                border: isDark ? '1.5px solid rgba(245,185,66,0.3)' : '2px solid rgba(245,185,66,0.4)',
+                background: c.cardBg,
+                border: '1.5px solid rgba(245,185,66,0.4)',
                 borderRadius: '24px',
                 padding: '1.4rem',
                 marginBottom: '1rem',
-                boxShadow: isDark ? '0 16px 45px rgba(0,0,0,0.5)' : '0 8px 32px rgba(245,185,66,0.12)',
-                position: 'relative', overflow: 'hidden',
+                boxShadow: isDark ? '0 16px 42px rgba(0,0,0,0.45)' : '0 8px 30px rgba(245,185,66,0.12)',
+                position: 'relative',
+                overflow: 'hidden',
               }}
             >
-              {/* Gold top accent bar */}
-              <div style={{
-                position: 'absolute', top: 0, left: 0, right: 0, height: '3px',
-                background: 'linear-gradient(90deg, #f5b942 0%, #e8a520 50%, transparent 100%)',
-              }} />
+              <div style={{ position: 'absolute', top: 0, left: 0, right: 0, height: '3px', background: 'linear-gradient(90deg, #f5b942 0%, #e8a520 60%, transparent 100%)' }} />
 
-              {/* Badge row */}
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1rem', flexWrap: 'wrap', gap: '0.5rem', paddingTop: '0.3rem' }}>
-                <div style={{
-                  display: 'inline-flex', alignItems: 'center', gap: '0.4rem',
-                  background: isDark ? 'rgba(16,185,129,0.14)' : '#ecfdf5',
-                  border: `1px solid rgba(16,185,129,0.3)`,
-                  borderRadius: '50px', padding: '0.3rem 0.85rem',
-                  color: '#10b981', fontSize: '0.73rem', fontFamily: 'Plus Jakarta Sans', fontWeight: 800,
-                }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1rem', flexWrap: 'wrap', gap: '0.5rem' }}>
+                <div
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '0.35rem',
+                    background: isDark ? 'rgba(16,185,129,0.14)' : '#ecfdf5',
+                    border: '1px solid rgba(16,185,129,0.35)',
+                    borderRadius: '50px',
+                    padding: '0.28rem 0.8rem',
+                    color: '#10b981',
+                    fontSize: '0.72rem',
+                    fontFamily: 'Plus Jakarta Sans',
+                    fontWeight: 800,
+                  }}
+                >
                   <ShieldCheck size={13} />
-                  <span>✓ Escrow Verified & Activated</span>
+                  <span>₦3,000 Account Activated & Verified</span>
                 </div>
-                <div style={{
-                  display: 'inline-flex', alignItems: 'center', gap: '0.3rem',
-                  background: 'linear-gradient(135deg, #f5b942 0%, #e8a520 100%)',
-                  color: '#0c0e14', borderRadius: '50px',
-                  padding: '0.3rem 0.85rem',
-                  fontSize: '0.76rem', fontFamily: 'Plus Jakarta Sans', fontWeight: 900,
-                }}>
+
+                <div
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '0.3rem',
+                    background: 'linear-gradient(135deg, #f5b942 0%, #e8a520 100%)',
+                    color: '#0c0e14',
+                    borderRadius: '50px',
+                    padding: '0.28rem 0.8rem',
+                    fontSize: '0.74rem',
+                    fontFamily: 'Plus Jakarta Sans',
+                    fontWeight: 900,
+                  }}
+                >
                   <Award size={12} /> {matchResult.primary.matchScore || 98}% Match
                 </div>
               </div>
 
-              {/* Profile row */}
               <div style={{ display: 'flex', gap: '1rem', alignItems: 'center', marginBottom: '1rem' }}>
-                <Avatar src={matchResult.primary.avatarUrl} name={matchResult.primary.name} size={72} borderRadius="20px" />
+                <Avatar src={matchResult.primary.avatarUrl} name={matchResult.primary.name} size={70} borderRadius="20px" />
                 <div style={{ minWidth: 0, flex: 1 }}>
-                  <h3 style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '1.2rem', fontWeight: 900, color: c.textPrimary, margin: '0 0 0.2rem', letterSpacing: '-0.01em' }}>
+                  <h3 style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '1.18rem', fontWeight: 900, color: c.textPrimary, margin: '0 0 0.15rem' }}>
                     {matchResult.primary.businessName || matchResult.primary.name}
                   </h3>
                   {matchResult.primary.businessName && (
-                    <div style={{ fontSize: '0.74rem', color: c.textSecondary, fontFamily: 'Plus Jakarta Sans', marginBottom: '0.15rem' }}>
+                    <div style={{ fontSize: '0.74rem', color: c.textSecondary, marginBottom: '0.15rem' }}>
                       by {matchResult.primary.name}
                     </div>
                   )}
-                  <div style={{ fontSize: '0.82rem', color: c.gold, fontFamily: 'Plus Jakarta Sans', fontWeight: 700, marginBottom: '0.3rem' }}>
-                    {matchResult.primary.title || selectedCraft.craftName}
+                  <div style={{ fontSize: '0.8rem', color: c.goldText, fontFamily: 'Plus Jakarta Sans', fontWeight: 800, marginBottom: '0.28rem' }}>
+                    {matchResult.primary.title || selectedService?.craftName}
                   </div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', flexWrap: 'wrap' }}>
-                    <span style={{ display: 'flex', alignItems: 'center', gap: '0.25rem', fontSize: '0.73rem', color: c.textSecondary }}>
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.25rem', fontSize: '0.73rem', color: c.textSecondary }}>
                       <MapPin size={12} color={c.gold} /> {matchResult.primary.location}
                     </span>
-                    <span style={{ display: 'flex', alignItems: 'center', gap: '0.2rem', fontSize: '0.73rem', color: c.gold, fontWeight: 800 }}>
-                      <Star size={11} fill={c.gold} color={c.gold} /> 5.0
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.2rem', fontSize: '0.73rem', color: c.goldText, fontWeight: 800 }}>
+                      <Star size={11} fill={c.gold} color={c.gold} /> {matchResult.primary.rating || 5.0}
                     </span>
                   </div>
                 </div>
               </div>
 
-              {/* AI rationale */}
-              <div style={{
-                background: isDark ? 'rgba(0,0,0,0.3)' : 'rgba(245,185,66,0.05)',
-                border: `1px solid ${isDark ? 'rgba(255,255,255,0.06)' : 'rgba(245,185,66,0.2)'}`,
-                borderRadius: '14px', padding: '0.9rem', marginBottom: '1rem',
-              }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.3rem', color: c.gold, fontSize: '0.68rem', fontFamily: 'Plus Jakarta Sans', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: '0.3rem' }}>
-                  <Sparkles size={11} /> AI Craft Match Reason
+              {/* Match Rationale */}
+              <div
+                style={{
+                  background: c.innerBg,
+                  border: `1px solid ${c.cardBorder}`,
+                  borderRadius: '14px',
+                  padding: '0.85rem 0.95rem',
+                  marginBottom: '1rem',
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.3rem', color: c.goldText, fontSize: '0.68rem', fontFamily: 'Plus Jakarta Sans', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: '0.25rem' }}>
+                  <Sparkles size={11} /> AI Concierge Selection · {selectedLevel?.label}
                 </div>
-                <p style={{ margin: 0, fontSize: '0.8rem', color: c.textSecondary, lineHeight: 1.55, fontFamily: 'Plus Jakarta Sans' }}>
+                <p style={{ margin: 0, fontSize: '0.79rem', color: c.textSecondary, lineHeight: 1.5 }}>
                   {matchResult.primary.rationale}
                 </p>
               </div>
 
-              {/* Portfolio strip */}
+              {/* Portfolio Strip */}
               {Array.isArray(matchResult.primary.portfolio) && matchResult.primary.portfolio.length > 0 && (
                 <div style={{ marginBottom: '1rem' }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem' }}>
-                    <span style={{ fontSize: '0.72rem', color: c.textSecondary, fontWeight: 800, fontFamily: 'Plus Jakarta Sans', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-                      Verified Client Work
-                    </span>
-                    <span style={{ fontSize: '0.68rem', color: c.gold, fontWeight: 700 }}>
-                      {matchResult.primary.portfolio.length} Looks
-                    </span>
+                  <div style={{ fontSize: '0.7rem', color: c.textSecondary, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: '0.45rem' }}>
+                    Verified Work Samples ({matchResult.primary.portfolio.length})
                   </div>
-                  <div style={{ display: 'flex', gap: '0.5rem', overflowX: 'auto', WebkitOverflowScrolling: 'touch', paddingBottom: '0.3rem', scrollbarWidth: 'none' }}>
-                    {matchResult.primary.portfolio.slice(0, 5).map((item, pIdx) => (
-                      <div key={pIdx} style={{
-                        width: '90px', height: '90px', borderRadius: '14px',
-                        overflow: 'hidden', flexShrink: 0,
-                        border: `1px solid ${c.cardBorder}`,
-                      }}>
-                        <img src={item.imageUrl} alt={item.title || 'Specialist Work'} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                  <div style={{ display: 'flex', gap: '0.45rem', overflowX: 'auto', paddingBottom: '0.25rem' }}>
+                    {matchResult.primary.portfolio.slice(0, 5).map((item, idx) => (
+                      <div key={idx} style={{ width: '82px', height: '82px', borderRadius: '12px', overflow: 'hidden', flexShrink: 0, border: `1px solid ${c.cardBorder}` }}>
+                        <img src={item.imageUrl} alt={item.title || 'Sample'} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                       </div>
                     ))}
                   </div>
                 </div>
               )}
 
-              {/* Price + CTA row */}
-              <div style={{
-                display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-                gap: '0.75rem', paddingTop: '0.9rem',
-                borderTop: `1px solid ${c.divider}`, flexWrap: 'wrap',
-              }}>
+              {/* Rate + Actions Row */}
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: '0.75rem',
+                  paddingTop: '0.9rem',
+                  borderTop: `1px solid ${c.divider}`,
+                  flexWrap: 'wrap',
+                }}
+              >
                 <div>
-                  <span style={{ fontSize: '0.65rem', color: c.textMuted, textTransform: 'uppercase', fontWeight: 800, display: 'block', letterSpacing: '0.04em' }}>
+                  <span style={{ fontSize: '0.66rem', color: c.textMuted, textTransform: 'uppercase', fontWeight: 800, display: 'block' }}>
                     Specialist Rate
                   </span>
                   {(() => {
-                    const matchedRate = getSpecialistRate(matchResult.primary, selectedCraft.craftName);
+                    const rate = getSpecialistRate(matchResult.primary, selectedService?.craftName || '');
                     return (
-                      <span style={{ fontFamily: 'Plus Jakarta Sans', fontSize: matchedRate > 0 ? '1.4rem' : '0.95rem', fontWeight: 900, color: c.gold, letterSpacing: '-0.02em' }}>
-                        {matchedRate > 0 ? `₦${matchedRate.toLocaleString()}` : 'See Profile'}
+                      <span style={{ fontFamily: 'Plus Jakarta Sans', fontSize: rate > 0 ? '1.35rem' : '0.92rem', fontWeight: 900, color: c.goldText }}>
+                        {rate > 0 ? `₦${rate.toLocaleString()}` : 'See Profile'}
                       </span>
                     );
                   })()}
                 </div>
 
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexWrap: 'wrap' }}>
+                  <button
+                    type="button"
+                    onClick={() => navigate(`/expert-profile?id=${encodeURIComponent(matchResult.primary._id || matchResult.primary.id)}&name=${encodeURIComponent(matchResult.primary.name)}`)}
+                    style={{
+                      background: c.innerBg,
+                      border: `1px solid ${c.cardBorder}`,
+                      color: c.textPrimary,
+                      borderRadius: '12px',
+                      padding: '0.62rem 0.8rem',
+                      fontFamily: 'Plus Jakarta Sans',
+                      fontWeight: 700,
+                      fontSize: '0.76rem',
+                      cursor: 'pointer',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '0.3rem',
+                    }}
+                  >
+                    <Eye size={13} /> Profile
+                  </button>
+
                   {matchResult.primary.phone && (
                     <button
                       type="button"
                       onClick={() => openWhatsApp(matchResult.primary.phone, matchResult.primary.name)}
                       style={{
-                        background: isDark ? 'rgba(34,197,94,0.14)' : '#f0fdf4',
+                        background: isDark ? 'rgba(34,197,94,0.14)' : '#ecfdf5',
                         border: '1px solid rgba(34,197,94,0.3)',
-                        color: '#22c55e', borderRadius: '12px',
-                        padding: '0.65rem 0.85rem', fontFamily: 'Plus Jakarta Sans',
-                        fontWeight: 800, fontSize: '0.78rem', cursor: 'pointer',
-                        display: 'inline-flex', alignItems: 'center', gap: '0.3rem',
+                        color: isDark ? '#4ade80' : '#059669',
+                        borderRadius: '12px',
+                        padding: '0.62rem 0.8rem',
+                        fontFamily: 'Plus Jakarta Sans',
+                        fontWeight: 800,
+                        fontSize: '0.76rem',
+                        cursor: 'pointer',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '0.3rem',
                       }}
                     >
                       <Phone size={13} /> WhatsApp
                     </button>
                   )}
+
                   <button
                     type="button"
                     onClick={() => handleBookDirectly(matchResult.primary)}
                     style={{
-                      background: 'linear-gradient(135deg, #f5b942 0%, #e8a520 100%)',
-                      border: 'none', color: '#0c0e14', borderRadius: '12px',
-                      padding: '0.75rem 1.25rem', fontFamily: 'Plus Jakarta Sans',
-                      fontWeight: 900, fontSize: '0.86rem', cursor: 'pointer',
-                      display: 'inline-flex', alignItems: 'center', gap: '0.4rem',
-                      boxShadow: '0 6px 20px rgba(245,185,66,0.3)',
+                      background: 'linear-gradient(135deg, #f5b942 0%, #e0a32d 100%)',
+                      border: 'none',
+                      color: '#0c0e14',
+                      borderRadius: '12px',
+                      padding: '0.68rem 1.1rem',
+                      fontFamily: 'Plus Jakarta Sans',
+                      fontWeight: 900,
+                      fontSize: '0.82rem',
+                      cursor: 'pointer',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '0.35rem',
+                      boxShadow: '0 6px 18px rgba(245,185,66,0.3)',
                     }}
                   >
-                    <span>Book with Escrow</span>
-                    <ArrowRight size={15} />
+                    <span>Book Now</span>
+                    <ArrowRight size={14} />
                   </button>
                 </div>
               </div>
@@ -1055,109 +1197,135 @@ export const AiStylistFinder = () => {
             {/* Alternates */}
             {matchResult.alternates && matchResult.alternates.length > 0 && (
               <div>
-                <h4 style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '0.9rem', fontWeight: 800, color: c.textSecondary, margin: '0 0 0.65rem', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-                  Other Activated Specialists
+                <h4 style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '0.82rem', fontWeight: 800, color: c.textSecondary, margin: '0 0 0.6rem', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                  More Activated {selectedService?.label} Specialists
                 </h4>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
-                  {matchResult.alternates.map((alt) => (
-                    <div
-                      key={alt._id}
-                      style={{
-                        background: c.altCardBg, border: `1px solid ${c.altCardBorder}`,
-                        borderRadius: '18px', padding: '0.9rem 1rem',
-                        display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.75rem',
-                        boxShadow: isDark ? 'none' : '0 2px 10px rgba(0,0,0,0.04)',
-                      }}
-                    >
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', minWidth: 0 }}>
-                        <Avatar src={alt.avatarUrl} name={alt.name} size={44} borderRadius="12px" />
-                        <div style={{ minWidth: 0 }}>
-                          <h5 style={{ margin: 0, fontFamily: 'Plus Jakarta Sans', fontSize: '0.9rem', fontWeight: 800, color: c.textPrimary }}>
-                            {alt.businessName || alt.name}
-                          </h5>
-                          <span style={{ fontSize: '0.72rem', color: c.textSecondary, display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                            {alt.location}{getSpecialistRate(alt, selectedCraft.craftName) > 0 ? ` · ₦${getSpecialistRate(alt, selectedCraft.craftName).toLocaleString()}` : ''}
-                          </span>
-                        </div>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => handleBookDirectly(alt)}
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.55rem' }}>
+                  {matchResult.alternates.map((alt) => {
+                    const altRate = getSpecialistRate(alt, selectedService?.craftName || '');
+                    return (
+                      <div
+                        key={alt._id}
                         style={{
-                          background: isDark ? 'rgba(245,185,66,0.12)' : '#fef9ec',
-                          border: `1px solid rgba(245,185,66,0.35)`,
-                          color: c.gold, borderRadius: '10px',
-                          padding: '0.45rem 0.85rem', fontFamily: 'Plus Jakarta Sans',
-                          fontSize: '0.76rem', fontWeight: 800, cursor: 'pointer', flexShrink: 0,
+                          background: c.cardBg,
+                          border: `1px solid ${c.cardBorder}`,
+                          borderRadius: '18px',
+                          padding: '0.85rem 1rem',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'space-between',
+                          gap: '0.75rem',
                         }}
                       >
-                        Book Style
-                      </button>
-                    </div>
-                  ))}
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', minWidth: 0 }}>
+                          <Avatar src={alt.avatarUrl} name={alt.name} size={44} borderRadius="12px" />
+                          <div style={{ minWidth: 0 }}>
+                            <h5 style={{ margin: 0, fontFamily: 'Plus Jakarta Sans', fontSize: '0.9rem', fontWeight: 800, color: c.textPrimary }}>
+                              {alt.businessName || alt.name}
+                            </h5>
+                            <span style={{ fontSize: '0.72rem', color: c.textSecondary, display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                              {alt.location}{altRate > 0 ? ` · ₦${altRate.toLocaleString()}` : ''}
+                            </span>
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => handleBookDirectly(alt)}
+                          style={{
+                            background: c.goldSoft,
+                            border: '1px solid rgba(245,185,66,0.35)',
+                            color: c.goldText,
+                            borderRadius: '10px',
+                            padding: '0.45rem 0.85rem',
+                            fontFamily: 'Plus Jakarta Sans',
+                            fontSize: '0.76rem',
+                            fontWeight: 800,
+                            cursor: 'pointer',
+                            flexShrink: 0,
+                          }}
+                        >
+                          Book
+                        </button>
+                      </div>
+                    );
+                  })}
                 </div>
               </div>
             )}
           </div>
         )}
 
-        {/* ── CASE B: NO MATCH ── */}
-        {noMatchFound && (
+        {/* ══════════════════════════════════════════════
+            NO ACTIVATED SPECIALIST FOR SELECTED SERVICE
+        ══════════════════════════════════════════════ */}
+        {stage === 'results' && noMatchFound && (
           <div
             style={{
-              marginTop: '0.5rem',
-              background: isDark ? '#111318' : '#ffffff',
-              border: `1.5px solid ${isDark ? 'rgba(245,185,66,0.25)' : 'rgba(245,185,66,0.3)'}`,
-              borderRadius: '24px', padding: '2rem 1.5rem',
+              background: c.cardBg,
+              border: `1.5px dashed rgba(245,185,66,0.4)`,
+              borderRadius: '24px',
+              padding: '2rem 1.4rem',
               textAlign: 'center',
-              boxShadow: isDark ? '0 12px 35px rgba(0,0,0,0.4)' : '0 8px 28px rgba(0,0,0,0.06)',
+              animation: 'scAiFadeSlide 0.25s ease',
             }}
           >
-            <div style={{
-              width: '68px', height: '68px', borderRadius: '20px',
-              background: isDark ? 'rgba(245,185,66,0.1)' : '#fef9ec',
-              border: `1px solid rgba(245,185,66,0.25)`,
-              display: 'flex', alignItems: 'center', justifyContent: 'center',
-              margin: '0 auto 1rem', color: c.gold,
-            }}>
-              <Compass size={30} />
+            <div
+              style={{
+                width: '56px',
+                height: '56px',
+                borderRadius: '18px',
+                background: c.goldSoft,
+                color: c.goldText,
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                marginBottom: '1rem',
+              }}
+            >
+              <AlertCircle size={26} />
             </div>
 
-            <h3 style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '1.2rem', fontWeight: 900, color: c.textPrimary, margin: '0 0 0.5rem' }}>
-              Specialists Onboarding in Progress
+            <h3 style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '1.12rem', fontWeight: 900, color: c.textPrimary, margin: '0 0 0.45rem' }}>
+              No Activated {selectedService?.label} Experts Live Yet
             </h3>
-            <p style={{ fontSize: '0.84rem', color: c.textSecondary, lineHeight: 1.65, maxWidth: '440px', margin: '0 auto 1.35rem', fontFamily: 'Plus Jakarta Sans' }}>
-              We could not find an activated specialist for <strong style={{ color: c.gold }}>{selectedCraft.label}</strong> in {selectedLocation} yet.
-              <br /><br />
-              StyleCorner enforces strict quality standards: <strong style={{ color: c.textPrimary }}>only certified experts who have completed the ₦3,000 account activation and portfolio vetting are displayed.</strong>
+            <p style={{ fontSize: '0.82rem', color: c.textSecondary, maxWidth: '420px', margin: '0 auto 1.35rem', lineHeight: 1.55 }}>
+              StyleCorner strictly displays specialists who have paid the <strong style={{ color: c.textPrimary }}>₦3,000 account activation</strong> and specifically offer <strong style={{ color: c.textPrimary }}>{selectedService?.label}</strong>. Unactivated accounts are never shown.
             </p>
 
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.65rem', flexWrap: 'wrap' }}>
+            <div style={{ display: 'flex', gap: '0.6rem', justifyContent: 'center', flexWrap: 'wrap' }}>
               <button
                 type="button"
-                onClick={() => navigate('/services')}
+                onClick={handleRestart}
                 style={{
-                  background: 'linear-gradient(135deg, #f5b942 0%, #e8a520 100%)',
-                  border: 'none', color: '#0c0e14', borderRadius: '14px',
-                  padding: '0.8rem 1.35rem', fontFamily: 'Plus Jakarta Sans',
-                  fontWeight: 900, fontSize: '0.86rem', cursor: 'pointer',
-                  boxShadow: '0 6px 20px rgba(245,185,66,0.3)',
+                  background: 'linear-gradient(135deg, #f5b942 0%, #e0a32d 100%)',
+                  color: '#0c0e14',
+                  border: 'none',
+                  borderRadius: '12px',
+                  padding: '0.68rem 1.15rem',
+                  fontFamily: 'Plus Jakarta Sans',
+                  fontSize: '0.82rem',
+                  fontWeight: 900,
+                  cursor: 'pointer',
                 }}
               >
-                Browse All Services
+                Choose Another Service
               </button>
               <button
                 type="button"
-                onClick={() => navigate('/gallery')}
+                onClick={() => navigate('/experts')}
                 style={{
-                  background: isDark ? 'rgba(255,255,255,0.06)' : '#f4f4f1',
+                  background: c.innerBg,
+                  color: c.textPrimary,
                   border: `1px solid ${c.cardBorder}`,
-                  color: c.textPrimary, borderRadius: '14px',
-                  padding: '0.8rem 1.35rem', fontFamily: 'Plus Jakarta Sans',
-                  fontWeight: 700, fontSize: '0.86rem', cursor: 'pointer',
+                  borderRadius: '12px',
+                  padding: '0.68rem 1.15rem',
+                  fontFamily: 'Plus Jakarta Sans',
+                  fontSize: '0.82rem',
+                  fontWeight: 700,
+                  cursor: 'pointer',
                 }}
               >
-                View Atelier Lookbook
+                View All Activated Experts
               </button>
             </div>
           </div>
@@ -1166,3 +1334,5 @@ export const AiStylistFinder = () => {
     </PageContainer>
   );
 };
+
+export default AiStylistFinder;

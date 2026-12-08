@@ -1267,7 +1267,7 @@ app.post('/api/ai/match-specialist', async (req, res) => {
       return kws.some(kw => text.includes(kw));
     }
 
-    const targetCraft = getTargetCraft(query);
+    const targetCraft = getTargetCraft(primaryService.toLowerCase()) || getTargetCraft(query);
     let eligibleExperts = staffMembers.filter(expert => expertMatchesCraft(expert, targetCraft));
 
     // If no expert registered in that specific craft yet, return honest craft notification
@@ -1351,6 +1351,7 @@ app.post('/api/ai/match-specialist', async (req, res) => {
         rating: 5.0,
         reviewsCount: 0,
         avatarUrl: best.avatarUrl || '',
+        phone: best.phone || '',
         location: locationDisplay,
         businessAddress: best.businessAddress || best.address || locationDisplay,
         specialties: specsDisplay,
