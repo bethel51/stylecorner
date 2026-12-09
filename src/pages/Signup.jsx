@@ -513,99 +513,6 @@ export const Signup = () => {
               </div>
             </div>
 
-            {/* Location & Operating Base */}
-            <div
-              style={{
-                padding: '1.05rem',
-                borderRadius: '18px',
-                background: innerCardBg,
-                border: `1px solid ${innerCardBorder}`,
-                marginBottom: '1rem',
-              }}
-            >
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.35rem', gap: '0.5rem' }}>
-                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', color: textPrimary, fontWeight: 800, fontSize: '0.84rem', fontFamily: 'Plus Jakarta Sans' }}>
-                  <MapPin size={14} color="#f5b942" />
-                  {accountRole === 'staff' ? 'Studio Location & Base *' : 'Your Location'}
-                </span>
-                <span style={{ fontSize: '0.68rem', color: goldText, fontWeight: 800, fontFamily: 'Plus Jakarta Sans', background: 'rgba(245,185,66,0.12)', padding: '0.15rem 0.55rem', borderRadius: '50px' }}>
-                  Lagos & Ibadan
-                </span>
-              </div>
-              <p style={{ fontSize: '0.74rem', color: textSecondary, margin: '0 0 0.8rem', lineHeight: 1.4 }}>
-                {accountRole === 'staff'
-                  ? 'Set your salon or studio base so nearby clients can discover and book you.'
-                  : 'Used to match you with verified specialists closest to your neighborhood.'}
-              </p>
-
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.65rem', marginBottom: '0.7rem' }}>
-                <div>
-                  <label style={labelStyle}>State *</label>
-                  <select
-                    value={selectedState}
-                    onChange={handleStateChange}
-                    style={{
-                      width: '100%',
-                      background: inputBg,
-                      color: textPrimary,
-                      border: `1px solid ${inputBorder}`,
-                      borderRadius: '12px',
-                      padding: '0.72rem 0.65rem',
-                      fontSize: '14px',
-                      fontFamily: 'Plus Jakarta Sans',
-                      fontWeight: 600,
-                      outline: 'none',
-                    }}
-                  >
-                    {SUPPORTED_STATES.map((s) => (
-                      <option key={s.name} value={s.name}>{s.label}</option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <label style={labelStyle}>LGA / Area *</label>
-                  <select
-                    value={selectedLga}
-                    onChange={(e) => setSelectedLga(e.target.value)}
-                    style={{
-                      width: '100%',
-                      background: inputBg,
-                      color: textPrimary,
-                      border: `1px solid ${inputBorder}`,
-                      borderRadius: '12px',
-                      padding: '0.72rem 0.65rem',
-                      fontSize: '14px',
-                      fontFamily: 'Plus Jakarta Sans',
-                      fontWeight: 600,
-                      outline: 'none',
-                    }}
-                  >
-                    {(SUPPORTED_STATES.find((s) => s.name === selectedState)?.lgas || []).map((lga) => (
-                      <option key={lga} value={lga}>{lga}</option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-
-              <div>
-                <label style={labelStyle}>
-                  {accountRole === 'staff' ? 'Studio / Salon Street Address *' : 'Street / Home Address'}
-                </label>
-                <div style={{ position: 'relative' }}>
-                  <MapPin size={15} style={inputIconStyle} />
-                  <input
-                    type="text"
-                    value={businessAddress}
-                    onChange={(e) => setBusinessAddress(e.target.value)}
-                    placeholder={accountRole === 'staff' ? 'e.g. Suite 4B, Admiralty Way, Lekki' : 'e.g. Victoria Island, Lagos'}
-                    required={accountRole === 'staff'}
-                    style={inputBaseStyle}
-                  />
-                </div>
-              </div>
-            </div>
-
             {/* Faculty & Department Selection + Live Card Preview */}
             <div
               style={{
@@ -703,6 +610,99 @@ export const Signup = () => {
                   />
                 </div>
               )}
+            </div>
+
+            {/* Location & Operating Base */}
+            <div
+              style={{
+                padding: '1.05rem',
+                borderRadius: '18px',
+                background: innerCardBg,
+                border: `1px solid ${innerCardBorder}`,
+                marginBottom: '1rem',
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.35rem', gap: '0.5rem' }}>
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', color: textPrimary, fontWeight: 800, fontSize: '0.84rem', fontFamily: 'Plus Jakarta Sans' }}>
+                  <MapPin size={14} color="#f5b942" />
+                  {accountRole === 'staff' ? 'Studio Location & Base *' : 'Your Location'}
+                </span>
+                <span style={{ fontSize: '0.68rem', color: goldText, fontWeight: 800, fontFamily: 'Plus Jakarta Sans', background: 'rgba(245,185,66,0.12)', padding: '0.15rem 0.55rem', borderRadius: '50px' }}>
+                  Lagos & Ibadan
+                </span>
+              </div>
+              <p style={{ fontSize: '0.74rem', color: textSecondary, margin: '0 0 0.8rem', lineHeight: 1.4 }}>
+                {accountRole === 'staff'
+                  ? 'Set your salon or studio base so nearby clients can discover and book you.'
+                  : 'Used to match you with verified specialists closest to your neighborhood.'}
+              </p>
+
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.65rem', marginBottom: '0.7rem' }}>
+                <div>
+                  <label style={labelStyle}>State *</label>
+                  <select
+                    value={selectedState}
+                    onChange={handleStateChange}
+                    style={{
+                      width: '100%',
+                      background: inputBg,
+                      color: textPrimary,
+                      border: `1px solid ${inputBorder}`,
+                      borderRadius: '12px',
+                      padding: '0.72rem 0.65rem',
+                      fontSize: '14px',
+                      fontFamily: 'Plus Jakarta Sans',
+                      fontWeight: 600,
+                      outline: 'none',
+                    }}
+                  >
+                    {SUPPORTED_STATES.map((s) => (
+                      <option key={s.name} value={s.name}>{s.label}</option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label style={labelStyle}>LGA / Area *</label>
+                  <select
+                    value={selectedLga}
+                    onChange={(e) => setSelectedLga(e.target.value)}
+                    style={{
+                      width: '100%',
+                      background: inputBg,
+                      color: textPrimary,
+                      border: `1px solid ${inputBorder}`,
+                      borderRadius: '12px',
+                      padding: '0.72rem 0.65rem',
+                      fontSize: '14px',
+                      fontFamily: 'Plus Jakarta Sans',
+                      fontWeight: 600,
+                      outline: 'none',
+                    }}
+                  >
+                    {(SUPPORTED_STATES.find((s) => s.name === selectedState)?.lgas || []).map((lga) => (
+                      <option key={lga} value={lga}>{lga}</option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label style={labelStyle}>
+                  {accountRole === 'staff' ? 'Studio / Salon Street Address *' : 'Street / Home Address'}
+                </label>
+                <div style={{ position: 'relative' }}>
+                  <MapPin size={15} style={inputIconStyle} />
+                  <input
+                    type="text"
+                    value={businessAddress}
+                    onChange={(e) => setBusinessAddress(e.target.value)}
+                    placeholder={accountRole === 'staff' ? 'e.g. Suite 4B, Admiralty Way, Lekki' : 'e.g. Victoria Island, Lagos'}
+                    required={accountRole === 'staff'}
+                    style={inputBaseStyle}
+                  />
+                </div>
+              </div>
             </div>
 
             {/* Specialty Craft Selector for Experts */}

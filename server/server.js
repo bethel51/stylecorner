@@ -3820,10 +3820,32 @@ app.get('/sitemap.xsl', (req, res) => {
   return res.status(404).type('text/plain').send('sitemap.xsl not found');
 });
 
-// Serve dist directory if built
-app.use(express.static(distPath));
+// Serve sw.js and index.html with zero HTTP caching so new deployments load immediately
+app.get('/sw.js', (req, res, next) => {
+  res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+  res.setHeader('Pragma', 'no-cache');
+  res.setHeader('Expires', '0');
+  next();
+});
+
+// Serve dist directory if built (immutable hashed assets, no-cache index.html)
+app.use(express.static(distPath, {
+  setHeaders: (res, filePath) => {
+    if (filePath.endsWith('index.html') || filePath.endsWith('sw.js')) {
+      res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+    } else if (filePath.includes(`${path.sep}assets${path.sep}`)) {
+      res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+    }
+  },
+}));
 // Serve public directory as static fallback
-app.use(express.static(publicPath));
+app.use(express.static(publicPath, {
+  setHeaders: (res, filePath) => {
+    if (filePath.endsWith('sw.js')) {
+      res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+    }
+  },
+}));
 
 // SPA Catch-all Route for client-side routing
 app.use((req, res, next) => {
@@ -3839,6 +3861,7 @@ app.use((req, res, next) => {
 
   const compiledIndex = path.join(distPath, 'index.html');
   if (require('fs').existsSync(compiledIndex)) {
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
     return res.sendFile(compiledIndex);
   }
 

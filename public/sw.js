@@ -1,4 +1,4 @@
-const CACHE_NAME = 'style-corner-v57';
+const CACHE_NAME = 'style-corner-v58';
 const PRECACHE_ASSETS = [
   '/',
   '/index.html',
@@ -60,10 +60,10 @@ self.addEventListener('fetch', (event) => {
 
   const url = new URL(event.request.url);
 
-  // Navigation requests (HTML) — Network First, wait for server (e.g. Render spin-up), fallback only when offline
+  // Navigation requests (HTML) — Network First bypassing HTTP cache so fresh deploys appear immediately
   if (event.request.mode === 'navigate' || url.pathname.endsWith('.html')) {
     event.respondWith(
-      fetch(event.request)
+      fetch(event.request, { cache: 'no-store' })
         .then((networkRes) => {
           if (networkRes && networkRes.status === 200) {
             const resClone = networkRes.clone();
