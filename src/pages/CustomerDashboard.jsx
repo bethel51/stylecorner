@@ -41,8 +41,6 @@ import { uploadToCloudinary } from '../services/cloudinary';
 import { PageContainer } from '../components/common/PageContainer';
 import { StatusBadge } from '../components/common/StatusBadge';
 import { StyleCornerLoader } from '../components/common/StyleCornerLoader';
-import { FacultyGreetingCard } from '../components/common/FacultyGreetingCard';
-import { FACULTIES } from '../utils/faculties';
 import { BottomSheet } from '../components/common/BottomSheet';
 import { PopupModal } from '../components/common/PopupModal';
 import { WithdrawFundsModal } from '../components/common/WithdrawFundsModal';
@@ -73,12 +71,6 @@ export const CustomerDashboard = () => {
   const [showActivitySheet, setShowActivitySheet] = useState(false);
 
   const [showProfileSheet, setShowProfileSheet] = useState(false);
-  const [showCampusSheet, setShowCampusSheet] = useState(false);
-  const [campusForm, setCampusForm] = useState({
-    faculty: user?.faculty || '',
-    department: user?.department || '',
-  });
-  const [savingCampus, setSavingCampus] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [showEnlargedAvatar, setShowEnlargedAvatar] = useState(false);
   const [deletingAccount, setDeletingAccount] = useState(false);
@@ -90,8 +82,6 @@ export const CustomerDashboard = () => {
     lastname: user?.lastname || '',
     phone: user?.phone || '',
     avatarUrl: user?.avatarUrl || '',
-    faculty: user?.faculty || '',
-    department: user?.department || '',
   });
 
   const [location, setLocation] = useState({
@@ -296,8 +286,6 @@ export const CustomerDashboard = () => {
         lastname: user.lastname || '',
         phone: user.phone || '',
         avatarUrl: user.avatarUrl || '',
-        faculty: user.faculty || '',
-        department: user.department || '',
       });
       setLocation({
         state: user.state || 'Lagos',
@@ -307,34 +295,6 @@ export const CustomerDashboard = () => {
       });
     }
   }, [user]);
-
-  const openCampusSheet = () => {
-    setCampusForm({
-      faculty: user?.faculty || '',
-      department: user?.department || '',
-    });
-    setShowCampusSheet(true);
-  };
-
-  const handleCampusSave = async (e) => {
-    e.preventDefault();
-    if (!campusForm.faculty.trim()) {
-      showToast('Please choose your faculty first.', 'error');
-      return;
-    }
-    setSavingCampus(true);
-    try {
-      await updateProfile({
-        faculty: campusForm.faculty.trim(),
-        department: (campusForm.department || '').trim(),
-      });
-      setShowCampusSheet(false);
-    } catch (err) {
-      showToast(err.message || 'Failed to save faculty & department', 'error');
-    } finally {
-      setSavingCampus(false);
-    }
-  };
 
   const handleProfileSubmit = async (e) => {
     e.preventDefault();
@@ -349,8 +309,6 @@ export const CustomerDashboard = () => {
         firstname: profileForm.firstname.trim(),
         lastname: (profileForm.lastname || '').trim(),
         phone: (profileForm.phone || '').trim(),
-        faculty: (profileForm.faculty || '').trim(),
-        department: (profileForm.department || '').trim(),
         state: location.state,
         lga: location.lga,
         street: (location.street || '').trim(),
@@ -401,20 +359,21 @@ export const CustomerDashboard = () => {
     <PageContainer title="Style Corner" onOpenAiMatcher={() => navigate('/ai-matcher')}>
       <div className="customer-dashboard-container">
 
-        {/* ── Top Utility Bar (Profile & Theme Switcher controlling site-wide Light/Dark mode) ── */}
-        <div style={{ marginBottom: '0.75rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem' }}>
-          <span
-            style={{
-              fontFamily: 'var(--font-heading)',
-              fontSize: '0.74rem',
-              fontWeight: 800,
-              color: 'var(--color-text-secondary)',
-              letterSpacing: '0.06em',
-              textTransform: 'uppercase',
-            }}
-          >
-            Dashboard
-          </span>
+        {/* ── Greeting Header with Theme Switcher (Ademola-style editorial typography) ── */}
+        <div style={{ marginBottom: '1.25rem', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+          <div>
+            <h1 style={{ fontFamily: 'var(--font-heading)', fontSize: '1.55rem', fontWeight: 800, color: 'var(--color-text-primary)', margin: '0 0 0.25rem', letterSpacing: '-0.025em', lineHeight: 1.2 }}>
+              {(() => {
+                const hour = new Date().getHours();
+                const greeting = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
+                const name = user?.firstname || user?.email?.split('@')[0] || 'there';
+                return `${greeting}, ${name} 👋`;
+              })()}
+            </h1>
+            <p style={{ fontFamily: 'var(--font-body)', color: 'var(--color-text-secondary)', fontSize: '0.84rem', margin: 0, fontWeight: 400, lineHeight: 1.55 }}>
+              Here's what's happening with your Style Corner.
+            </p>
+          </div>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexShrink: 0 }}>
             <button
@@ -426,8 +385,6 @@ export const CustomerDashboard = () => {
                     lastname: user.lastname || '',
                     phone: user.phone || '',
                     avatarUrl: user.avatarUrl || '',
-                    faculty: user.faculty || '',
-                    department: user.department || '',
                   });
                   setLocation({
                     state: user.state || 'Lagos',
@@ -442,13 +399,13 @@ export const CustomerDashboard = () => {
                 background: 'var(--color-surface)',
                 border: '1px solid var(--color-border)',
                 borderRadius: '20px',
-                padding: '0.4rem 0.75rem',
-                minHeight: '38px',
+                padding: '0.45rem 0.75rem',
+                minHeight: '44px',
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: '0.35rem',
                 color: 'var(--color-text-primary)',
-                fontSize: '0.74rem',
+                fontSize: '0.75rem',
                 fontFamily: 'var(--font-heading)',
                 fontWeight: 700,
                 cursor: 'pointer',
@@ -469,13 +426,13 @@ export const CustomerDashboard = () => {
                 background: 'var(--color-surface)',
                 border: '1px solid var(--color-border)',
                 borderRadius: '20px',
-                padding: '0.4rem 0.85rem',
-                minHeight: '38px',
+                padding: '0.45rem 0.85rem',
+                minHeight: '44px',
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: '0.4rem',
                 color: 'var(--color-text-secondary)',
-                fontSize: '0.74rem',
+                fontSize: '0.75rem',
                 fontFamily: 'var(--font-heading)',
                 fontWeight: 600,
                 cursor: 'pointer',
@@ -490,73 +447,6 @@ export const CustomerDashboard = () => {
             </button>
           </div>
         </div>
-
-        {/* ── Blue Faculty Hero Greeting Card ── */}
-        <FacultyGreetingCard
-          firstname={user?.firstname}
-          email={user?.email}
-          faculty={user?.faculty}
-          department={user?.department}
-          isDark={isDark}
-          onPrimaryAction={() => navigate('/booking')}
-          onEditFaculty={openCampusSheet}
-          primaryLabel="Book a Service"
-        />
-
-        {/* Quick 1-Tap Setup Prompt for Already-Registered Accounts without a Faculty yet */}
-        {!user?.faculty && (
-          <div
-            onClick={openCampusSheet}
-            role="button"
-            tabIndex={0}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' || e.key === ' ') {
-                e.preventDefault();
-                openCampusSheet();
-              }
-            }}
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              gap: '0.75rem',
-              padding: '0.85rem 1rem',
-              borderRadius: '16px',
-              marginTop: '-0.65rem',
-              marginBottom: '1.15rem',
-              cursor: 'pointer',
-              background: isDark
-                ? 'linear-gradient(135deg, rgba(37, 99, 235, 0.14), rgba(59, 130, 246, 0.06))'
-                : 'linear-gradient(135deg, #eff6ff, #f8fbff)',
-              border: isDark
-                ? '1px dashed rgba(96, 165, 250, 0.45)'
-                : '1px dashed rgba(37, 99, 235, 0.35)',
-            }}
-          >
-            <div style={{ minWidth: 0 }}>
-              <div style={{ fontFamily: 'var(--font-heading)', fontSize: '0.82rem', fontWeight: 800, color: isDark ? '#93c5fd' : '#1d4ed8', marginBottom: '0.12rem' }}>
-                Add Your Faculty &amp; Department
-              </div>
-              <div style={{ fontFamily: 'var(--font-body)', fontSize: '0.73rem', color: 'var(--color-text-secondary)' }}>
-                Already registered? Tap here to display your faculty building on your card above.
-              </div>
-            </div>
-            <span
-              style={{
-                flexShrink: 0,
-                padding: '0.42rem 0.8rem',
-                borderRadius: '50px',
-                background: '#2563eb',
-                color: '#ffffff',
-                fontSize: '0.73rem',
-                fontWeight: 800,
-                fontFamily: 'Plus Jakarta Sans',
-              }}
-            >
-              Set Now
-            </span>
-          </div>
-        )}
 
 
         {/* ── Upcoming Appointment Card (Real Data & Live Status Sync) ── */}
@@ -1928,33 +1818,6 @@ export const CustomerDashboard = () => {
             <input type="tel" value={profileForm.phone} onChange={(e) => setProfileForm({ ...profileForm, phone: e.target.value })} className="app-input" style={{ fontSize: '16px' }} />
           </div>
 
-          <div className="app-input-group">
-            <label className="app-label">Faculty</label>
-            <select
-              value={profileForm.faculty || ''}
-              onChange={(e) => setProfileForm({ ...profileForm, faculty: e.target.value })}
-              className="app-input"
-              style={{ fontSize: '15px' }}
-            >
-              <option value="">-- Select your Faculty --</option>
-              {FACULTIES.map((fac) => (
-                <option key={fac.id} value={fac.name}>{fac.name}</option>
-              ))}
-            </select>
-          </div>
-
-          <div className="app-input-group">
-            <label className="app-label">Department (Type Manually)</label>
-            <input
-              type="text"
-              value={profileForm.department || ''}
-              onChange={(e) => setProfileForm({ ...profileForm, department: e.target.value })}
-              placeholder="e.g. Computer Science, Nursing, Law"
-              className="app-input"
-              style={{ fontSize: '16px' }}
-            />
-          </div>
-
           {/* Delivery Location Section */}
           <div style={{ background: isDark ? 'rgba(245, 185, 66, 0.06)' : '#faf9f5', borderRadius: '16px', padding: '0.85rem', border: '1px solid rgba(212,175,55,0.3)', marginBottom: '1rem' }}>
             <label className="app-label" style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', color: isDark ? '#ffffff' : '#171717', fontWeight: 800, marginBottom: '0.65rem' }}>
@@ -1965,80 +1828,6 @@ export const CustomerDashboard = () => {
 
           <button type="submit" disabled={savingProfile} className="app-btn app-btn-primary" style={{ marginTop: '0.5rem', minHeight: '48px', touchAction: 'manipulation' }}>
             {savingProfile ? 'Saving Profile & Location...' : 'Save Profile & Location'}
-          </button>
-        </form>
-      </BottomSheet>
-
-      {/* Dedicated Fast Faculty & Department Sheet (ideal for existing student accounts) */}
-      <BottomSheet isOpen={showCampusSheet} onClose={() => setShowCampusSheet(false)} title="Campus Faculty & Department">
-        <form onSubmit={handleCampusSave} noValidate>
-          <p style={{ fontSize: '0.78rem', color: 'var(--color-text-secondary)', margin: '0 0 0.9rem', lineHeight: 1.45 }}>
-            Select your faculty and manually type your department to update your dashboard hero card.
-          </p>
-
-          <div className="app-input-group">
-            <label className="app-label">Select Faculty *</label>
-            <select
-              value={campusForm.faculty}
-              onChange={(e) => setCampusForm({ ...campusForm, faculty: e.target.value })}
-              className="app-input"
-              style={{ fontSize: '15px' }}
-              required
-            >
-              <option value="">-- Choose your Faculty --</option>
-              {FACULTIES.map((fac) => (
-                <option key={fac.id} value={fac.name}>{fac.name}</option>
-              ))}
-            </select>
-          </div>
-
-          <div className="app-input-group">
-            <label className="app-label">Department (Type Manually)</label>
-            <input
-              type="text"
-              value={campusForm.department}
-              onChange={(e) => setCampusForm({ ...campusForm, department: e.target.value })}
-              placeholder="e.g. Computer Science, Nursing, Law"
-              className="app-input"
-              style={{ fontSize: '16px' }}
-            />
-          </div>
-
-          {campusForm.faculty && (
-            <div style={{ marginBottom: '1rem' }}>
-              <div style={{ fontSize: '0.68rem', fontWeight: 800, color: isDark ? '#93c5fd' : '#1d4ed8', textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: '0.4rem' }}>
-                Card Preview
-              </div>
-              <FacultyGreetingCard
-                firstname={user?.firstname}
-                email={user?.email}
-                faculty={campusForm.faculty}
-                department={campusForm.department}
-                isDark={isDark}
-                primaryLabel="Book a Service"
-                previewMode
-              />
-            </div>
-          )}
-
-          <button
-            type="submit"
-            disabled={savingCampus}
-            style={{
-              width: '100%',
-              minHeight: '48px',
-              borderRadius: '14px',
-              border: 'none',
-              background: 'linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%)',
-              color: '#ffffff',
-              fontFamily: 'Plus Jakarta Sans',
-              fontSize: '0.92rem',
-              fontWeight: 800,
-              cursor: savingCampus ? 'wait' : 'pointer',
-              boxShadow: '0 8px 20px rgba(37, 99, 235, 0.3)',
-            }}
-          >
-            {savingCampus ? 'Saving Campus Card...' : 'Save Faculty & Department'}
           </button>
         </form>
       </BottomSheet>

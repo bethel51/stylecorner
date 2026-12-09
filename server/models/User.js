@@ -12,8 +12,6 @@ const userSchema = new mongoose.Schema({
   title: { type: String, default: '' },
   bio: { type: String, default: '' },
   location: { type: String, default: '' },
-  faculty: { type: String, default: '' },
-  department: { type: String, default: '' },
   state: { type: String, default: 'Lagos' },
   lga: { type: String, default: 'Ikeja' },
   street: { type: String, default: '' },

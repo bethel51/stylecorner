@@ -366,7 +366,7 @@ async function getUniqueReferralCode(firstname) {
 // Register User
 app.post('/api/auth/register', authLimiter, async (req, res) => {
   try {
-    const { firstname, lastname, email, password, phone, role, services, state, lga, address, businessAddress, location, faculty, department, referralCode, ref } = req.body;
+    const { firstname, lastname, email, password, phone, role, services, state, lga, address, businessAddress, location, referralCode, ref } = req.body;
     const cleanEmail = (email || '').trim().toLowerCase();
 
     if (!cleanEmail || !password || !firstname) {
@@ -422,8 +422,6 @@ app.post('/api/auth/register', authLimiter, async (req, res) => {
       address: resolvedAddress,
       businessAddress: resolvedAddress,
       location: (location || `${assignedLga}, ${assignedState}`).trim(),
-      faculty: (faculty || '').trim(),
-      department: (department || '').trim(),
       specialties: expertSpecialties,
       services: expertSpecialties.map(spec => ({ name: spec, price: '' })),
       isVerified: false,
@@ -715,7 +713,7 @@ app.get('/api/auth/me', authenticateToken, async (req, res) => {
 // Update user profile
 app.put('/api/users/profile', authenticateToken, async (req, res) => {
   try {
-    const { firstname, lastname, phone, avatarUrl, coverImage, title, bio, location, faculty, department, state, lga, street, houseNumber, address, businessAddress, services, specialties, businessName } = req.body;
+    const { firstname, lastname, phone, avatarUrl, coverImage, title, bio, location, state, lga, street, houseNumber, address, businessAddress, services, specialties, businessName } = req.body;
     
     const updatePayload = {};
     if (firstname !== undefined) {
@@ -732,8 +730,6 @@ app.put('/api/users/profile', authenticateToken, async (req, res) => {
     if (title !== undefined) updatePayload.title = String(title).trim();
     if (bio !== undefined) updatePayload.bio = String(bio).trim();
     if (location !== undefined) updatePayload.location = String(location).trim();
-    if (faculty !== undefined) updatePayload.faculty = String(faculty).trim();
-    if (department !== undefined) updatePayload.department = String(department).trim();
     if (state !== undefined) updatePayload.state = state;
     if (lga !== undefined) updatePayload.lga = lga;
     if (street !== undefined) updatePayload.street = String(street).trim();
@@ -3820,32 +3816,10 @@ app.get('/sitemap.xsl', (req, res) => {
   return res.status(404).type('text/plain').send('sitemap.xsl not found');
 });
 
-// Serve sw.js and index.html with zero HTTP caching so new deployments load immediately
-app.get('/sw.js', (req, res, next) => {
-  res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
-  res.setHeader('Pragma', 'no-cache');
-  res.setHeader('Expires', '0');
-  next();
-});
-
-// Serve dist directory if built (immutable hashed assets, no-cache index.html)
-app.use(express.static(distPath, {
-  setHeaders: (res, filePath) => {
-    if (filePath.endsWith('index.html') || filePath.endsWith('sw.js')) {
-      res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
-    } else if (filePath.includes(`${path.sep}assets${path.sep}`)) {
-      res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
-    }
-  },
-}));
+// Serve dist directory if built
+app.use(express.static(distPath));
 // Serve public directory as static fallback
-app.use(express.static(publicPath, {
-  setHeaders: (res, filePath) => {
-    if (filePath.endsWith('sw.js')) {
-      res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
-    }
-  },
-}));
+app.use(express.static(publicPath));
 
 // SPA Catch-all Route for client-side routing
 app.use((req, res, next) => {
@@ -3861,7 +3835,6 @@ app.use((req, res, next) => {
 
   const compiledIndex = path.join(distPath, 'index.html');
   if (require('fs').existsSync(compiledIndex)) {
-    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
     return res.sendFile(compiledIndex);
   }
 
