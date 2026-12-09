@@ -73,6 +73,12 @@ export const CustomerDashboard = () => {
   const [showActivitySheet, setShowActivitySheet] = useState(false);
 
   const [showProfileSheet, setShowProfileSheet] = useState(false);
+  const [showCampusSheet, setShowCampusSheet] = useState(false);
+  const [campusForm, setCampusForm] = useState({
+    faculty: user?.faculty || '',
+    department: user?.department || '',
+  });
+  const [savingCampus, setSavingCampus] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [showEnlargedAvatar, setShowEnlargedAvatar] = useState(false);
   const [deletingAccount, setDeletingAccount] = useState(false);
@@ -302,6 +308,34 @@ export const CustomerDashboard = () => {
     }
   }, [user]);
 
+  const openCampusSheet = () => {
+    setCampusForm({
+      faculty: user?.faculty || '',
+      department: user?.department || '',
+    });
+    setShowCampusSheet(true);
+  };
+
+  const handleCampusSave = async (e) => {
+    e.preventDefault();
+    if (!campusForm.faculty.trim()) {
+      showToast('Please choose your faculty first.', 'error');
+      return;
+    }
+    setSavingCampus(true);
+    try {
+      await updateProfile({
+        faculty: campusForm.faculty.trim(),
+        department: (campusForm.department || '').trim(),
+      });
+      setShowCampusSheet(false);
+    } catch (err) {
+      showToast(err.message || 'Failed to save faculty & department', 'error');
+    } finally {
+      setSavingCampus(false);
+    }
+  };
+
   const handleProfileSubmit = async (e) => {
     e.preventDefault();
     if (!profileForm.firstname.trim()) {
@@ -465,21 +499,64 @@ export const CustomerDashboard = () => {
           department={user?.department}
           isDark={isDark}
           onPrimaryAction={() => navigate('/booking')}
-          onEditFaculty={() => {
-            if (user) {
-              setProfileForm({
-                firstname: user.firstname || '',
-                lastname: user.lastname || '',
-                phone: user.phone || '',
-                avatarUrl: user.avatarUrl || '',
-                faculty: user.faculty || '',
-                department: user.department || '',
-              });
-            }
-            setShowProfileSheet(true);
-          }}
+          onEditFaculty={openCampusSheet}
           primaryLabel="Book a Service"
         />
+
+        {/* Quick 1-Tap Setup Prompt for Already-Registered Accounts without a Faculty yet */}
+        {!user?.faculty && (
+          <div
+            onClick={openCampusSheet}
+            role="button"
+            tabIndex={0}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                openCampusSheet();
+              }
+            }}
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: '0.75rem',
+              padding: '0.85rem 1rem',
+              borderRadius: '16px',
+              marginTop: '-0.65rem',
+              marginBottom: '1.15rem',
+              cursor: 'pointer',
+              background: isDark
+                ? 'linear-gradient(135deg, rgba(37, 99, 235, 0.14), rgba(59, 130, 246, 0.06))'
+                : 'linear-gradient(135deg, #eff6ff, #f8fbff)',
+              border: isDark
+                ? '1px dashed rgba(96, 165, 250, 0.45)'
+                : '1px dashed rgba(37, 99, 235, 0.35)',
+            }}
+          >
+            <div style={{ minWidth: 0 }}>
+              <div style={{ fontFamily: 'var(--font-heading)', fontSize: '0.82rem', fontWeight: 800, color: isDark ? '#93c5fd' : '#1d4ed8', marginBottom: '0.12rem' }}>
+                Add Your Faculty &amp; Department
+              </div>
+              <div style={{ fontFamily: 'var(--font-body)', fontSize: '0.73rem', color: 'var(--color-text-secondary)' }}>
+                Already registered? Tap here to display your faculty building on your card above.
+              </div>
+            </div>
+            <span
+              style={{
+                flexShrink: 0,
+                padding: '0.42rem 0.8rem',
+                borderRadius: '50px',
+                background: '#2563eb',
+                color: '#ffffff',
+                fontSize: '0.73rem',
+                fontWeight: 800,
+                fontFamily: 'Plus Jakarta Sans',
+              }}
+            >
+              Set Now
+            </span>
+          </div>
+        )}
 
 
         {/* ── Upcoming Appointment Card (Real Data & Live Status Sync) ── */}
@@ -1888,6 +1965,80 @@ export const CustomerDashboard = () => {
 
           <button type="submit" disabled={savingProfile} className="app-btn app-btn-primary" style={{ marginTop: '0.5rem', minHeight: '48px', touchAction: 'manipulation' }}>
             {savingProfile ? 'Saving Profile & Location...' : 'Save Profile & Location'}
+          </button>
+        </form>
+      </BottomSheet>
+
+      {/* Dedicated Fast Faculty & Department Sheet (ideal for existing student accounts) */}
+      <BottomSheet isOpen={showCampusSheet} onClose={() => setShowCampusSheet(false)} title="Campus Faculty & Department">
+        <form onSubmit={handleCampusSave} noValidate>
+          <p style={{ fontSize: '0.78rem', color: 'var(--color-text-secondary)', margin: '0 0 0.9rem', lineHeight: 1.45 }}>
+            Select your faculty and manually type your department to update your dashboard hero card.
+          </p>
+
+          <div className="app-input-group">
+            <label className="app-label">Select Faculty *</label>
+            <select
+              value={campusForm.faculty}
+              onChange={(e) => setCampusForm({ ...campusForm, faculty: e.target.value })}
+              className="app-input"
+              style={{ fontSize: '15px' }}
+              required
+            >
+              <option value="">-- Choose your Faculty --</option>
+              {FACULTIES.map((fac) => (
+                <option key={fac.id} value={fac.name}>{fac.name}</option>
+              ))}
+            </select>
+          </div>
+
+          <div className="app-input-group">
+            <label className="app-label">Department (Type Manually)</label>
+            <input
+              type="text"
+              value={campusForm.department}
+              onChange={(e) => setCampusForm({ ...campusForm, department: e.target.value })}
+              placeholder="e.g. Computer Science, Nursing, Law"
+              className="app-input"
+              style={{ fontSize: '16px' }}
+            />
+          </div>
+
+          {campusForm.faculty && (
+            <div style={{ marginBottom: '1rem' }}>
+              <div style={{ fontSize: '0.68rem', fontWeight: 800, color: isDark ? '#93c5fd' : '#1d4ed8', textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: '0.4rem' }}>
+                Card Preview
+              </div>
+              <FacultyGreetingCard
+                firstname={user?.firstname}
+                email={user?.email}
+                faculty={campusForm.faculty}
+                department={campusForm.department}
+                isDark={isDark}
+                primaryLabel="Book a Service"
+                previewMode
+              />
+            </div>
+          )}
+
+          <button
+            type="submit"
+            disabled={savingCampus}
+            style={{
+              width: '100%',
+              minHeight: '48px',
+              borderRadius: '14px',
+              border: 'none',
+              background: 'linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%)',
+              color: '#ffffff',
+              fontFamily: 'Plus Jakarta Sans',
+              fontSize: '0.92rem',
+              fontWeight: 800,
+              cursor: savingCampus ? 'wait' : 'pointer',
+              boxShadow: '0 8px 20px rgba(37, 99, 235, 0.3)',
+            }}
+          >
+            {savingCampus ? 'Saving Campus Card...' : 'Save Faculty & Department'}
           </button>
         </form>
       </BottomSheet>
