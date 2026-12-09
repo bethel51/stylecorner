@@ -14,12 +14,16 @@ import {
   EyeOff,
   MapPin,
   ShieldCheck,
+  GraduationCap,
+  Building2,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import { api } from '../services/api';
 import { PageContainer } from '../components/common/PageContainer';
 import { SUPPORTED_STATES } from '../utils/locations';
+import { FACULTIES, getFacultyMeta } from '../utils/faculties';
+import { FacultyGreetingCard } from '../components/common/FacultyGreetingCard';
 
 const EXPERT_SERVICES = [
   {
@@ -95,6 +99,8 @@ export const Signup = () => {
   const [selectedState, setSelectedState] = useState('Lagos');
   const [selectedLga, setSelectedLga] = useState('Ikeja');
   const [businessAddress, setBusinessAddress] = useState('');
+  const [selectedFaculty, setSelectedFaculty] = useState('');
+  const [department, setDepartment] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
   // Referral code state
@@ -178,6 +184,8 @@ export const Signup = () => {
         address: businessAddress.trim(),
         businessAddress: businessAddress.trim(),
         location: `${selectedLga}, ${selectedState}`,
+        faculty: selectedFaculty.trim(),
+        department: department.trim(),
         referralCode: referralCode.trim(),
       });
       showToast('Registration successful! Check your email for OTP code.', 'success');
@@ -596,6 +604,105 @@ export const Signup = () => {
                   />
                 </div>
               </div>
+            </div>
+
+            {/* Faculty & Department Selection + Live Card Preview */}
+            <div
+              style={{
+                padding: '1.05rem',
+                borderRadius: '18px',
+                background: isDark ? 'rgba(37, 99, 235, 0.06)' : 'rgba(239, 246, 255, 0.72)',
+                border: isDark ? '1px solid rgba(59, 130, 246, 0.25)' : '1px solid rgba(59, 130, 246, 0.22)',
+                marginBottom: '1rem',
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.35rem', gap: '0.5rem' }}>
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.38rem', color: textPrimary, fontWeight: 800, fontSize: '0.84rem', fontFamily: 'Plus Jakarta Sans' }}>
+                  <GraduationCap size={15} color={isDark ? '#60a5fa' : '#2563eb'} />
+                  Faculty &amp; Department
+                </span>
+                <span style={{ fontSize: '0.66rem', color: isDark ? '#93c5fd' : '#1d4ed8', fontWeight: 800, fontFamily: 'Plus Jakarta Sans', background: isDark ? 'rgba(59,130,246,0.16)' : 'rgba(37,99,235,0.1)', padding: '0.16rem 0.55rem', borderRadius: '50px' }}>
+                  Campus Card
+                </span>
+              </div>
+              <p style={{ fontSize: '0.73rem', color: textSecondary, margin: '0 0 0.78rem', lineHeight: 1.4 }}>
+                Choose your faculty and type your department manually to personalize your dashboard card.
+              </p>
+
+              <div style={{ marginBottom: '0.7rem' }}>
+                <label style={labelStyle}>Select Faculty</label>
+                <div style={{ position: 'relative' }}>
+                  <Building2 size={15} style={inputIconStyle} />
+                  <select
+                    value={selectedFaculty}
+                    onChange={(e) => setSelectedFaculty(e.target.value)}
+                    style={{
+                      width: '100%',
+                      background: inputBg,
+                      color: textPrimary,
+                      border: `1px solid ${inputBorder}`,
+                      borderRadius: '13px',
+                      padding: '0.76rem 0.85rem 0.76rem 2.35rem',
+                      fontSize: '14px',
+                      fontFamily: 'Plus Jakarta Sans',
+                      fontWeight: 600,
+                      outline: 'none',
+                    }}
+                  >
+                    <option value="">-- Choose your Faculty --</option>
+                    {FACULTIES.map((fac) => (
+                      <option key={fac.id} value={fac.name}>
+                        {fac.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              <div style={{ marginBottom: selectedFaculty ? '0.85rem' : 0 }}>
+                <label style={labelStyle}>Department (Type Manually)</label>
+                <div style={{ position: 'relative' }}>
+                  <GraduationCap size={15} style={inputIconStyle} />
+                  <input
+                    type="text"
+                    value={department}
+                    onChange={(e) => setDepartment(e.target.value)}
+                    placeholder="Type your department (e.g. Computer Science, Nursing, Law)"
+                    style={inputBaseStyle}
+                  />
+                </div>
+              </div>
+
+              {selectedFaculty && (
+                <div>
+                  <div
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      marginBottom: '0.45rem',
+                      fontSize: '0.68rem',
+                      fontWeight: 700,
+                      color: isDark ? '#93c5fd' : '#1d4ed8',
+                      fontFamily: 'Plus Jakarta Sans',
+                      letterSpacing: '0.03em',
+                      textTransform: 'uppercase',
+                    }}
+                  >
+                    <span>Live Dashboard Card Preview</span>
+                    <span>{getFacultyMeta(selectedFaculty)?.image ? 'Building Matched' : 'Image Pending'}</span>
+                  </div>
+                  <FacultyGreetingCard
+                    firstname={form.firstname || 'You'}
+                    email={form.email}
+                    faculty={selectedFaculty}
+                    department={department}
+                    isDark={isDark}
+                    primaryLabel="Book a Service"
+                    previewMode
+                  />
+                </div>
+              )}
             </div>
 
             {/* Specialty Craft Selector for Experts */}

@@ -366,7 +366,7 @@ async function getUniqueReferralCode(firstname) {
 // Register User
 app.post('/api/auth/register', authLimiter, async (req, res) => {
   try {
-    const { firstname, lastname, email, password, phone, role, services, state, lga, address, businessAddress, location, referralCode, ref } = req.body;
+    const { firstname, lastname, email, password, phone, role, services, state, lga, address, businessAddress, location, faculty, department, referralCode, ref } = req.body;
     const cleanEmail = (email || '').trim().toLowerCase();
 
     if (!cleanEmail || !password || !firstname) {
@@ -422,6 +422,8 @@ app.post('/api/auth/register', authLimiter, async (req, res) => {
       address: resolvedAddress,
       businessAddress: resolvedAddress,
       location: (location || `${assignedLga}, ${assignedState}`).trim(),
+      faculty: (faculty || '').trim(),
+      department: (department || '').trim(),
       specialties: expertSpecialties,
       services: expertSpecialties.map(spec => ({ name: spec, price: '' })),
       isVerified: false,
@@ -713,7 +715,7 @@ app.get('/api/auth/me', authenticateToken, async (req, res) => {
 // Update user profile
 app.put('/api/users/profile', authenticateToken, async (req, res) => {
   try {
-    const { firstname, lastname, phone, avatarUrl, coverImage, title, bio, location, state, lga, street, houseNumber, address, businessAddress, services, specialties, businessName } = req.body;
+    const { firstname, lastname, phone, avatarUrl, coverImage, title, bio, location, faculty, department, state, lga, street, houseNumber, address, businessAddress, services, specialties, businessName } = req.body;
     
     const updatePayload = {};
     if (firstname !== undefined) {
@@ -730,6 +732,8 @@ app.put('/api/users/profile', authenticateToken, async (req, res) => {
     if (title !== undefined) updatePayload.title = String(title).trim();
     if (bio !== undefined) updatePayload.bio = String(bio).trim();
     if (location !== undefined) updatePayload.location = String(location).trim();
+    if (faculty !== undefined) updatePayload.faculty = String(faculty).trim();
+    if (department !== undefined) updatePayload.department = String(department).trim();
     if (state !== undefined) updatePayload.state = state;
     if (lga !== undefined) updatePayload.lga = lga;
     if (street !== undefined) updatePayload.street = String(street).trim();

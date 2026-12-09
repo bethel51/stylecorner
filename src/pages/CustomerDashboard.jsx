@@ -41,6 +41,8 @@ import { uploadToCloudinary } from '../services/cloudinary';
 import { PageContainer } from '../components/common/PageContainer';
 import { StatusBadge } from '../components/common/StatusBadge';
 import { StyleCornerLoader } from '../components/common/StyleCornerLoader';
+import { FacultyGreetingCard } from '../components/common/FacultyGreetingCard';
+import { FACULTIES } from '../utils/faculties';
 import { BottomSheet } from '../components/common/BottomSheet';
 import { PopupModal } from '../components/common/PopupModal';
 import { WithdrawFundsModal } from '../components/common/WithdrawFundsModal';
@@ -82,6 +84,8 @@ export const CustomerDashboard = () => {
     lastname: user?.lastname || '',
     phone: user?.phone || '',
     avatarUrl: user?.avatarUrl || '',
+    faculty: user?.faculty || '',
+    department: user?.department || '',
   });
 
   const [location, setLocation] = useState({
@@ -286,6 +290,8 @@ export const CustomerDashboard = () => {
         lastname: user.lastname || '',
         phone: user.phone || '',
         avatarUrl: user.avatarUrl || '',
+        faculty: user.faculty || '',
+        department: user.department || '',
       });
       setLocation({
         state: user.state || 'Lagos',
@@ -309,6 +315,8 @@ export const CustomerDashboard = () => {
         firstname: profileForm.firstname.trim(),
         lastname: (profileForm.lastname || '').trim(),
         phone: (profileForm.phone || '').trim(),
+        faculty: (profileForm.faculty || '').trim(),
+        department: (profileForm.department || '').trim(),
         state: location.state,
         lga: location.lga,
         street: (location.street || '').trim(),
@@ -359,21 +367,20 @@ export const CustomerDashboard = () => {
     <PageContainer title="Style Corner" onOpenAiMatcher={() => navigate('/ai-matcher')}>
       <div className="customer-dashboard-container">
 
-        {/* ── Greeting Header with Theme Switcher (Ademola-style editorial typography) ── */}
-        <div style={{ marginBottom: '1.25rem', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-          <div>
-            <h1 style={{ fontFamily: 'var(--font-heading)', fontSize: '1.55rem', fontWeight: 800, color: 'var(--color-text-primary)', margin: '0 0 0.25rem', letterSpacing: '-0.025em', lineHeight: 1.2 }}>
-              {(() => {
-                const hour = new Date().getHours();
-                const greeting = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
-                const name = user?.firstname || user?.email?.split('@')[0] || 'there';
-                return `${greeting}, ${name} 👋`;
-              })()}
-            </h1>
-            <p style={{ fontFamily: 'var(--font-body)', color: 'var(--color-text-secondary)', fontSize: '0.84rem', margin: 0, fontWeight: 400, lineHeight: 1.55 }}>
-              Here's what's happening with your Style Corner.
-            </p>
-          </div>
+        {/* ── Top Utility Bar (Profile & Theme Switcher controlling site-wide Light/Dark mode) ── */}
+        <div style={{ marginBottom: '0.75rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem' }}>
+          <span
+            style={{
+              fontFamily: 'var(--font-heading)',
+              fontSize: '0.74rem',
+              fontWeight: 800,
+              color: 'var(--color-text-secondary)',
+              letterSpacing: '0.06em',
+              textTransform: 'uppercase',
+            }}
+          >
+            Dashboard
+          </span>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexShrink: 0 }}>
             <button
@@ -385,6 +392,8 @@ export const CustomerDashboard = () => {
                     lastname: user.lastname || '',
                     phone: user.phone || '',
                     avatarUrl: user.avatarUrl || '',
+                    faculty: user.faculty || '',
+                    department: user.department || '',
                   });
                   setLocation({
                     state: user.state || 'Lagos',
@@ -399,13 +408,13 @@ export const CustomerDashboard = () => {
                 background: 'var(--color-surface)',
                 border: '1px solid var(--color-border)',
                 borderRadius: '20px',
-                padding: '0.45rem 0.75rem',
-                minHeight: '44px',
+                padding: '0.4rem 0.75rem',
+                minHeight: '38px',
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: '0.35rem',
                 color: 'var(--color-text-primary)',
-                fontSize: '0.75rem',
+                fontSize: '0.74rem',
                 fontFamily: 'var(--font-heading)',
                 fontWeight: 700,
                 cursor: 'pointer',
@@ -426,13 +435,13 @@ export const CustomerDashboard = () => {
                 background: 'var(--color-surface)',
                 border: '1px solid var(--color-border)',
                 borderRadius: '20px',
-                padding: '0.45rem 0.85rem',
-                minHeight: '44px',
+                padding: '0.4rem 0.85rem',
+                minHeight: '38px',
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: '0.4rem',
                 color: 'var(--color-text-secondary)',
-                fontSize: '0.75rem',
+                fontSize: '0.74rem',
                 fontFamily: 'var(--font-heading)',
                 fontWeight: 600,
                 cursor: 'pointer',
@@ -447,6 +456,30 @@ export const CustomerDashboard = () => {
             </button>
           </div>
         </div>
+
+        {/* ── Blue Faculty Hero Greeting Card ── */}
+        <FacultyGreetingCard
+          firstname={user?.firstname}
+          email={user?.email}
+          faculty={user?.faculty}
+          department={user?.department}
+          isDark={isDark}
+          onPrimaryAction={() => navigate('/booking')}
+          onEditFaculty={() => {
+            if (user) {
+              setProfileForm({
+                firstname: user.firstname || '',
+                lastname: user.lastname || '',
+                phone: user.phone || '',
+                avatarUrl: user.avatarUrl || '',
+                faculty: user.faculty || '',
+                department: user.department || '',
+              });
+            }
+            setShowProfileSheet(true);
+          }}
+          primaryLabel="Book a Service"
+        />
 
 
         {/* ── Upcoming Appointment Card (Real Data & Live Status Sync) ── */}
@@ -1816,6 +1849,33 @@ export const CustomerDashboard = () => {
           <div className="app-input-group">
             <label className="app-label">Phone Number</label>
             <input type="tel" value={profileForm.phone} onChange={(e) => setProfileForm({ ...profileForm, phone: e.target.value })} className="app-input" style={{ fontSize: '16px' }} />
+          </div>
+
+          <div className="app-input-group">
+            <label className="app-label">Faculty</label>
+            <select
+              value={profileForm.faculty || ''}
+              onChange={(e) => setProfileForm({ ...profileForm, faculty: e.target.value })}
+              className="app-input"
+              style={{ fontSize: '15px' }}
+            >
+              <option value="">-- Select your Faculty --</option>
+              {FACULTIES.map((fac) => (
+                <option key={fac.id} value={fac.name}>{fac.name}</option>
+              ))}
+            </select>
+          </div>
+
+          <div className="app-input-group">
+            <label className="app-label">Department (Type Manually)</label>
+            <input
+              type="text"
+              value={profileForm.department || ''}
+              onChange={(e) => setProfileForm({ ...profileForm, department: e.target.value })}
+              placeholder="e.g. Computer Science, Nursing, Law"
+              className="app-input"
+              style={{ fontSize: '16px' }}
+            />
           </div>
 
           {/* Delivery Location Section */}

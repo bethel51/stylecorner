@@ -38,6 +38,7 @@ import { PopupModal } from '../components/common/PopupModal';
 import { api } from '../services/api';
 import { getFavoritesCount, subscribeToFavorites } from '../utils/favorites';
 import { LocationSelector } from '../components/store/LocationSelector';
+import { FACULTIES } from '../utils/faculties';
 
 export const Profile = () => {
   const navigate = useNavigate();
@@ -49,6 +50,8 @@ export const Profile = () => {
     lastname: user?.lastname || '',
     phone: user?.phone || '',
     avatarUrl: user?.avatarUrl || '',
+    faculty: user?.faculty || '',
+    department: user?.department || '',
   });
 
   const [profileLocation, setProfileLocation] = useState({
@@ -145,6 +148,8 @@ export const Profile = () => {
         lastname: user.lastname || '',
         phone: user.phone || '',
         avatarUrl: user.avatarUrl || '',
+        faculty: user.faculty || '',
+        department: user.department || '',
       });
       setProfileLocation({
         state: user.state || 'Lagos',
@@ -193,6 +198,8 @@ export const Profile = () => {
         firstname: profileForm.firstname.trim(),
         lastname: (profileForm.lastname || '').trim(),
         phone: (profileForm.phone || '').trim(),
+        faculty: (profileForm.faculty || '').trim(),
+        department: (profileForm.department || '').trim(),
         state: profileLocation.state,
         lga: profileLocation.lga,
         street: (profileLocation.street || '').trim(),
@@ -613,6 +620,31 @@ export const Profile = () => {
               value={profileForm.phone}
               placeholder="+234 800 000 0000"
               onChange={(e) => setProfileForm({ ...profileForm, phone: e.target.value })}
+            />
+          </div>
+
+          <div className="app-input-group">
+            <label className="app-label">Faculty</label>
+            <select
+              className="app-input"
+              value={profileForm.faculty || ''}
+              onChange={(e) => setProfileForm({ ...profileForm, faculty: e.target.value })}
+            >
+              <option value="">-- Select your Faculty --</option>
+              {FACULTIES.map((fac) => (
+                <option key={fac.id} value={fac.name}>{fac.name}</option>
+              ))}
+            </select>
+          </div>
+
+          <div className="app-input-group">
+            <label className="app-label">Department (Type Manually)</label>
+            <input
+              type="text"
+              className="app-input"
+              value={profileForm.department || ''}
+              placeholder="e.g. Computer Science, Law, Nursing"
+              onChange={(e) => setProfileForm({ ...profileForm, department: e.target.value })}
             />
           </div>
 
