@@ -12,7 +12,6 @@ import { PageContainer } from '../components/common/PageContainer';
 import { OptimizedImage } from '../components/common/OptimizedImage';
 import { useCart } from '../context/CartContext';
 import { useAuth } from '../context/AuthContext';
-import { api } from '../services/api';
 
 export const Cart = () => {
   const navigate = useNavigate();
@@ -77,19 +76,28 @@ export const Cart = () => {
         trackingStatus: 'Order Placed',
       };
 
-      const createdOrder = await api.createOrder(orderPayload);
-      clearCart();
-      showToast('Order created! Proceeding to Payment...', 'success');
+      // Do NOT save an unpaid order, alert admin, or clear cart before payment is completed
+      try {
+        sessionStorage.setItem('sc_pending_order_payload', JSON.stringify(orderPayload));
+        sessionStorage.setItem('sc_pending_order_amount', String(total));
+        sessionStorage.setItem('sc_pending_order_title', 'Atelier Store Order');
+        sessionStorage.removeItem('sc_pending_booking_payload');
+        sessionStorage.removeItem('sc_pending_booking_id');
+        sessionStorage.removeItem('sc_pending_booking_amount');
+        sessionStorage.removeItem('sc_pending_booking_title');
+      } catch (_) {}
+
+      showToast('Proceeding to payment...', 'success');
       navigate('/payment', {
         state: {
-          orderId: createdOrder?._id,
-          title: `Order #${String(createdOrder?._id || '').slice(-6).toUpperCase()}`,
+          pendingOrderPayload: orderPayload,
+          title: 'Atelier Store Order',
           amount: total,
           description: itemsList,
         },
       });
     } catch (err) {
-      showToast(err.message || 'Failed to process order', 'error');
+      showToast(err.message || 'Failed to prepare checkout', 'error');
     } finally {
       setSubmitting(false);
     }

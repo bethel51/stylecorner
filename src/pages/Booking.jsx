@@ -595,18 +595,29 @@ export const Booking = () => {
 
     setSubmitting(true);
     try {
-      const createdBooking = await api.createBooking(bookingPayload);
-      showToast('Appointment scheduled! Proceeding to payment...', 'success');
+      // Do NOT save an unpaid booking before payment; pass payload cleanly to checkout and save ONLY after verified payment
+      try {
+        sessionStorage.setItem('sc_pending_booking_payload', JSON.stringify(bookingPayload));
+        sessionStorage.setItem('sc_pending_booking_amount', String(totalPrice));
+        sessionStorage.setItem('sc_pending_booking_title', `Booking: ${effectiveServiceName}`);
+        sessionStorage.removeItem('sc_pending_booking_id');
+        sessionStorage.removeItem('sc_pending_order_payload');
+        sessionStorage.removeItem('sc_pending_order_amount');
+        sessionStorage.removeItem('sc_pending_order_title');
+      } catch (_) {}
+
+      showToast('Slot selected! Complete payment to submit your booking.', 'success');
       navigate('/payment', {
         state: {
-          bookingId: createdBooking?._id,
+          pendingBookingPayload: bookingPayload,
           title: `Booking: ${effectiveServiceName}`,
           amount: totalPrice,
           description: `Specialist: ${currentSpecialist.name} · Date: ${selectedDate} at ${selectedTime}`,
         },
       });
     } catch (err) {
-      showToast(err.message || 'Failed to submit booking', 'error');
+      showToast(err.message || 'Failed to prepare booking checkout', 'error');
+    } finally {
       setSubmitting(false);
     }
   };

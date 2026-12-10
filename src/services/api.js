@@ -660,11 +660,11 @@ export const api = {
     throw new Error('Direct demo top-up is disabled. Please fund your wallet securely via Paystack.');
   },
 
-  payWithWallet: async (amount, orderId = null, bookingId = null, description = '') => {
+  payWithWallet: async (amount, orderId = null, bookingId = null, description = '', { bookingData = null, orderData = null } = {}) => {
     const res = await fetchWithTimeout(`${API_BASE}/wallet/pay`, {
       method: 'POST',
       headers: getAuthHeaders(),
-      body: JSON.stringify({ amount, orderId, bookingId, description }),
+      body: JSON.stringify({ amount, orderId, bookingId, bookingData, orderData, description }),
     });
     const data = await safeJson(res);
     if (!res.ok) throw new Error(data?.error || 'Payment failed');
@@ -691,11 +691,11 @@ export const api = {
     return data || { publicKey: '' };
   },
 
-  verifyPaystackPayment: async ({ reference, bookingId = null, orderId = null, isTopup = false, amount = 0 }) => {
+  verifyPaystackPayment: async ({ reference, bookingId = null, orderId = null, bookingData = null, orderData = null, isTopup = false, amount = 0 }) => {
     const res = await fetchWithTimeout(`${API_BASE}/paystack/verify`, {
       method: 'POST',
       headers: getAuthHeaders(),
-      body: JSON.stringify({ reference, bookingId, orderId, isTopup, amount }),
+      body: JSON.stringify({ reference, bookingId, orderId, bookingData, orderData, isTopup, amount }),
     });
     const data = await safeJson(res);
     if (!res.ok) throw new Error(data?.error || 'Payment verification failed');

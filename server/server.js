@@ -220,6 +220,172 @@ async function notifySpecialistOfPaidBooking(booking) {
   }
 }
 
+async function createPaidBookingRecord(rawBookingData, reqUser, paymentStatus) {
+  const { stylist, stylistId, stylistEmail, date, time, service } = rawBookingData || {};
+  if (!stylist) {
+    const err = new Error('Please select a preferred specialist.');
+    err.statusCode = 400;
+    throw err;
+  }
+
+  const isValidStylistId = stylistId && mongoose.Types.ObjectId.isValid(String(stylistId));
+  const stylistOrQueries = [{ stylist }];
+  if (isValidStylistId) {
+    stylistOrQueries.push({ stylistId });
+  }
+
+  const existingPaidBooking = await Booking.findOne({
+    $and: [
+      { $or: stylistOrQueries },
+      { date, time, status: { $in: ['pending', 'accepted', 'confirmed'] } },
+      { paymentStatus: { $in: ['paid_wallet', 'paid_paystack', 'paid'] } }
+    ]
+  });
+  if (existingPaidBooking) {
+    const err = new Error('This specialist is already booked for that specific date and time.');
+    err.statusCode = 400;
+    throw err;
+  }
+
+  let resolvedStylistEmail = stylistEmail;
+  let resolvedStylistId = isValidStylistId ? stylistId : undefined;
+
+  if (!resolvedStylistEmail || !resolvedStylistId) {
+    const stylistSearchQueries = [];
+    if (isValidStylistId) stylistSearchQueries.push({ _id: stylistId });
+    if (stylist) {
+      const firstName = stylist.trim().split(' ')[0];
+      stylistSearchQueries.push({ firstname: new RegExp('^' + escapeRegex(firstName) + '$', 'i') });
+      stylistSearchQueries.push({ firstname: new RegExp(escapeRegex(stylist.trim()), 'i') });
+    }
+    if (stylistSearchQueries.length > 0) {
+      const matchedSpecialist = await User.findOne({
+        $or: stylistSearchQueries,
+        role: { $in: ['staff', 'expert'] }
+      });
+      if (matchedSpecialist) {
+        if (!resolvedStylistEmail) resolvedStylistEmail = matchedSpecialist.email;
+        if (!resolvedStylistId) resolvedStylistId = matchedSpecialist._id;
+      }
+    }
+  }
+
+  let resolvedStylistAvatar = rawBookingData.stylistAvatar || '';
+  if (!resolvedStylistAvatar && resolvedStylistId) {
+    try {
+      const specUser = await User.findById(resolvedStylistId).select('avatarUrl');
+      if (specUser?.avatarUrl) resolvedStylistAvatar = specUser.avatarUrl;
+    } catch (_) {}
+  }
+
+  const liveClientName = `${reqUser.firstname || ''} ${reqUser.lastname || ''}`.trim();
+  const liveClientPhone =
+    (reqUser.phone || '').trim() ||
+    (rawBookingData.clientPhone && rawBookingData.clientPhone !== 'N/A' ? String(rawBookingData.clientPhone).trim() : '');
+
+  const booking = new Booking({
+    ...rawBookingData,
+    service: service || 'Beauty Service',
+    clientName: liveClientName || rawBookingData.clientName || 'Client',
+    clientEmail: reqUser.email || rawBookingData.clientEmail,
+    clientPhone: liveClientPhone,
+    stylistId: resolvedStylistId,
+    stylistEmail: resolvedStylistEmail,
+    stylistAvatar: resolvedStylistAvatar,
+    clientAvatar: reqUser.avatarUrl || rawBookingData.clientAvatar || '',
+    checkInCode: rawBookingData.checkInCode || generateCheckInCode(),
+    checkInStatus: 'pending',
+    status: 'pending',
+    paymentStatus,
+    escrowStatus: 'held'
+  });
+
+  const savedBooking = await booking.save();
+
+  await sendNotificationSafe(
+    savedBooking.clientEmail,
+    'Booking Request Submitted & Paid ✂️',
+    `Hi ${savedBooking.clientName},\n\nYour appointment request for ${savedBooking.service} with ${savedBooking.stylist} on ${savedBooking.date} at ${savedBooking.time} has been submitted and paid.\n\nYour specialist will review and accept your booking shortly.`,
+    getBookingCreatedEmail({
+      ...savedBooking.toObject(),
+      stylistName: savedBooking.stylist,
+      serviceName: savedBooking.service
+    })
+  );
+
+  await createInAppNotification({
+    userEmail: savedBooking.clientEmail,
+    title: 'Booking Request Submitted 📅',
+    message: `Your booking for ${savedBooking.service} on ${savedBooking.date} at ${savedBooking.time} has been paid and sent to ${savedBooking.stylist}.`,
+    type: 'booking',
+    bookingId: savedBooking._id
+  });
+
+  await notifySpecialistOfPaidBooking(savedBooking);
+  return savedBooking;
+}
+
+async function notifyPaidOrderAlerts(savedOrder) {
+  try {
+    await sendNotificationSafe(
+      savedOrder.email,
+      'Order Confirmed & Paid 📦',
+      `Thank you for your order! Order #${savedOrder._id} for ${savedOrder.item} has been paid and is being processed.`,
+      getStoreOrderEmail(savedOrder, false)
+    );
+
+    await createInAppNotification({
+      userEmail: savedOrder.email,
+      title: 'Order Placed & Paid 📦',
+      message: `Your order #${savedOrder._id.toString().slice(-6).toUpperCase()} for ${savedOrder.item} has been confirmed.`,
+      type: 'order',
+      orderId: savedOrder._id
+    });
+
+    await createInAppNotification({
+      userEmail: 'admin@stylecorner.com',
+      title: 'New Paid Store Order 🛒',
+      message: `Order #${savedOrder._id.toString().slice(-6).toUpperCase()} paid by ${savedOrder.name || savedOrder.email} (₦${Number(savedOrder.totalPrice || savedOrder.price || 0).toLocaleString()})`,
+      type: 'order',
+      orderId: savedOrder._id
+    });
+
+    const adminEmail = process.env.ADMIN_EMAIL || process.env.EMAIL_USER || process.env.BREVO_SMTP_LOGIN;
+    if (adminEmail && adminEmail !== savedOrder.email) {
+      await sendNotificationSafe(
+        adminEmail,
+        `📦 New Paid Store Order Alert: Order #${savedOrder._id}`,
+        `ADMIN NOTIFICATION\n\nA new PAID order has been placed on the Atelier Store!\n\nOrder Details:\n- Order ID: #${savedOrder._id}\n- Items: ${savedOrder.item}\n- Customer: ${savedOrder.name || 'Customer'} (${savedOrder.email})\n- Phone: ${savedOrder.phone || 'N/A'}\n- Delivery Address: ${savedOrder.address || 'N/A'}\n- Total Paid: ₦${Number(savedOrder.totalPrice || savedOrder.price || 0).toLocaleString()}\n- Payment: Confirmed (${savedOrder.paymentStatus})`,
+        getStoreOrderEmail(savedOrder, true)
+      );
+    }
+  } catch (err) {
+    console.error('Error notifying paid order alerts:', err);
+  }
+}
+
+async function createPaidOrderRecord(rawOrderData, reqUser, paymentStatus, paymentMethod, paymentRef) {
+  const userEmail = (reqUser?.email || rawOrderData?.email || '').trim();
+  const liveName = `${reqUser?.firstname || ''} ${reqUser?.lastname || ''}`.trim();
+  const livePhone = (reqUser?.phone || '').trim() || rawOrderData?.phone || 'N/A';
+
+  const order = new Order({
+    ...rawOrderData,
+    email: userEmail,
+    name: liveName || rawOrderData?.name || 'Customer',
+    phone: livePhone,
+    status: 'processing',
+    trackingStatus: 'Order Placed',
+    paymentStatus,
+    paymentMethod,
+    paymentRef: paymentRef || rawOrderData?.paymentRef || ''
+  });
+
+  const savedOrder = await order.save();
+  await notifyPaidOrderAlerts(savedOrder);
+  return savedOrder;
+}
+
 const app = express();
 const PORT = process.env.PORT || 5000;
 
@@ -1406,10 +1572,7 @@ app.get('/api/bookings/busy-slots', async (req, res) => {
     const query = {
       date: date,
       status: { $in: ['pending', 'accepted', 'confirmed'] },
-      $or: [
-        { paymentStatus: { $in: ['paid_wallet', 'paid_paystack', 'paid'] } },
-        { createdAt: { $gte: new Date(Date.now() - UNPAID_BOOKING_HOLD_MS) } } // Only hold slot for 15 mins if unpaid
-      ]
+      paymentStatus: { $in: ['paid_wallet', 'paid_paystack', 'paid'] }
     };
 
     if (conditions.length > 0) {
@@ -1428,9 +1591,15 @@ app.get('/api/bookings/busy-slots', async (req, res) => {
 app.get('/api/bookings', authenticateToken, async (req, res) => {
   try {
     let query = {};
+    const paidFilter = { paymentStatus: { $in: ['paid_wallet', 'paid_paystack', 'paid'] } };
     if (req.user.role === 'customer') {
       const userEmail = (req.user.email || '').trim();
-      query = { clientEmail: new RegExp('^' + escapeRegex(userEmail) + '$', 'i') };
+      query = {
+        $and: [
+          { clientEmail: new RegExp('^' + escapeRegex(userEmail) + '$', 'i') },
+          paidFilter
+        ]
+      };
     } else if (req.user.role === 'staff' || req.user.role === 'expert') {
       const staffFirst = (req.user.firstname || '').trim();
       const staffLast = (req.user.lastname || '').trim();
@@ -1453,11 +1622,12 @@ app.get('/api/bookings', authenticateToken, async (req, res) => {
       query = {
         $and: [
           { $or: orClauses },
-          { paymentStatus: { $in: ['paid_wallet', 'paid_paystack', 'paid'] } }
+          paidFilter
         ]
       };
     } else if (req.user.role === 'admin') {
-      query = {}; // Admin can see all bookings
+      // Admin only sees bookings that have completed payment
+      query = paidFilter;
     }
 
     const bookings = await Booking.find(query).populate('stylistId', 'avatarUrl firstname lastname').sort({ createdAt: -1 });
@@ -1508,131 +1678,17 @@ app.get('/api/bookings', authenticateToken, async (req, res) => {
   }
 });
 
-// Create a new booking
+// Create a new booking (requires confirmed payment)
 app.post('/api/bookings', authenticateToken, async (req, res) => {
   try {
-    const { stylist, stylistId, stylistEmail, date, time, service } = req.body;
-
-    if (!stylist) {
-      return res.status(400).json({ error: 'Please select a preferred specialist.' });
+    if (!isBookingPaid(req.body?.paymentStatus)) {
+      return res.status(400).json({ error: 'Payment must be completed before creating a booking request.' });
     }
-
-    const isValidStylistId = stylistId && mongoose.Types.ObjectId.isValid(String(stylistId));
-
-    // Prevent Double Booking Stylist for exact date and time
-    const stylistOrQueries = [{ stylist: stylist }];
-    if (isValidStylistId) {
-      stylistOrQueries.push({ stylistId });
-    }
-
-    const existingStylistBooking = await Booking.findOne({
-      $and: [
-        { $or: stylistOrQueries },
-        { date: date, time: time, status: { $in: ['pending', 'accepted'] } },
-        {
-          $or: [
-            { paymentStatus: { $in: ['paid_wallet', 'paid_paystack', 'paid'] } },
-            { createdAt: { $gte: new Date(Date.now() - UNPAID_BOOKING_HOLD_MS) } }
-          ]
-        }
-      ]
-    });
-    if (existingStylistBooking) {
-      return res.status(400).json({ error: 'This specialist is already booked for that specific date and time.' });
-    }
-
-    let resolvedStylistEmail = stylistEmail;
-    let resolvedStylistId = isValidStylistId ? stylistId : undefined;
-
-    if (!resolvedStylistEmail || !resolvedStylistId) {
-      const stylistSearchQueries = [];
-      if (isValidStylistId) stylistSearchQueries.push({ _id: stylistId });
-      if (stylist) {
-        const firstName = stylist.trim().split(' ')[0];
-        stylistSearchQueries.push({ firstname: new RegExp('^' + escapeRegex(firstName) + '$', 'i') });
-        stylistSearchQueries.push({ firstname: new RegExp(escapeRegex(stylist.trim()), 'i') });
-      }
-      if (stylistSearchQueries.length > 0) {
-        const matchedSpecialist = await User.findOne({
-          $or: stylistSearchQueries,
-          role: { $in: ['staff', 'expert'] }
-        });
-        if (matchedSpecialist) {
-          if (!resolvedStylistEmail) resolvedStylistEmail = matchedSpecialist.email;
-          if (!resolvedStylistId) resolvedStylistId = matchedSpecialist._id;
-        }
-      }
-    }
-
-    let resolvedStylistAvatar = req.body.stylistAvatar || '';
-    if (!resolvedStylistAvatar && resolvedStylistId) {
-      try {
-        const specUser = await User.findById(resolvedStylistId).select('avatarUrl');
-        if (specUser?.avatarUrl) resolvedStylistAvatar = specUser.avatarUrl;
-      } catch (_) {}
-    }
-
-    const liveClientName = `${req.user.firstname || ''} ${req.user.lastname || ''}`.trim();
-    const liveClientPhone = (req.user.phone || '').trim() || (req.body.clientPhone && req.body.clientPhone !== 'N/A' ? String(req.body.clientPhone).trim() : '');
-
-    const bookingPayload = {
-      ...req.body,
-      clientName: liveClientName || req.body.clientName || 'Client',
-      clientEmail: req.user.email || req.body.clientEmail,
-      clientPhone: liveClientPhone,
-      stylistId: resolvedStylistId,
-      stylistEmail: resolvedStylistEmail,
-      stylistAvatar: resolvedStylistAvatar,
-      clientAvatar: req.user.avatarUrl || req.body.clientAvatar || '',
-      checkInCode: req.body.checkInCode || generateCheckInCode(),
-      checkInStatus: 'pending',
-      status: 'pending',
-      paymentStatus: req.body.paymentStatus || 'pending_payment',
-      escrowStatus: isBookingPaid(req.body.paymentStatus) ? 'held' : 'none'
-    };
-
-    const booking = new Booking(bookingPayload);
-    const savedBooking = await booking.save();
-    
-    // Only dispatch specialist and admin alerts if the booking is already paid
-    if (isBookingPaid(savedBooking.paymentStatus)) {
-      // 1. Notify Customer
-      await sendNotificationSafe(
-        savedBooking.clientEmail,
-        "Booking Request Submitted & Paid ✂️",
-        `Hi ${savedBooking.clientName},\n\nYour appointment request for ${savedBooking.service} with ${savedBooking.stylist} on ${savedBooking.date} at ${savedBooking.time} has been submitted and paid.\n\nYour specialist will review and accept your booking shortly.`,
-        getBookingCreatedEmail({
-          ...savedBooking.toObject(),
-          stylistName: savedBooking.stylist,
-          serviceName: savedBooking.service
-        })
-      );
-      
-      await createInAppNotification({
-        userEmail: savedBooking.clientEmail,
-        title: 'Booking Request Submitted 📅',
-        message: `Your booking for ${savedBooking.service} on ${savedBooking.date} at ${savedBooking.time} is awaiting specialist acceptance.`,
-        type: 'booking',
-        bookingId: savedBooking._id
-      });
-
-      // 2. Dispatch to Specialist and Salon Admin
-      await notifySpecialistOfPaidBooking(savedBooking);
-    } else {
-      // Booking initiated awaiting payment - do NOT alert specialist until fully paid
-      await createInAppNotification({
-        userEmail: savedBooking.clientEmail,
-        title: 'Booking Initiated — Payment Pending 💳',
-        message: `Your booking for ${savedBooking.service} on ${savedBooking.date} at ${savedBooking.time} has been reserved. Please complete payment to notify your specialist.`,
-        type: 'booking',
-        bookingId: savedBooking._id
-      });
-    }
-
+    const savedBooking = await createPaidBookingRecord(req.body, req.user, req.body.paymentStatus);
     res.status(201).json(savedBooking);
   } catch (error) {
     console.error('Save booking error:', error);
-    res.status(500).json({ error: error?.message || 'Failed to save booking' });
+    res.status(error.statusCode || 500).json({ error: error?.message || 'Failed to save booking' });
   }
 });
 
@@ -2230,18 +2286,24 @@ app.get('/api/cron/send-reminders', authenticateAdmin, async (req, res) => {
 // Run reminder check every hour
 setInterval(checkAndSendDayReminders, 60 * 60 * 1000);
 
-// Get all orders (Filtered by Role: Customers see own orders; Admin manages all store orders; Staff/Experts do NOT see store orders)
+// Get all orders (Filtered by Role & strictly PAID orders only)
 app.get('/api/orders', authenticateToken, async (req, res) => {
   try {
+    const paidFilter = { paymentStatus: { $in: ['paid_wallet', 'paid_paystack', 'paid'] } };
     let query = {};
     if (req.user.role === 'customer') {
       const userEmail = (req.user.email || '').trim();
-      query = { email: new RegExp('^' + userEmail + '$', 'i') };
+      query = {
+        $and: [
+          { email: new RegExp('^' + escapeRegex(userEmail) + '$', 'i') },
+          paidFilter
+        ]
+      };
     } else if (req.user.role === 'staff') {
       // Experts/Staff only manage appointments/bookings. Store orders are strictly managed by Admin.
       return res.status(200).json([]);
     } else if (req.user.role === 'admin') {
-      query = {}; // Admin manages and sees all customer orders from the store
+      query = paidFilter; // Admin only sees completed & paid store orders
     } else {
       return res.status(200).json([]);
     }
@@ -2278,54 +2340,19 @@ app.get('/api/orders/:id', async (req, res) => {
   }
 });
 
-// Create a new order (from store checkout)
+// Create a new order (requires confirmed payment)
 app.post('/api/orders', authenticateToken, async (req, res) => {
   try {
-    const userEmail = (req.body.email || req.user.email || '').trim();
-    const orderData = {
-      ...req.body,
-      email: userEmail,
-      status: req.body.status || 'processing',
-      trackingStatus: req.body.trackingStatus || 'Order Placed'
-    };
-    const order = new Order(orderData);
-    const savedOrder = await order.save();
-    
-    // 1. Send confirmation to Customer
-    await sendNotificationSafe(
-      savedOrder.email,
-      "Order Received 📦",
-      `Thank you for your order! Order #${savedOrder._id} for ${savedOrder.item} has been placed.`,
-      getStoreOrderEmail(savedOrder, false)
-    );
-    
-    // In-app notifications
-    await createInAppNotification({
-      userEmail: savedOrder.email,
-      title: "Order Placed 📦",
-      message: `Your order #${savedOrder._id.toString().slice(-6).toUpperCase()} for ${savedOrder.item} has been placed.`,
-      type: 'order',
-      orderId: savedOrder._id
-    });
-    await createInAppNotification({
-      userEmail: 'admin@stylecorner.com',
-      title: "New Store Order Alert 🛒",
-      message: `Order #${savedOrder._id.toString().slice(-6).toUpperCase()} placed by ${savedOrder.name || savedOrder.email} (₦${Number(savedOrder.totalPrice || savedOrder.price || 0).toLocaleString()})`,
-      type: 'order',
-      orderId: savedOrder._id
-    });
-
-    // 2. Send instant alert email to Store Admin / Manager
-    const adminEmail = process.env.ADMIN_EMAIL || process.env.EMAIL_USER || process.env.BREVO_SMTP_LOGIN;
-    if (adminEmail && adminEmail !== savedOrder.email) {
-      await sendNotificationSafe(
-        adminEmail,
-        `📦 New Store Order Alert: Order #${savedOrder._id}`,
-        `ADMIN NOTIFICATION\n\nA new order has been placed on the Atelier Store!\n\nOrder Details:\n- Order ID: #${savedOrder._id}\n- Items: ${savedOrder.item}\n- Customer: ${savedOrder.name || 'Customer'} (${savedOrder.email})\n- Phone: ${savedOrder.phone || 'N/A'}\n- Delivery Address: ${savedOrder.address || 'N/A'}\n- Total Price: ₦${Number(savedOrder.totalPrice || savedOrder.price || 0).toLocaleString()}`,
-        getStoreOrderEmail(savedOrder, true)
-      );
+    if (!isBookingPaid(req.body?.paymentStatus)) {
+      return res.status(400).json({ error: 'Payment must be completed before placing a store order.' });
     }
-
+    const savedOrder = await createPaidOrderRecord(
+      req.body,
+      req.user,
+      req.body.paymentStatus,
+      req.body.paymentMethod || 'paystack',
+      req.body.paymentRef || ''
+    );
     res.status(201).json(savedOrder);
   } catch (error) {
     console.error('Order creation error:', error);
@@ -3056,16 +3083,16 @@ app.post('/api/contact', contactLimiter, async (req, res) => {
   }
 });
 
-// Pay via Wallet (for order or booking)
+// Pay via Wallet (for order or booking — creates Booking/Order ONLY AFTER balance is deducted)
 app.post('/api/wallet/pay', authenticateToken, async (req, res) => {
   try {
     const amount = Number(req.body.amount);
-    const { orderId, bookingId, description } = req.body;
+    const { orderId, bookingId, bookingData, orderData, description } = req.body;
     if (!amount || amount <= 0) {
       return res.status(400).json({ error: 'Invalid payment amount' });
     }
 
-    // Idempotency guard: reject if already paid
+    // Idempotency guard for existing IDs
     if (bookingId) {
       const existingBooking = await Booking.findById(bookingId).lean();
       if (!existingBooking) return res.status(404).json({ error: 'Booking not found' });
@@ -3093,26 +3120,46 @@ app.post('/api/wallet/pay', authenticateToken, async (req, res) => {
       return res.status(400).json({ error: `Insufficient wallet balance (₦${bal.toLocaleString()}). Please top up first.` });
     }
 
-    const newBal = updatedUser.walletBalance;
-
-    if (orderId) {
-      await Order.findByIdAndUpdate(orderId, { $set: { paymentStatus: 'paid_wallet', status: 'processing' } });
-    }
-    if (bookingId) {
-      // Keep booking status as 'pending' so the expert receives the incoming request and can Accept or Decline!
-      const updatedBooking = await Booking.findByIdAndUpdate(
-        bookingId,
-        { $set: { paymentStatus: 'paid_wallet', status: 'pending', escrowStatus: 'held' } },
-        { new: true }
-      );
-      if (updatedBooking) {
-        // Dispatch booking notification to specialist and admin now that it is completely paid!
-        await notifySpecialistOfPaidBooking(updatedBooking);
-      }
-    }
-
     const payRef = `WLT-PAY-${Date.now()}-${Math.random().toString(36).substring(2, 7).toUpperCase()}`;
-    const txnType = bookingId ? 'service_payment' : 'store_purchase';
+    const newBal = updatedUser.walletBalance;
+    let finalOrderId = orderId || null;
+    let finalBookingId = bookingId || null;
+
+    try {
+      if (bookingData && !bookingId) {
+        const createdBooking = await createPaidBookingRecord(bookingData, updatedUser, 'paid_wallet');
+        finalBookingId = createdBooking._id;
+      } else if (bookingId) {
+        const updatedBooking = await Booking.findByIdAndUpdate(
+          bookingId,
+          { $set: { paymentStatus: 'paid_wallet', status: 'pending', escrowStatus: 'held' } },
+          { new: true }
+        );
+        if (updatedBooking) {
+          await notifySpecialistOfPaidBooking(updatedBooking);
+        }
+      }
+
+      if (orderData && !orderId) {
+        const createdOrder = await createPaidOrderRecord(orderData, updatedUser, 'paid_wallet', 'wallet', payRef);
+        finalOrderId = createdOrder._id;
+      } else if (orderId) {
+        const updatedOrder = await Order.findByIdAndUpdate(
+          orderId,
+          { $set: { paymentStatus: 'paid_wallet', paymentMethod: 'wallet', paymentRef: payRef, status: 'processing' } },
+          { new: true }
+        );
+        if (updatedOrder) {
+          await notifyPaidOrderAlerts(updatedOrder);
+        }
+      }
+    } catch (creationErr) {
+      // Refund wallet immediately if creating the paid booking/order failed (e.g. slot collision)
+      await User.findByIdAndUpdate(req.user._id, { $inc: { walletBalance: amount } });
+      return res.status(creationErr.statusCode || 400).json({ error: creationErr.message || 'Payment aborted' });
+    }
+
+    const txnType = finalBookingId ? 'service_payment' : 'store_purchase';
     const payTxn = new Transaction({
       userId: updatedUser._id,
       userEmail: updatedUser.email,
@@ -3122,10 +3169,10 @@ app.post('/api/wallet/pay', authenticateToken, async (req, res) => {
       direction: 'debit',
       reference: payRef,
       status: 'success',
-      description: description || (bookingId ? 'Wallet payment for booking' : 'Wallet payment for store order'),
+      description: description || (finalBookingId ? 'Wallet payment for booking' : 'Wallet payment for store order'),
       metadata: {
-        ...(bookingId ? { bookingId } : {}),
-        ...(orderId ? { orderId } : {})
+        ...(finalBookingId ? { bookingId: finalBookingId } : {}),
+        ...(finalOrderId ? { orderId: finalOrderId } : {})
       }
     });
     await payTxn.save();
@@ -3135,10 +3182,16 @@ app.post('/api/wallet/pay', authenticateToken, async (req, res) => {
       title: '💳 Payment Successful via Wallet!',
       message: `Debited ₦${amount.toLocaleString()} for ${description || 'your checkout'}. Remaining Balance: ₦${newBal.toLocaleString()}`,
       type: 'order',
-      orderId: orderId || null
+      orderId: finalOrderId || null
     });
 
-    res.status(200).json({ message: 'Payment completed successfully', walletBalance: newBal, reference: payRef });
+    res.status(200).json({
+      message: 'Payment completed successfully',
+      walletBalance: newBal,
+      reference: payRef,
+      bookingId: finalBookingId,
+      orderId: finalOrderId
+    });
   } catch (error) {
     console.error('Wallet payment error:', error);
     res.status(500).json({ error: 'Payment processing failed' });
@@ -3158,7 +3211,7 @@ app.get('/api/config/paystack', (req, res) => {
 // Verify Paystack Payment Reference
 app.post('/api/paystack/verify', authenticateToken, async (req, res) => {
   try {
-    const { reference, bookingId, orderId, isTopup, amount } = req.body;
+    const { reference, bookingId, orderId, bookingData, orderData, isTopup, amount } = req.body;
     if (!reference) {
       return res.status(400).json({ error: 'Payment reference is required' });
     }
@@ -3251,18 +3304,31 @@ app.post('/api/paystack/verify', authenticateToken, async (req, res) => {
       });
     }
 
-    // 2. Booking Service Payment Flow
-    if (bookingId) {
-      const booking = await Booking.findById(bookingId);
-      if (!booking) return res.status(404).json({ error: 'Booking not found' });
+    // 2. Booking Service Payment Flow (only creates/dispatches after Paystack confirms success)
+    if (bookingData || bookingId) {
+      let booking = null;
+      if (bookingData && !bookingId) {
+        booking = await createPaidBookingRecord(bookingData, req.user, 'paid_paystack');
+      } else {
+        booking = await Booking.findById(bookingId);
+        if (!booking) return res.status(404).json({ error: 'Booking not found' });
 
-      booking.paymentStatus = 'paid_paystack';
-      booking.escrowStatus = 'held';
-      booking.status = 'pending'; // Keep pending for expert acceptance!
-      await booking.save();
+        booking.paymentStatus = 'paid_paystack';
+        booking.escrowStatus = 'held';
+        booking.status = 'pending'; // Keep pending for expert acceptance!
+        await booking.save();
 
-      // Dispatch booking notification to specialist and admin now that it is completely paid!
-      await notifySpecialistOfPaidBooking(booking);
+        // Dispatch booking notification to specialist and admin now that it is completely paid!
+        await notifySpecialistOfPaidBooking(booking);
+
+        await createInAppNotification({
+          userEmail: booking.clientEmail,
+          title: 'Payment Confirmed! 💳',
+          message: `Your payment of ₦${(verifiedAmount || booking.price).toLocaleString()} for ${booking.service} with ${booking.stylist} is confirmed. Awaiting specialist acceptance.`,
+          type: 'booking',
+          bookingId: booking._id
+        });
+      }
 
       const txn = new Transaction({
         userId: req.user._id,
@@ -3278,14 +3344,6 @@ app.post('/api/paystack/verify', authenticateToken, async (req, res) => {
       });
       await txn.save();
 
-      await createInAppNotification({
-        userEmail: booking.clientEmail,
-        title: 'Payment Confirmed! 💳',
-        message: `Your payment of ₦${(verifiedAmount || booking.price).toLocaleString()} for ${booking.service} with ${booking.stylist} is confirmed. Awaiting specialist acceptance.`,
-        type: 'booking',
-        bookingId: booking._id
-      });
-
       return res.status(200).json({
         success: true,
         message: 'Booking payment verified!',
@@ -3294,14 +3352,22 @@ app.post('/api/paystack/verify', authenticateToken, async (req, res) => {
       });
     }
 
-    // 3. Store Order Payment Flow
-    if (orderId) {
-      const order = await Order.findById(orderId);
-      if (!order) return res.status(404).json({ error: 'Order not found' });
+    // 3. Store Order Payment Flow (only creates & notifies Admin after Paystack confirms success)
+    if (orderData || orderId) {
+      let order = null;
+      if (orderData && !orderId) {
+        order = await createPaidOrderRecord(orderData, req.user, 'paid_paystack', 'paystack', reference);
+      } else {
+        order = await Order.findById(orderId);
+        if (!order) return res.status(404).json({ error: 'Order not found' });
 
-      order.paymentStatus = 'paid_paystack';
-      order.status = 'processing';
-      await order.save();
+        order.paymentStatus = 'paid_paystack';
+        order.paymentMethod = 'paystack';
+        order.paymentRef = reference;
+        order.status = 'processing';
+        await order.save();
+        await notifyPaidOrderAlerts(order);
+      }
 
       const txn = new Transaction({
         userId: req.user._id,
@@ -3316,14 +3382,6 @@ app.post('/api/paystack/verify', authenticateToken, async (req, res) => {
         metadata: { orderId: order._id }
       });
       await txn.save();
-
-      await createInAppNotification({
-        userEmail: order.email,
-        title: 'Order Payment Confirmed! 🛍️',
-        message: `Your payment for order #${order._id.toString().slice(-6).toUpperCase()} has been confirmed. We are packaging your items!`,
-        type: 'order',
-        orderId: order._id
-      });
 
       return res.status(200).json({
         success: true,

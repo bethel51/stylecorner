@@ -3,12 +3,36 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import { Wallet, CreditCard, Landmark, ShieldCheck, CheckCircle2, Lock, ArrowLeft, Plus, Sparkles } from 'lucide-react';
 import { PageContainer } from '../components/common/PageContainer';
 import { useAuth } from '../context/AuthContext';
+import { useCart } from '../context/CartContext';
 import { api } from '../services/api';
+
+const safeReadSessionJson = (key) => {
+  try {
+    const raw = typeof sessionStorage !== 'undefined' ? sessionStorage.getItem(key) : null;
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+};
+
+const clearPendingCheckoutStorage = () => {
+  try {
+    if (typeof sessionStorage === 'undefined') return;
+    sessionStorage.removeItem('sc_pending_booking_id');
+    sessionStorage.removeItem('sc_pending_booking_payload');
+    sessionStorage.removeItem('sc_pending_booking_amount');
+    sessionStorage.removeItem('sc_pending_booking_title');
+    sessionStorage.removeItem('sc_pending_order_payload');
+    sessionStorage.removeItem('sc_pending_order_amount');
+    sessionStorage.removeItem('sc_pending_order_title');
+  } catch (_) {}
+};
 
 export const Payment = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const { showToast, user } = useAuth();
+  const { clearCart = () => {} } = useCart() || {};
 
   const checkoutData = location.state || {
     title: 'Grooming Store Checkout',
@@ -16,29 +40,61 @@ export const Payment = () => {
     description: 'Style Corner Atelier Order',
   };
 
-  // Recover booking context from sessionStorage if page is refreshed or returning from external Paystack redirect
+  // Recover booking or store order context from sessionStorage if page is refreshed or returning from Paystack redirect
   const savedBookingId = typeof sessionStorage !== 'undefined' ? sessionStorage.getItem('sc_pending_booking_id') : null;
+  const savedBookingPayload = safeReadSessionJson('sc_pending_booking_payload');
   const savedBookingAmount = typeof sessionStorage !== 'undefined' ? sessionStorage.getItem('sc_pending_booking_amount') : null;
   const savedBookingTitle = typeof sessionStorage !== 'undefined' ? sessionStorage.getItem('sc_pending_booking_title') : null;
 
+  const savedOrderPayload = safeReadSessionJson('sc_pending_order_payload');
+  const savedOrderAmount = typeof sessionStorage !== 'undefined' ? sessionStorage.getItem('sc_pending_order_amount') : null;
+  const savedOrderTitle = typeof sessionStorage !== 'undefined' ? sessionStorage.getItem('sc_pending_order_title') : null;
+
   const effectiveBookingId = checkoutData.bookingId || savedBookingId || undefined;
-  const isBooking = Boolean(effectiveBookingId);
-  const isOrder = Boolean(checkoutData.orderId);
+  const effectiveBookingData = checkoutData.pendingBookingPayload || (!effectiveBookingId ? savedBookingPayload : null) || null;
+  const effectiveOrderId = checkoutData.orderId || undefined;
+  const effectiveOrderData = checkoutData.pendingOrderPayload || (!effectiveOrderId ? savedOrderPayload : null) || null;
+
+  const isBooking = Boolean(effectiveBookingId || effectiveBookingData);
+  const isOrder = Boolean(effectiveOrderId || effectiveOrderData);
   const isTopup = Boolean(checkoutData.isTopup || checkoutData.title === 'Wallet Funding');
-  const amount = Number(checkoutData.amount || checkoutData.totalPrice || (isBooking && savedBookingAmount ? savedBookingAmount : 0));
+  const amount = Number(
+    checkoutData.amount ||
+      checkoutData.totalPrice ||
+      (isBooking && savedBookingAmount ? savedBookingAmount : 0) ||
+      (isOrder && savedOrderAmount ? savedOrderAmount : 0)
+  );
+  const displayTitle =
+    checkoutData.title ||
+    (isBooking ? savedBookingTitle : isOrder ? savedOrderTitle : null) ||
+    'Style Corner Checkout';
   const [activeMethod, setActiveMethod] = useState(isTopup ? 'card' : 'wallet'); // 'wallet' | 'card' | 'transfer'
 
-  // Booking Reference State (for fallback manual reference verification)
+  // Reference State (for fallback manual reference verification)
   const [bookingRefInput, setBookingRefInput] = useState('');
 
-  // Sync booking details to sessionStorage for resilient return from Paystack
+  // Sync booking / order payload to sessionStorage for resilient return from Paystack redirects
   useEffect(() => {
     if (checkoutData.bookingId) {
       sessionStorage.setItem('sc_pending_booking_id', checkoutData.bookingId);
       if (amount) sessionStorage.setItem('sc_pending_booking_amount', String(amount));
       if (checkoutData.title) sessionStorage.setItem('sc_pending_booking_title', checkoutData.title);
     }
-  }, [checkoutData.bookingId, amount, checkoutData.title]);
+    if (checkoutData.pendingBookingPayload) {
+      try {
+        sessionStorage.setItem('sc_pending_booking_payload', JSON.stringify(checkoutData.pendingBookingPayload));
+        if (amount) sessionStorage.setItem('sc_pending_booking_amount', String(amount));
+        if (checkoutData.title) sessionStorage.setItem('sc_pending_booking_title', checkoutData.title);
+      } catch (_) {}
+    }
+    if (checkoutData.pendingOrderPayload) {
+      try {
+        sessionStorage.setItem('sc_pending_order_payload', JSON.stringify(checkoutData.pendingOrderPayload));
+        if (amount) sessionStorage.setItem('sc_pending_order_amount', String(amount));
+        if (checkoutData.title) sessionStorage.setItem('sc_pending_order_title', checkoutData.title);
+      } catch (_) {}
+    }
+  }, [checkoutData.bookingId, checkoutData.pendingBookingPayload, checkoutData.pendingOrderPayload, amount, checkoutData.title]);
 
   // Wallet State
   const [walletBalance, setWalletBalance] = useState(0);
@@ -65,7 +121,7 @@ export const Payment = () => {
     fetchWallet();
   }, []);
 
-  // Dedicated Booking Reference Verification (Fallback for bank transfer or direct Paystack ref)
+  // Dedicated Checkout Reference Verification (Fallback for bank transfer or Paystack redirect)
   const handleVerifyBookingReference = async (refParam) => {
     const cleanRef = (refParam || bookingRefInput || '').trim();
     if (!cleanRef) {
@@ -77,15 +133,19 @@ export const Payment = () => {
       await api.verifyPaystackPayment({
         reference: cleanRef,
         bookingId: effectiveBookingId,
+        bookingData: effectiveBookingData,
+        orderId: effectiveOrderId,
+        orderData: effectiveOrderData,
         amount,
       });
-      // Clear saved booking session storage once successfully verified
-      try {
-        sessionStorage.removeItem('sc_pending_booking_id');
-        sessionStorage.removeItem('sc_pending_booking_amount');
-        sessionStorage.removeItem('sc_pending_booking_title');
-      } catch (_) {}
-      showToast('🎉 Booking payment verified via Paystack! Request sent to specialist to accept.', 'success');
+      if (isOrder) clearCart();
+      clearPendingCheckoutStorage();
+      showToast(
+        isBooking
+          ? '🎉 Booking payment verified via Paystack! Request sent to specialist to accept.'
+          : '🎉 Order payment verified via Paystack! Sent to store admin.',
+        'success'
+      );
       try {
         window.history.replaceState({}, document.title, window.location.pathname);
       } catch (e) {}
@@ -99,14 +159,14 @@ export const Payment = () => {
 
   // Auto-verify if returning from Paystack redirect with reference / trxref
   useEffect(() => {
-    if (isBooking && effectiveBookingId) {
+    if (isBooking || isOrder) {
       const params = new URLSearchParams(location.search);
       const queryRef = params.get('reference') || params.get('trxref');
       if (queryRef) {
         handleVerifyBookingReference(queryRef);
       }
     }
-  }, [location.search, isBooking, effectiveBookingId]);
+  }, [location.search, isBooking, isOrder]);
 
   const handleWalletPay = async () => {
     if (walletBalance < amount) {
@@ -117,13 +177,19 @@ export const Payment = () => {
 
     setSubmitting(true);
     try {
-      await api.payWithWallet(amount, checkoutData.orderId, effectiveBookingId, checkoutData.description || checkoutData.title);
-      try {
-        sessionStorage.removeItem('sc_pending_booking_id');
-        sessionStorage.removeItem('sc_pending_booking_amount');
-        sessionStorage.removeItem('sc_pending_booking_title');
-      } catch (_) {}
-      showToast(effectiveBookingId ? 'Payment verified! Request sent to specialist to accept.' : 'Order payment verified via Atelier Wallet! 🎉', 'success');
+      await api.payWithWallet(
+        amount,
+        effectiveOrderId,
+        effectiveBookingId,
+        checkoutData.description || displayTitle,
+        {
+          bookingData: effectiveBookingData,
+          orderData: effectiveOrderData,
+        }
+      );
+      if (isOrder) clearCart();
+      clearPendingCheckoutStorage();
+      showToast(isBooking ? 'Payment verified! Request sent to specialist to accept.' : 'Order payment verified via Atelier Wallet! 🎉', 'success');
       navigate('/customer-dashboard', { replace: true });
     } catch (err) {
       showToast(err.message || 'Payment failed', 'error');
@@ -159,15 +225,14 @@ export const Payment = () => {
               await api.verifyPaystackPayment({
                 reference: response.reference,
                 bookingId: effectiveBookingId,
-                orderId: checkoutData.orderId,
+                bookingData: effectiveBookingData,
+                orderId: effectiveOrderId,
+                orderData: effectiveOrderData,
                 isTopup,
                 amount
               });
-              try {
-                sessionStorage.removeItem('sc_pending_booking_id');
-                sessionStorage.removeItem('sc_pending_booking_amount');
-                sessionStorage.removeItem('sc_pending_booking_title');
-              } catch (_) {}
+              if (isOrder) clearCart();
+              clearPendingCheckoutStorage();
               if (isTopup) {
                 showToast(`Wallet credited with ₦${amount.toLocaleString()} via Paystack! 🎉`, 'success');
                 navigate('/wallet', { replace: true });
@@ -175,7 +240,7 @@ export const Payment = () => {
                 showToast('🎉 Booking payment verified via Paystack! Request sent to specialist to accept.', 'success');
                 navigate('/customer-dashboard', { replace: true });
               } else {
-                showToast('Order payment verified via Paystack! 🎉', 'success');
+                showToast('Order payment verified via Paystack! Sent to store admin. 🎉', 'success');
                 navigate('/customer-dashboard', { replace: true });
               }
             } catch (err) {
@@ -185,7 +250,7 @@ export const Payment = () => {
           })();
         },
         onClose: () => {
-          showToast('Payment window closed.', 'accent');
+          showToast('Payment was cancelled — no booking or order was submitted.', 'accent');
           setSubmitting(false);
         }
       });
@@ -272,7 +337,7 @@ export const Payment = () => {
                 SUMMARY RECEIPT
               </span>
               <h3 style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '1.1rem', fontWeight: 800, margin: '0.25rem 0 0', color: 'var(--color-text-primary, #FFFFFF)' }}>
-                {checkoutData.title || 'Style Corner Checkout'}
+                {displayTitle}
               </h3>
               <p style={{ color: '#9AA2B3', fontSize: '0.78rem', margin: '0.2rem 0 0' }}>
                 {checkoutData.description || 'Verified Atelier Service / Order'}
@@ -408,8 +473,8 @@ export const Payment = () => {
               <span>{submitting ? 'Connecting to Paystack...' : `Pay ₦${amount.toLocaleString()} with Paystack`}</span>
             </button>
 
-            {/* Fallback Reference Input for Bookings */}
-            {isBooking && (
+            {/* Fallback Reference Input for Bookings & Orders */}
+            {(isBooking || isOrder) && (
               <div style={{
                 marginTop: '1.25rem',
                 background: 'var(--color-card-surface, rgba(255,255,255,0.03))',
@@ -502,8 +567,8 @@ export const Payment = () => {
               <span>{submitting ? 'Opening Paystack...' : `Pay ₦${amount.toLocaleString()} via Paystack`}</span>
             </button>
 
-            {/* Fallback Reference Input for Bookings */}
-            {isBooking && (
+            {/* Fallback Reference Input for Bookings & Orders */}
+            {(isBooking || isOrder) && (
               <div style={{
                 marginTop: '1.25rem',
                 background: 'var(--color-card-surface, rgba(255,255,255,0.03))',
