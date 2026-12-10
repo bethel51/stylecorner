@@ -1069,8 +1069,13 @@ export const CustomerDashboard = () => {
                 sub: 'Order status & items',
                 iconColor: '#38bdf8',
                 action: () => {
-                  if (orders.length > 0) navigate(`/order-tracking/${orders[0]._id}`);
-                  else { showToast('No active orders. Visit the store first.', 'accent'); navigate('/store'); }
+                  if (orders.length > 0) {
+                    const firstId = orders[0]._id || orders[0].id || '';
+                    navigate(firstId ? `/order-tracking/${firstId}` : '/order-tracking');
+                  } else {
+                    showToast('No active orders. Visit the store first.', 'accent');
+                    navigate('/store');
+                  }
                 },
               },
               {

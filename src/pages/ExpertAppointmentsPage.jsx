@@ -34,7 +34,6 @@ import { PageContainer } from '../components/common/PageContainer';
 import { StatusBadge } from '../components/common/StatusBadge';
 import { Avatar } from '../components/common/Avatar';
 import { StyleCornerLoader } from '../components/common/StyleCornerLoader';
-import { CheckInScannerModal } from '../components/booking/CheckInScannerModal';
 import { downloadBookingHistoryCSV, printBookingHistoryReport } from '../utils/bookingHistoryExport';
 
 export const ExpertAppointmentsPage = () => {
@@ -49,7 +48,6 @@ export const ExpertAppointmentsPage = () => {
   const [updatingId, setUpdatingId] = useState(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState(searchParams.get('status') || 'all');
-  const [showCheckInModal, setShowCheckInModal] = useState(false);
   const [copiedCode, setCopiedCode] = useState(null);
 
   // Sync tab and search query with URL (e.g. from notifications with ?bookingId=... or ?status=...)
@@ -280,7 +278,7 @@ export const ExpertAppointmentsPage = () => {
             {/* Check-In Desk Scanner */}
             <button
               type="button"
-              onClick={() => setShowCheckInModal(true)}
+              onClick={() => navigate('/expert/check-in')}
               style={{
                 display: 'inline-flex',
                 alignItems: 'center',
@@ -1055,7 +1053,7 @@ export const ExpertAppointmentsPage = () => {
                         <>
                           <button
                             type="button"
-                            onClick={() => setShowCheckInModal(true)}
+                            onClick={() => navigate('/expert/check-in')}
                             style={{
                               background: 'rgba(245, 185, 66, 0.12)',
                               border: '1px solid rgba(245, 185, 66, 0.35)',
@@ -1136,18 +1134,6 @@ export const ExpertAppointmentsPage = () => {
         )}
 
       </div>
-
-      {/* ── Check-In Scanner Desk Modal ── */}
-      <CheckInScannerModal
-        isOpen={showCheckInModal}
-        onClose={() => setShowCheckInModal(false)}
-        onCheckInComplete={(updatedBooking) => {
-          setBookings((prev) =>
-            prev.map((b) => (b._id === updatedBooking._id ? { ...b, ...updatedBooking } : b))
-          );
-          showToast('Client arrival confirmed & verified via Scanner!', 'success');
-        }}
-      />
     </PageContainer>
   );
 };

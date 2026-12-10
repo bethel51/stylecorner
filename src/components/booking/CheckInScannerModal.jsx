@@ -164,7 +164,7 @@ export const CheckInScannerModal = ({ isOpen, onClose, onCheckInComplete }) => {
                 Enter Client 6-Character Pass Code:
               </label>
 
-              <div style={{ display: 'flex', gap: '0.55rem', marginBottom: '1rem' }}>
+              <div style={{ display: 'flex', gap: '0.55rem', marginBottom: '1rem', flexWrap: 'wrap' }}>
                 <input
                   type="text"
                   placeholder="e.g. SC-7492 or 7492"
@@ -172,7 +172,8 @@ export const CheckInScannerModal = ({ isOpen, onClose, onCheckInComplete }) => {
                   onChange={(e) => setPassCode(e.target.value.toUpperCase())}
                   className="app-input"
                   style={{
-                    flex: 1,
+                    flex: '1 1 180px',
+                    minWidth: 0,
                     textTransform: 'uppercase',
                     fontSize: '1rem',
                     letterSpacing: '1px',
@@ -186,6 +187,7 @@ export const CheckInScannerModal = ({ isOpen, onClose, onCheckInComplete }) => {
                   disabled={loading || !passCode.trim()}
                   className="app-btn app-btn-accent"
                   style={{
+                    flexShrink: 0,
                     borderRadius: '14px',
                     padding: '0 1.25rem',
                     fontFamily: 'Plus Jakarta Sans',

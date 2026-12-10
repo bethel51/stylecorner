@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 import { api } from '../services/api';
 import { useAuth } from '../context/AuthContext';
+import { useTheme } from '../context/ThemeContext';
 import { printOrderInvoice } from '../utils/orderInvoiceExport';
 import { StyleCornerLoader } from '../components/common/StyleCornerLoader';
 
@@ -44,6 +45,7 @@ export const OrderTrackingPage = () => {
   const { orderId } = useParams();
   const navigate = useNavigate();
   const { user, showToast } = useAuth();
+  const { isDark } = useTheme();
 
   const [order, setOrder] = useState(null);
   const [allOrders, setAllOrders] = useState([]);
@@ -70,7 +72,9 @@ export const OrderTrackingPage = () => {
       setAllOrders(orders);
 
       const targetId = orderId || (orders.length > 0 ? (orders[0]._id || orders[0].id) : null);
-      const found = orders.find((o) => (o._id || o.id) === targetId) || (orders.length > 0 ? orders[0] : null);
+      const found =
+        orders.find((o) => String(o._id || o.id) === String(targetId)) ||
+        (orders.length > 0 ? orders[0] : null);
 
       if (found) {
         setOrder(found);
@@ -112,10 +116,19 @@ export const OrderTrackingPage = () => {
     order?.trackingNumber || 'SC-' + String(order?._id || '').slice(-8).toUpperCase();
 
   const handleCopyTracking = () => {
-    navigator.clipboard.writeText(trackingNumber).then(() => {
-      setCopiedTracking(true);
-      setTimeout(() => setCopiedTracking(false), 2000);
-    });
+    if (!navigator.clipboard?.writeText) {
+      showToast?.(`Tracking #: ${trackingNumber}`, 'accent');
+      return;
+    }
+    navigator.clipboard
+      .writeText(trackingNumber)
+      .then(() => {
+        setCopiedTracking(true);
+        setTimeout(() => setCopiedTracking(false), 2000);
+      })
+      .catch(() => {
+        showToast?.(`Tracking #: ${trackingNumber}`, 'accent');
+      });
   };
 
   const handleSendMessage = async (e) => {
@@ -154,13 +167,17 @@ export const OrderTrackingPage = () => {
   };
 
   /* ─── STYLES ────────────────────────────────────── */
-  const surface = 'var(--color-surface, #151822)';
-  const border = 'var(--color-border, rgba(255,255,255,0.08))';
-  const accent = 'var(--color-accent, #d4af37)';
-  const accentSoft = 'var(--color-accent-soft, rgba(212,175,55,0.12))';
-  const textPrimary = 'var(--color-text-primary, #ffffff)';
-  const textSecondary = 'var(--color-text-secondary, #94a3b8)';
-  const textMuted = 'var(--color-text-muted, #64748b)';
+  const surface = isDark ? '#151822' : '#ffffff';
+  const innerBg = isDark ? 'rgba(255,255,255,0.04)' : '#f8fafc';
+  const border = isDark ? 'rgba(255,255,255,0.08)' : 'rgba(15,23,42,0.08)';
+  const accent = isDark ? '#f5b942' : '#c88a0b';
+  const accentSoft = isDark ? 'rgba(245,185,66,0.12)' : 'rgba(245,185,66,0.16)';
+  const textPrimary = isDark ? '#ffffff' : '#0f172a';
+  const textSecondary = isDark ? '#94a3b8' : '#475569';
+  const textMuted = isDark ? '#64748b' : '#64748b';
+  const cardShadow = isDark
+    ? '0 8px 24px -10px rgba(0,0,0,0.55)'
+    : '0 8px 22px -10px rgba(15,23,42,0.06)';
 
   /* ─── LOADING ───────────────────────────────────── */
   if (loading) {
@@ -251,7 +268,7 @@ export const OrderTrackingPage = () => {
             <button
               onClick={() => navigate(-1)}
               style={{
-                background: 'rgba(255,255,255,0.06)',
+                background: innerBg,
                 color: textPrimary,
                 border: `1px solid ${border}`,
                 borderRadius: '14px',
@@ -277,6 +294,7 @@ export const OrderTrackingPage = () => {
         minHeight: '100vh',
         background: 'var(--color-bg, #0c0e14)',
         fontFamily: 'Plus Jakarta Sans, sans-serif',
+        overflowX: 'hidden',
       }}
     >
       {/* ─── Top Navigation Bar ─── */}
@@ -285,7 +303,7 @@ export const OrderTrackingPage = () => {
           position: 'sticky',
           top: 0,
           zIndex: 50,
-          background: 'rgba(12,14,20,0.85)',
+          background: isDark ? 'rgba(12,14,20,0.9)' : 'rgba(255,255,255,0.92)',
           backdropFilter: 'blur(16px)',
           WebkitBackdropFilter: 'blur(16px)',
           borderBottom: `1px solid ${border}`,
@@ -361,7 +379,7 @@ export const OrderTrackingPage = () => {
       </div>
 
       {/* ─── Content ─── */}
-      <div style={{ maxWidth: '620px', margin: '0 auto', padding: '1.25rem 1rem 5rem' }}>
+      <div style={{ maxWidth: '620px', margin: '0 auto', padding: '1.15rem 1rem calc(5.5rem + env(safe-area-inset-bottom, 0px))', boxSizing: 'border-box' }}>
         {/* Multi-Order Switcher Pill Row (If customer has multiple orders) */}
         {allOrders.length > 1 && (
           <div style={{ marginBottom: '1.15rem' }}>
@@ -433,11 +451,12 @@ export const OrderTrackingPage = () => {
         {/* ══════════════ ORDER SUMMARY CARD ══════════════ */}
         <div
           style={{
-            background: `linear-gradient(135deg, ${surface}, rgba(20,23,36,0.95))`,
+            background: surface,
             borderRadius: '22px',
-            padding: '1.35rem 1.25rem',
+            padding: '1.25rem',
             marginBottom: '1rem',
-            border: `1px solid rgba(212,175,55,0.3)`,
+            border: `1px solid ${border}`,
+            boxShadow: cardShadow,
             position: 'relative',
             overflow: 'hidden',
           }}
@@ -450,14 +469,14 @@ export const OrderTrackingPage = () => {
               right: '-40px',
               width: '120px',
               height: '120px',
-              background: 'radial-gradient(circle, rgba(212,175,55,0.15), transparent 70%)',
+              background: 'radial-gradient(circle, rgba(245,185,66,0.12), transparent 70%)',
               borderRadius: '50%',
               pointerEvents: 'none',
             }}
           />
 
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', position: 'relative' }}>
-            <div>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '0.75rem', flexWrap: 'wrap', position: 'relative' }}>
+            <div style={{ flex: 1, minWidth: 0 }}>
               <span
                 style={{
                   fontSize: '0.68rem',
@@ -471,12 +490,12 @@ export const OrderTrackingPage = () => {
               </span>
               <h2
                 style={{
-                  fontSize: '1.15rem',
+                  fontSize: '1.12rem',
                   fontWeight: 800,
                   color: textPrimary,
                   margin: '0.3rem 0 0',
                   lineHeight: 1.3,
-                  maxWidth: '220px',
+                  overflowWrap: 'break-word',
                 }}
               >
                 {order.item || 'Atelier Product'}
@@ -484,10 +503,11 @@ export const OrderTrackingPage = () => {
             </div>
             <span
               style={{
-                fontSize: '1.4rem',
+                fontSize: '1.32rem',
                 fontWeight: 900,
                 color: accent,
                 letterSpacing: '-0.02em',
+                whiteSpace: 'nowrap',
               }}
             >
               ₦{Number(order.totalPrice || order.price || 0).toLocaleString()}
@@ -502,7 +522,7 @@ export const OrderTrackingPage = () => {
               alignItems: 'center',
               marginTop: '1rem',
               paddingTop: '0.85rem',
-              borderTop: `1px solid rgba(255,255,255,0.06)`,
+              borderTop: `1px solid ${border}`,
               flexWrap: 'wrap',
               gap: '0.65rem',
             }}
@@ -572,8 +592,9 @@ export const OrderTrackingPage = () => {
             background: surface,
             border: `1px solid ${border}`,
             borderRadius: '22px',
-            padding: '1.35rem 1.15rem',
+            padding: '1.25rem 1rem',
             marginBottom: '1rem',
+            boxShadow: cardShadow,
           }}
         >
           <h3
@@ -581,7 +602,7 @@ export const OrderTrackingPage = () => {
               fontSize: '0.95rem',
               fontWeight: 800,
               color: textPrimary,
-              marginBottom: '1.25rem',
+              marginBottom: '1.2rem',
               display: 'flex',
               alignItems: 'center',
               gap: '0.4rem',
@@ -598,33 +619,30 @@ export const OrderTrackingPage = () => {
               marginBottom: '0.5rem',
             }}
           >
-            {/* Background line */}
+            {/* Track container inset between first and last circle centers */}
             <div
               style={{
                 position: 'absolute',
-                top: '17px',
-                left: '22px',
-                right: '22px',
+                top: '16px',
+                left: '10%',
+                right: '10%',
                 height: '3px',
-                background: 'rgba(255,255,255,0.08)',
+                background: border,
                 borderRadius: '4px',
                 zIndex: 1,
+                overflow: 'hidden',
               }}
-            />
-            {/* Active progress line */}
-            <div
-              style={{
-                position: 'absolute',
-                top: '17px',
-                left: '22px',
-                width: `${(activeIndex / (TRACKING_STAGES.length - 1)) * (100 - 12)}%`,
-                height: '3px',
-                background: `linear-gradient(90deg, ${accent}, #f5d280)`,
-                borderRadius: '4px',
-                zIndex: 2,
-                transition: 'width 0.5s ease',
-              }}
-            />
+            >
+              <div
+                style={{
+                  width: `${(activeIndex / (TRACKING_STAGES.length - 1)) * 100}%`,
+                  height: '100%',
+                  background: `linear-gradient(90deg, ${accent}, #f5b942)`,
+                  borderRadius: '4px',
+                  transition: 'width 0.45s ease',
+                }}
+              />
+            </div>
 
             {TRACKING_STAGES.map((stage, idx) => {
               const IconComp = stage.icon;
@@ -649,18 +667,20 @@ export const OrderTrackingPage = () => {
                       height: '34px',
                       borderRadius: '50%',
                       background: isCompleted
-                        ? 'linear-gradient(135deg, #1a1d2e, #0f1118)'
+                        ? isDark
+                          ? '#1d2233'
+                          : '#fef3c7'
                         : surface,
                       border: isCurrent
                         ? `2.5px solid ${accent}`
                         : isCompleted
-                        ? '2px solid rgba(212,175,55,0.5)'
-                        : `2px solid rgba(255,255,255,0.1)`,
+                        ? '2px solid rgba(245,185,66,0.6)'
+                        : `2px solid ${border}`,
                       color: isCompleted ? accent : textMuted,
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
-                      boxShadow: isCurrent ? '0 0 12px rgba(212,175,55,0.4)' : 'none',
+                      boxShadow: isCurrent ? '0 0 12px rgba(245,185,66,0.35)' : 'none',
                       transition: 'all 0.3s ease',
                     }}
                   >
@@ -725,8 +745,9 @@ export const OrderTrackingPage = () => {
             background: surface,
             border: `1px solid ${border}`,
             borderRadius: '22px',
-            padding: '1.35rem 1.15rem',
+            padding: '1.25rem 1.15rem',
             marginBottom: '1rem',
+            boxShadow: cardShadow,
           }}
         >
           <h3
@@ -746,10 +767,10 @@ export const OrderTrackingPage = () => {
           <div
             style={{
               display: 'grid',
-              gridTemplateColumns: '1fr 1fr',
+              gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
               gap: '0.75rem',
-              background: 'rgba(255,255,255,0.03)',
-              padding: '1rem',
+              background: innerBg,
+              padding: '0.95rem',
               borderRadius: '16px',
               border: `1px solid ${border}`,
             }}
@@ -760,11 +781,11 @@ export const OrderTrackingPage = () => {
               { label: 'Street Name', value: order.street },
               { label: 'House / Flat #', value: order.houseNumber },
             ].map((field) => (
-              <div key={field.label}>
+              <div key={field.label} style={{ minWidth: 0 }}>
                 <span style={{ fontSize: '0.7rem', color: textMuted, display: 'block', marginBottom: '0.15rem' }}>
                   {field.label}
                 </span>
-                <strong style={{ fontSize: '0.85rem', color: textPrimary }}>
+                <strong style={{ fontSize: '0.84rem', color: textPrimary, overflowWrap: 'anywhere' }}>
                   {field.value || 'N/A'}
                 </strong>
               </div>
@@ -778,6 +799,7 @@ export const OrderTrackingPage = () => {
               marginTop: '0.85rem',
               marginBottom: 0,
               lineHeight: 1.45,
+              overflowWrap: 'anywhere',
             }}
           >
             📍 <strong style={{ color: textPrimary }}>Full Address:</strong>{' '}
@@ -882,7 +904,7 @@ export const OrderTrackingPage = () => {
                 onChange={(e) => setAdminTrackingStatus(e.target.value)}
                 style={{
                   width: '100%',
-                  background: 'rgba(255,255,255,0.05)',
+                  background: innerBg,
                   border: `1px solid ${border}`,
                   borderRadius: '12px',
                   padding: '0.65rem 0.85rem',
@@ -891,6 +913,7 @@ export const OrderTrackingPage = () => {
                   fontSize: '0.85rem',
                   fontWeight: 600,
                   appearance: 'auto',
+                  boxSizing: 'border-box',
                 }}
               >
                 {TRACKING_STAGES.map((s) => (
@@ -901,7 +924,7 @@ export const OrderTrackingPage = () => {
               </select>
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem', marginBottom: '1rem' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '0.75rem', marginBottom: '1rem' }}>
               <div>
                 <label
                   style={{
@@ -923,7 +946,7 @@ export const OrderTrackingPage = () => {
                   placeholder="SC-TRK-98765"
                   style={{
                     width: '100%',
-                    background: 'rgba(255,255,255,0.05)',
+                    background: innerBg,
                     border: `1px solid ${border}`,
                     borderRadius: '12px',
                     padding: '0.65rem 0.85rem',
@@ -955,7 +978,7 @@ export const OrderTrackingPage = () => {
                   placeholder="e.g. Nov 5, 2026"
                   style={{
                     width: '100%',
-                    background: 'rgba(255,255,255,0.05)',
+                    background: innerBg,
                     border: `1px solid ${border}`,
                     borderRadius: '12px',
                     padding: '0.65rem 0.85rem',
@@ -996,7 +1019,8 @@ export const OrderTrackingPage = () => {
             background: surface,
             border: `1px solid ${border}`,
             borderRadius: '22px',
-            padding: '1.35rem 1.15rem',
+            padding: '1.25rem 1.15rem',
+            boxShadow: cardShadow,
           }}
         >
           <h3
@@ -1044,6 +1068,12 @@ export const OrderTrackingPage = () => {
                 const isMe =
                   (isAdmin && msg.senderRole === 'admin') ||
                   (!isAdmin && msg.senderRole !== 'admin');
+                const msgTime = msg.createdAt
+                  ? new Date(msg.createdAt).toLocaleTimeString([], {
+                      hour: '2-digit',
+                      minute: '2-digit',
+                    })
+                  : 'Now';
                 return (
                   <div
                     key={idx}
@@ -1051,15 +1081,18 @@ export const OrderTrackingPage = () => {
                       alignSelf: isMe ? 'flex-end' : 'flex-start',
                       maxWidth: '85%',
                       background: isMe
-                        ? 'linear-gradient(135deg, #1a1d2e, #151822)'
-                        : 'rgba(255,255,255,0.04)',
+                        ? isDark
+                          ? 'rgba(245, 185, 66, 0.14)'
+                          : '#fffbeb'
+                        : innerBg,
                       color: textPrimary,
                       padding: '0.7rem 0.9rem',
                       borderRadius: isMe ? '16px 16px 4px 16px' : '16px 16px 16px 4px',
                       border: isMe
-                        ? '1px solid rgba(212,175,55,0.2)'
+                        ? '1px solid rgba(245,185,66,0.32)'
                         : `1px solid ${border}`,
                       fontSize: '0.82rem',
+                      overflowWrap: 'anywhere',
                     }}
                   >
                     <div
@@ -1081,10 +1114,7 @@ export const OrderTrackingPage = () => {
                         {msg.sender} ({msg.senderRole?.toUpperCase() || 'USER'})
                       </span>
                       <span style={{ fontSize: '0.62rem', color: textMuted }}>
-                        {new Date(msg.createdAt).toLocaleTimeString([], {
-                          hour: '2-digit',
-                          minute: '2-digit',
-                        })}
+                        {msgTime}
                       </span>
                     </div>
                     <p style={{ margin: 0, lineHeight: 1.4 }}>
@@ -1102,6 +1132,7 @@ export const OrderTrackingPage = () => {
             style={{
               display: 'flex',
               gap: '0.5rem',
+              width: '100%',
             }}
           >
             <input
@@ -1111,7 +1142,8 @@ export const OrderTrackingPage = () => {
               placeholder={`Message ${isAdmin ? 'customer' : 'admin'}…`}
               style={{
                 flex: 1,
-                background: 'rgba(255,255,255,0.05)',
+                minWidth: 0,
+                background: innerBg,
                 border: `1px solid ${border}`,
                 borderRadius: '14px',
                 padding: '0.65rem 0.85rem',
@@ -1131,6 +1163,7 @@ export const OrderTrackingPage = () => {
                 border: 'none',
                 borderRadius: '14px',
                 padding: '0 1rem',
+                flexShrink: 0,
                 cursor: sendingMsg || !messageText.trim() ? 'not-allowed' : 'pointer',
                 display: 'flex',
                 alignItems: 'center',

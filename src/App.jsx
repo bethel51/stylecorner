@@ -49,6 +49,8 @@ const routeLoaders = {
   '/expert/lookbook': () => import('./pages/ExpertPortfolioPage'),
   '/expert/appointments': () => import('./pages/ExpertAppointmentsPage'),
   '/expert-appointments': () => import('./pages/ExpertAppointmentsPage'),
+  '/expert/check-in': () => import('./pages/ExpertCheckInPage'),
+  '/expert-check-in': () => import('./pages/ExpertCheckInPage'),
   '/expert/chat': () => import('./pages/ExpertChatPage'),
   '/expert-chat': () => import('./pages/ExpertChatPage'),
   '/expert/withdraw': () => import('./pages/ExpertWithdrawPage'),
@@ -117,6 +119,7 @@ const ExpertTransactionsPage = safeLazy(() => import('./pages/ExpertTransactions
 const ExpertProfileEditPage = safeLazy(() => import('./pages/ExpertProfileEditPage').then(m => ({ default: m.ExpertProfileEditPage || m.default })));
 const ExpertPortfolioPage = safeLazy(() => import('./pages/ExpertPortfolioPage').then(m => ({ default: m.ExpertPortfolioPage || m.default })));
 const ExpertAppointmentsPage = safeLazy(() => import('./pages/ExpertAppointmentsPage').then(m => ({ default: m.ExpertAppointmentsPage || m.default })));
+const ExpertCheckInPage = safeLazy(() => import('./pages/ExpertCheckInPage').then(m => ({ default: m.ExpertCheckInPage || m.default })));
 const ExpertChatPage = safeLazy(() => import('./pages/ExpertChatPage').then(m => ({ default: m.ExpertChatPage || m.default })));
 const ExpertWithdrawPage = safeLazy(() => import('./pages/ExpertWithdrawPage').then(m => ({ default: m.ExpertWithdrawPage || m.default })));
 const ExpertTopUpPage = safeLazy(() => import('./pages/ExpertTopUpPage').then(m => ({ default: m.ExpertTopUpPage || m.default })));
@@ -346,6 +349,22 @@ export const App = () => {
                 element={
                   <ProtectedRoute requiredRole="staff">
                     <ExpertAppointmentsPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/expert/check-in"
+                element={
+                  <ProtectedRoute requiredRole="staff">
+                    <ExpertCheckInPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/expert-check-in"
+                element={
+                  <ProtectedRoute requiredRole="staff">
+                    <ExpertCheckInPage />
                   </ProtectedRoute>
                 }
               />

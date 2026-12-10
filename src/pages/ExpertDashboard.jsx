@@ -46,7 +46,6 @@ import { BottomSheet } from '../components/common/BottomSheet';
 import { WithdrawFundsModal } from '../components/common/WithdrawFundsModal';
 import { BookingChatSheet } from '../components/booking/BookingChatSheet';
 import { LocationSelector } from '../components/store/LocationSelector';
-import { CheckInScannerModal } from '../components/booking/CheckInScannerModal';
 import { useTheme } from '../context/ThemeContext';
 import { parsePriceNumber } from '../utils/serviceCategories';
 
@@ -66,7 +65,6 @@ export const ExpertDashboard = () => {
   const [filterTab, setFilterTab] = useState('all'); // 'all' | 'pending' | 'accepted' | 'completed' | 'today'
   const [workspaceTab, setWorkspaceTab] = useState('appointments'); // 'appointments' | 'pricing' | 'lookbook'
   const [chatBooking, setChatBooking] = useState(null); // booking opened in chat sheet
-  const [showCheckInDesk, setShowCheckInDesk] = useState(false);
 
   // Wallet & Payout States
   const [walletBalance, setWalletBalance] = useState(0);
@@ -1531,11 +1529,11 @@ export const ExpertDashboard = () => {
               <div
                 role="button"
                 tabIndex={0}
-                onClick={() => setShowCheckInDesk(true)}
+                onClick={() => navigate('/expert/check-in')}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter' || e.key === ' ') {
                     e.preventDefault();
-                    setShowCheckInDesk(true);
+                    navigate('/expert/check-in');
                   }
                 }}
                 style={{
@@ -1827,7 +1825,7 @@ export const ExpertDashboard = () => {
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexWrap: 'wrap' }}>
                       <button
                         type="button"
-                        onClick={() => setShowCheckInDesk(true)}
+                        onClick={() => navigate('/expert/check-in')}
                         style={{
                           background: innerSurface,
                           border: `1px solid ${hairline}`,
@@ -3286,20 +3284,6 @@ export const ExpertDashboard = () => {
   viewerRole="specialist"
   isOpen={!!chatBooking}
   onClose={() => setChatBooking(null)}
-/>
-
-
-
-{/* ── Atelier Check-In Desk Scanner Modal ── */ }
-<CheckInScannerModal
-  isOpen={showCheckInDesk}
-  onClose={() => setShowCheckInDesk(false)}
-  onCheckInComplete={(updatedBooking) => {
-    setBookings((prev) =>
-      prev.map((b) => (b._id === updatedBooking._id ? { ...b, ...updatedBooking } : b))
-    );
-    showToast('Client arrival confirmed & verified!', 'success');
-  }}
 />
 
     </PageContainer >
