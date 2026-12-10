@@ -32,12 +32,14 @@ import {
   AlertCircle,
   ArrowRight,
   Phone,
+  Share2,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { api } from '../services/api';
 import { uploadToCloudinary } from '../services/cloudinary';
 import { Avatar } from '../components/common/Avatar';
 import { PageContainer } from '../components/common/PageContainer';
+import { StyleCornerLoader } from '../components/common/StyleCornerLoader';
 import { StatusBadge } from '../components/common/StatusBadge';
 import { PopupModal } from '../components/common/PopupModal';
 import { BottomSheet } from '../components/common/BottomSheet';
@@ -693,8 +695,8 @@ export const ExpertDashboard = () => {
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              border: '2px solid #0c0e14',
-              boxShadow: '0 2px 8px rgba(0,0,0,0.5)',
+              border: `2px solid ${isDark ? '#0c0e14' : '#ffffff'}`,
+              boxShadow: isDark ? '0 2px 8px rgba(0,0,0,0.5)' : '0 2px 8px rgba(15,23,42,0.12)',
             }}>
               <Sparkles size={14} />
             </div>
@@ -705,14 +707,14 @@ export const ExpertDashboard = () => {
             display: 'inline-flex',
             alignItems: 'center',
             gap: '0.45rem',
-            background: 'rgba(245,185,66,0.12)',
-            border: '1px solid rgba(245,185,66,0.3)',
+            background: isDark ? 'rgba(245,185,66,0.12)' : 'rgba(245,185,66,0.16)',
+            border: '1px solid rgba(245,185,66,0.32)',
             borderRadius: '50px',
             padding: '0.35rem 0.95rem',
             marginBottom: '0.85rem',
           }}>
-            <ShieldCheck size={14} color="#f5b942" />
-            <span style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '0.74rem', fontWeight: 800, color: '#f5b942', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+            <ShieldCheck size={14} color={isDark ? '#f5b942' : '#b47806'} />
+            <span style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '0.74rem', fontWeight: 800, color: isDark ? '#f5b942' : '#b47806', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
               Verified Expert Onboarding
             </span>
           </div>
@@ -741,8 +743,8 @@ export const ExpertDashboard = () => {
 
           {/* Atelier Benefits Card */}
           <div style={{
-            background: 'var(--color-surface, #141724)',
-            border: '1px solid var(--color-border, rgba(255,255,255,0.08))',
+            background: isDark ? '#141724' : '#ffffff',
+            border: isDark ? '1px solid rgba(255,255,255,0.08)' : '1px solid rgba(15,23,42,0.08)',
             borderRadius: '20px',
             padding: '1.15rem 1.25rem',
             width: '100%',
@@ -750,13 +752,13 @@ export const ExpertDashboard = () => {
             marginBottom: '1.25rem',
             textAlign: 'left',
             boxSizing: 'border-box',
-            boxShadow: '0 8px 30px rgba(0,0,0,0.25)',
+            boxShadow: isDark ? '0 8px 30px rgba(0,0,0,0.28)' : '0 8px 24px rgba(15,23,42,0.06)',
           }}>
             <div style={{
               fontSize: '0.72rem',
               fontFamily: 'Plus Jakarta Sans',
               fontWeight: 800,
-              color: '#f5b942',
+              color: isDark ? '#f5b942' : '#b47806',
               textTransform: 'uppercase',
               letterSpacing: '0.07em',
               marginBottom: '0.75rem',
@@ -764,7 +766,7 @@ export const ExpertDashboard = () => {
               alignItems: 'center',
               gap: '0.4rem',
             }}>
-              <CheckCircle size={13} color="#f5b942" /> What You Unlock:
+              <CheckCircle size={13} color={isDark ? '#f5b942' : '#b47806'} /> What You Unlock:
             </div>
             {[
               { title: 'Appear in Search & Explore', desc: 'Clients discover you when browsing nearby stylists.' },
@@ -811,7 +813,9 @@ export const ExpertDashboard = () => {
 
           {/* Transparent Pricing Card */}
           <div style={{
-            background: 'linear-gradient(135deg, rgba(245,185,66,0.12) 0%, rgba(245,185,66,0.03) 100%)',
+            background: isDark
+              ? 'linear-gradient(135deg, rgba(245,185,66,0.12) 0%, rgba(245,185,66,0.03) 100%)'
+              : 'linear-gradient(135deg, #fffbeb 0%, #fef9e7 100%)',
             border: '1.5px solid rgba(245,185,66,0.35)',
             borderRadius: '18px',
             padding: '1.1rem 1.25rem',
@@ -822,13 +826,13 @@ export const ExpertDashboard = () => {
             justifyContent: 'space-between',
             alignItems: 'center',
             boxSizing: 'border-box',
-            boxShadow: '0 4px 20px rgba(0,0,0,0.15)',
+            boxShadow: isDark ? '0 4px 20px rgba(0,0,0,0.18)' : '0 4px 16px rgba(245,185,66,0.12)',
           }}>
             <div style={{ textAlign: 'left' }}>
               <div style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '0.75rem', color: 'var(--color-text-muted, #9ca3af)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.04em' }}>
                 One-Time Activation
               </div>
-              <div style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '1.95rem', fontWeight: 900, color: '#f5b942', lineHeight: 1.1 }}>
+              <div style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '1.95rem', fontWeight: 900, color: isDark ? '#f5b942' : '#b47806', lineHeight: 1.1 }}>
                 ₦3,000
               </div>
               <div style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '0.72rem', color: 'var(--color-text-muted, #6b7280)', marginTop: '0.2rem' }}>
@@ -842,10 +846,10 @@ export const ExpertDashboard = () => {
               padding: '0.45rem 0.8rem',
               textAlign: 'center',
             }}>
-              <div style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '0.75rem', fontWeight: 800, color: '#10b981' }}>
+              <div style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '0.75rem', fontWeight: 800, color: isDark ? '#10b981' : '#059669' }}>
                 Lifetime
               </div>
-              <div style={{ fontSize: '0.65rem', color: '#6ee7b7' }}>Access</div>
+              <div style={{ fontSize: '0.65rem', color: isDark ? '#6ee7b7' : '#047857', fontWeight: 600 }}>Access</div>
             </div>
           </div>
 
@@ -968,8 +972,8 @@ export const ExpertDashboard = () => {
               gap: '0.5rem',
               padding: '0.35rem 0.85rem',
               borderRadius: '50px',
-              background: 'rgba(255,255,255,0.04)',
-              border: '1px solid rgba(255,255,255,0.06)',
+              background: isDark ? 'rgba(255,255,255,0.04)' : '#ffffff',
+              border: isDark ? '1px solid rgba(255,255,255,0.08)' : '1px solid rgba(15,23,42,0.08)',
             }}>
               <Avatar
                 src={user?.avatarUrl || ''}
@@ -1004,6 +1008,44 @@ export const ExpertDashboard = () => {
             </button>
           </div>
         </div>
+      </PageContainer>
+    );
+  }
+
+  const handleShareStudio = async () => {
+    const nameParam = encodeURIComponent(`${user?.firstname || ''} ${user?.lastname || ''}`.trim() || 'Specialist');
+    const studioUrl = `${window.location.origin}/expert-profile?name=${nameParam}`;
+    const displayName = user?.businessName || `${user?.firstname || 'Specialist'}'s Atelier`;
+    if (navigator.share) {
+      try {
+        await navigator.share({
+          title: `${displayName} on StyleCorner`,
+          text: `Book an appointment with ${displayName} on StyleCorner`,
+          url: studioUrl,
+        });
+        return;
+      } catch {
+        // Fall through to clipboard copy if user dismissed share dialog
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(studioUrl);
+      showToast('Studio booking link copied to clipboard!', 'accent');
+    } catch {
+      showToast('Share unavailable on this device.', 'info');
+    }
+  };
+
+  if (loading) {
+    return (
+      <PageContainer title="Expert Dashboard">
+        <StyleCornerLoader
+          size="md"
+          label="StyleCorner"
+          sublabel="Loading your atelier studio"
+          showBar={true}
+          minHeight="65vh"
+        />
       </PageContainer>
     );
   }
@@ -1094,6 +1136,29 @@ export const ExpertDashboard = () => {
                   </div>
 
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                    <button
+                      type="button"
+                      onClick={handleShareStudio}
+                      title="Share public booking link"
+                      style={{
+                        background: isDark ? 'rgba(255,255,255,0.06)' : 'rgba(15,23,42,0.04)',
+                        color: textPrimary,
+                        border: `1px solid ${hairline}`,
+                        borderRadius: '50px',
+                        padding: '0.28rem 0.68rem',
+                        fontSize: '0.7rem',
+                        fontFamily: 'Plus Jakarta Sans',
+                        fontWeight: 700,
+                        cursor: 'pointer',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '0.28rem',
+                      }}
+                    >
+                      <Share2 size={11} color={goldTextColor} />
+                      <span>Share</span>
+                    </button>
+
                     <label
                       style={{
                         background: isDark ? 'rgba(255,255,255,0.06)' : 'rgba(15,23,42,0.04)',

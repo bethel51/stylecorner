@@ -757,8 +757,8 @@ export const CustomerDashboard = () => {
           }}
           style={{
             background: 'var(--color-surface)',
-            borderRadius: '20px',
-            padding: '1.15rem 1.25rem',
+            borderRadius: '22px',
+            padding: '1.05rem 1.2rem',
             border: '1px solid var(--color-border)',
             marginBottom: '1rem',
             cursor: 'pointer',
@@ -773,21 +773,37 @@ export const CustomerDashboard = () => {
             WebkitTapHighlightColor: 'transparent',
           }}
         >
-          <div style={{ position: 'absolute', top: '-20px', right: '-20px', width: '100px', height: '100px', borderRadius: '50%', background: 'var(--color-accent-soft)', pointerEvents: 'none' }} />
-          <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', marginBottom: '0.3rem' }}>
+          <div style={{ flex: 1, minWidth: 0, zIndex: 1 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.38rem', marginBottom: '0.28rem' }}>
               <ShoppingBag size={14} color="var(--color-accent)" />
-              <span style={{ fontFamily: 'var(--font-heading)', fontSize: '0.72rem', fontWeight: 700, color: 'var(--color-accent)', textTransform: 'uppercase', letterSpacing: '0.06em' }}>Beauty Store</span>
+              <span style={{ fontFamily: 'var(--font-heading)', fontSize: '0.72rem', fontWeight: 800, color: 'var(--color-accent)', textTransform: 'uppercase', letterSpacing: '0.07em' }}>Beauty Store</span>
             </div>
-            <h3 style={{ fontFamily: 'var(--font-heading)', fontSize: '0.98rem', fontWeight: 700, color: 'var(--color-text-primary)', margin: '0 0 0.2rem' }}>Hair, Nails & Grooming</h3>
+            <h3 style={{ fontFamily: 'var(--font-heading)', fontSize: '1.02rem', fontWeight: 900, color: 'var(--color-text-primary)', margin: '0 0 0.2rem', lineHeight: 1.25 }}>Hair, Nails &amp; Grooming</h3>
             <p style={{ fontSize: '0.78rem', color: 'var(--color-text-muted)', margin: 0 }}>Shop premium beauty products &rarr;</p>
           </div>
           <div style={{
-            width: '46px', height: '46px', borderRadius: '14px',
-            background: 'var(--color-accent-soft)', border: '1px solid var(--color-border-accent)',
-            display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0,
+            width: '78px',
+            height: '78px',
+            borderRadius: '50%',
+            background: isDark ? 'rgba(245, 185, 66, 0.1)' : '#f9f5eb',
+            border: `1px solid ${isDark ? 'rgba(245, 185, 66, 0.22)' : 'rgba(200, 147, 10, 0.16)'}`,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            flexShrink: 0,
+            overflow: 'hidden',
           }}>
-            <Sparkles size={20} color="var(--color-accent)" />
+            <img
+              src="/images/signature-hair.jpg"
+              alt="Beauty Store Collection"
+              style={{
+                width: '64px',
+                height: '64px',
+                borderRadius: '50%',
+                objectFit: 'cover',
+                boxShadow: isDark ? '0 4px 14px rgba(0,0,0,0.45)' : '0 4px 12px rgba(15,23,42,0.1)',
+              }}
+            />
           </div>
         </div>
 
