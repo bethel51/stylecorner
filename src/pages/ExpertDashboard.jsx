@@ -62,6 +62,7 @@ export const ExpertDashboard = () => {
   const [updatingId, setUpdatingId] = useState(null);
   const [isAvailable, setIsAvailable] = useState(true);
   const [filterTab, setFilterTab] = useState('all'); // 'all' | 'pending' | 'accepted' | 'completed' | 'today'
+  const [workspaceTab, setWorkspaceTab] = useState('appointments'); // 'appointments' | 'pricing' | 'lookbook'
   const [chatBooking, setChatBooking] = useState(null); // booking opened in chat sheet
   const [showCheckInDesk, setShowCheckInDesk] = useState(false);
 
@@ -1011,1885 +1012,1741 @@ export const ExpertDashboard = () => {
     <PageContainer title="Expert Dashboard">
       <div className="expert-dashboard-container" style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem', paddingBottom: 'calc(6rem + env(safe-area-inset-bottom, 0px))' }}>
 
-        {/* ── 1. Hero Atelier Specialist Profile Banner ── */}
+        {/* ── 1. Clean Identity Header Card ── */}
+        {(() => {
+          const cardSurface = isDark ? '#141724' : '#ffffff';
+          const innerSurface = isDark ? 'rgba(255, 255, 255, 0.035)' : '#f8fafc';
+          const hairline = isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(15, 23, 42, 0.08)';
+          const cardShadow = isDark
+            ? '0 10px 28px -10px rgba(0, 0, 0, 0.55)'
+            : '0 8px 24px -10px rgba(15, 23, 42, 0.06)';
+          const goldColor = '#f5b942';
+          const goldTextColor = isDark ? '#f5b942' : '#b47806';
+          const textPrimary = isDark ? '#ffffff' : '#0f172a';
+          const textSecondary = isDark ? '#94a3b8' : '#64748b';
+          const unpricedCount = serviceMenu.filter((s) => !s.price || parsePriceNumber(s.price) <= 0).length;
 
-        <div
-          style={{
-            background: user?.coverImage
-              ? (isDark
-                  ? `linear-gradient(180deg, rgba(8, 10, 15, 0.45) 0%, rgba(13, 16, 24, 0.96) 100%), url(${user.coverImage}) center/cover no-repeat`
-                  : `linear-gradient(180deg, rgba(255, 255, 255, 0.45) 0%, rgba(255, 255, 255, 0.95) 100%), url(${user.coverImage}) center/cover no-repeat`)
-              : isDark
-                ? 'radial-gradient(circle at 85% 15%, rgba(245, 185, 66, 0.12) 0%, transparent 60%), linear-gradient(135deg, #141724 0%, #0d0f17 100%)'
-                : 'radial-gradient(circle at 85% 15%, rgba(245, 185, 66, 0.18) 0%, transparent 60%), linear-gradient(135deg, #ffffff 0%, #fdfbf7 100%)',
-            borderRadius: '26px',
-            padding: '1.4rem',
-            border: isDark ? '1.5px solid rgba(245, 185, 66, 0.25)' : '1.5px solid rgba(245, 185, 66, 0.35)',
-            boxShadow: isDark
-              ? '0 20px 45px -12px rgba(0, 0, 0, 0.7), 0 0 30px rgba(245, 185, 66, 0.08)'
-              : '0 12px 32px -8px rgba(0, 0, 0, 0.08), 0 0 20px rgba(245, 185, 66, 0.12)',
-            position: 'relative',
-            overflow: 'hidden',
-          }}
-        >
-          {/* Top banner action row */}
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem', flexWrap: 'wrap', gap: '0.5rem' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
-              <span
-                style={{
-                  background: 'rgba(245, 185, 66, 0.15)',
-                  color: '#f5b942',
-                  border: '1px solid rgba(245, 185, 66, 0.35)',
-                  borderRadius: '50px',
-                  padding: '0.25rem 0.75rem',
-                  fontSize: '0.7rem',
-                  fontFamily: 'Plus Jakarta Sans',
-                  fontWeight: 800,
-                  textTransform: 'uppercase',
-                  letterSpacing: '0.05em',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '0.35rem',
-                }}
-              >
-                <ShieldCheck size={12} /> Verified Specialist
-              </span>
-
-              {/* Status Switcher Toggle Pill */}
-              <button
-                type="button"
-                onClick={() => {
-                  const next = !isAvailable;
-                  setIsAvailable(next);
-                  showToast(next ? 'Status set to: Accepting Bookings' : 'Status set to: On Break', 'accent');
-                }}
-                style={{
-                  background: isAvailable ? 'rgba(16, 185, 129, 0.16)' : 'rgba(239, 68, 68, 0.16)',
-                  border: isAvailable ? '1px solid rgba(16, 185, 129, 0.35)' : '1px solid rgba(239, 68, 68, 0.35)',
-                  color: isAvailable ? '#10b981' : '#f87171',
-                  fontSize: '0.7rem',
-                  fontFamily: 'Plus Jakarta Sans',
-                  fontWeight: 800,
-                  padding: '0.25rem 0.75rem',
-                  borderRadius: '50px',
-                  cursor: 'pointer',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '0.35rem',
-                  transition: 'all 0.15s ease',
-                }}
-              >
-                <div style={{ width: '6px', height: '6px', borderRadius: '50%', background: isAvailable ? '#10b981' : '#ef4444' }} />
-                <span>{isAvailable ? 'ACCEPTING BOOKINGS' : 'ON BREAK'}</span>
-              </button>
-            </div>
-
-            <label
-              style={{
-                background: isDark ? 'rgba(0,0,0,0.65)' : 'rgba(255,255,255,0.85)',
-                color: isDark ? '#f5b942' : '#b47806',
-                border: isDark ? '1px solid rgba(245, 185, 66, 0.35)' : '1px solid rgba(245, 185, 66, 0.45)',
-                borderRadius: '50px',
-                padding: '0.3rem 0.8rem',
-                fontSize: '0.72rem',
-                fontFamily: 'Plus Jakarta Sans',
-                fontWeight: 700,
-                cursor: 'pointer',
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '0.35rem',
-                backdropFilter: 'blur(8px)',
-              }}
-            >
-              <Camera size={12} />
-              <span>{uploadingCover ? 'Saving...' : 'Cover Image'}</span>
-              <input type="file" accept="image/*" onChange={handleCoverUpload} style={{ display: 'none' }} />
-            </label>
-          </div>
-
-          {/* Avatar + Specialist Info */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: '1.15rem', marginBottom: '1.25rem' }}>
-            <label
-              style={{ position: 'relative', flexShrink: 0, cursor: 'pointer', display: 'block' }}
-              title="Tap to update profile avatar"
-            >
-              <input type="file" accept="image/*" onChange={handlePhotoUpload} style={{ display: 'none' }} />
-              <Avatar
-                src={user?.avatarUrl || ''}
-                name={`${user?.firstname || 'S'} ${user?.lastname || ''}`}
-                size={74}
-                borderRadius="50%"
-                style={{
-                  border: '2.5px solid #f5b942',
-                  boxShadow: '0 6px 20px rgba(245, 185, 66, 0.3)',
-                }}
-              />
+          return (
+            <>
               <div
                 style={{
-                  position: 'absolute',
-                  bottom: 0,
-                  right: 0,
-                  width: '24px',
-                  height: '24px',
-                  borderRadius: '50%',
-                  background: '#f5b942',
-                  color: '#0c0e14',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  border: `2px solid ${isDark ? '#141724' : '#ffffff'}`,
-                  boxShadow: isDark ? '0 2px 6px rgba(0,0,0,0.5)' : '0 2px 6px rgba(0,0,0,0.15)',
+                  background: user?.coverImage
+                    ? isDark
+                      ? `linear-gradient(180deg, rgba(10, 12, 18, 0.55) 0%, rgba(16, 19, 30, 0.96) 100%), url(${user.coverImage}) center/cover no-repeat`
+                      : `linear-gradient(180deg, rgba(255, 255, 255, 0.55) 0%, rgba(255, 255, 255, 0.97) 100%), url(${user.coverImage}) center/cover no-repeat`
+                    : cardSurface,
+                  borderRadius: '22px',
+                  padding: '1.25rem',
+                  border: `1px solid ${isDark ? 'rgba(245, 185, 66, 0.2)' : 'rgba(15, 23, 42, 0.08)'}`,
+                  boxShadow: cardShadow,
+                  position: 'relative',
+                  overflow: 'hidden',
                 }}
               >
-                <Edit size={11} />
-              </div>
-            </label>
-
-            <div style={{ flex: 1, minWidth: 0 }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
-                <h2 style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '1.35rem', fontWeight: 900, color: 'var(--color-text-primary, #ffffff)', margin: 0, lineHeight: 1.2 }}>
-                  {user?.firstname || 'Specialist'} {user?.lastname || ''}
-                </h2>
-              </div>
-              {user?.businessName ? (
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', margin: '0.25rem 0 0', flexWrap: 'wrap' }}>
-                  <span style={{ fontSize: '0.74rem', color: isDark ? '#f5b942' : '#b47806', fontFamily: 'Plus Jakarta Sans', fontWeight: 800, background: isDark ? 'rgba(245,185,66,0.12)' : 'rgba(180,120,6,0.1)', border: isDark ? '1px solid rgba(245,185,66,0.3)' : '1px solid rgba(180,120,6,0.25)', padding: '0.18rem 0.6rem', borderRadius: '50px', display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}>
-                    <Building2 size={11} /> {user.businessName}
-                  </span>
-                </div>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => navigate('/expert/profile-edit')}
-                  style={{
-                    marginTop: '0.25rem',
-                    background: 'transparent',
-                    border: isDark ? '1px dashed rgba(245,185,66,0.35)' : '1px dashed rgba(180,120,6,0.4)',
-                    color: isDark ? '#f5b942' : '#b47806',
-                    fontSize: '0.7rem',
-                    fontFamily: 'Plus Jakarta Sans',
-                    fontWeight: 700,
-                    padding: '0.15rem 0.55rem',
-                    borderRadius: '50px',
-                    cursor: 'pointer',
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '0.25rem',
-                  }}
-                >
-                  <Building2 size={11} /> + Add Business / Brand Name
-                </button>
-              )}
-              <p style={{ color: isDark ? '#f5b942' : '#b47806', fontSize: '0.78rem', fontFamily: 'Plus Jakarta Sans', fontWeight: 800, margin: '0.25rem 0 0.45rem', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-                {user?.title ? user.title : 'SALON & BEAUTY SPECIALIST'}
-              </p>
-
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexWrap: 'wrap' }}>
-                {/* Registered Craft / Specialty Badge */}
-                {(() => {
-                  const craftLabel =
-                    (Array.isArray(user?.specialties) && user.specialties.length > 0
-                      ? user.specialties.filter(Boolean).join(' • ')
-                      : '') ||
-                    (Array.isArray(user?.services) && user.services.length > 0
-                      ? user.services.map((s) => (typeof s === 'string' ? s : s?.name)).filter(Boolean).join(' • ')
-                      : '') ||
-                    user?.title ||
-                    '';
-                  if (!craftLabel) return null;
-                  return (
+                {/* Top row: status badges + cover + sign out */}
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', flexWrap: 'wrap', gap: '0.5rem' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexWrap: 'wrap' }}>
                     <span
                       style={{
-                        background: isDark ? 'rgba(16, 185, 129, 0.12)' : 'rgba(16, 185, 129, 0.1)',
-                        border: '1px solid rgba(16, 185, 129, 0.32)',
-                        color: isDark ? '#34d399' : '#047857',
-                        fontSize: '0.72rem',
+                        background: isDark ? 'rgba(245, 185, 66, 0.14)' : 'rgba(245, 185, 66, 0.16)',
+                        color: goldTextColor,
+                        border: '1px solid rgba(245, 185, 66, 0.32)',
+                        borderRadius: '50px',
+                        padding: '0.24rem 0.68rem',
+                        fontSize: '0.68rem',
                         fontFamily: 'Plus Jakarta Sans',
                         fontWeight: 800,
-                        padding: '0.2rem 0.65rem',
-                        borderRadius: '50px',
+                        textTransform: 'uppercase',
+                        letterSpacing: '0.05em',
                         display: 'inline-flex',
                         alignItems: 'center',
                         gap: '0.3rem',
                       }}
-                      title="Registered service specialty"
                     >
-                      <Scissors size={11} />
-                      <span>{craftLabel}</span>
+                      <ShieldCheck size={12} /> Verified Studio
                     </span>
-                  );
-                })()}
 
-                {/* Real Rating & Review Count Badge */}
-                <button
-                  type="button"
-                  onClick={() => navigate('/expert/reviews')}
-                  style={{
-                    background: 'rgba(245, 185, 66, 0.12)',
-                    border: '1px solid rgba(245, 185, 66, 0.3)',
-                    color: isDark ? '#f5b942' : '#b47806',
-                    fontSize: '0.72rem',
-                    fontFamily: 'Plus Jakarta Sans',
-                    fontWeight: 800,
-                    padding: '0.2rem 0.65rem',
-                    borderRadius: '50px',
-                    cursor: 'pointer',
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '0.3rem',
-                  }}
-                  title="View client reviews page"
-                >
-                  <Star size={11} fill={isDark ? '#f5b942' : '#b47806'} />
-                  <span>{averageRating ? `${averageRating} (${reviews.length} ${reviews.length === 1 ? 'review' : 'reviews'})` : `${reviews.length} reviews`}</span>
-                </button>
-
-                {(user?.businessAddress || user?.lga) && (
-                  <span style={{ fontSize: '0.72rem', color: isDark ? '#94a3b8' : '#64748b', display: 'inline-flex', alignItems: 'center', gap: '0.25rem', background: isDark ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.04)', padding: '0.2rem 0.55rem', borderRadius: '50px', border: isDark ? '1px solid rgba(255,255,255,0.06)' : '1px solid rgba(0,0,0,0.08)' }}>
-                    <MapPin size={11} color={isDark ? '#f5b942' : '#b47806'} />
-                    <span>{user?.lga || user?.businessAddress}</span>
-                  </span>
-                )}
-              </div>
-            </div>
-          </div>
-
-          {/* Quick Profile Controls Bar */}
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))',
-              gap: '0.65rem',
-              borderTop: isDark ? '1px solid rgba(255,255,255,0.08)' : '1px solid rgba(0,0,0,0.08)',
-              paddingTop: '1rem',
-              marginTop: '0.25rem',
-            }}
-          >
-            <button
-              onClick={() => navigate(`/expert-profile?name=${encodeURIComponent(`${user?.firstname || ''} ${user?.lastname || ''}`.trim() || 'Specialist')}`)}
-              style={{
-                background: 'linear-gradient(135deg, rgba(245, 185, 66, 0.16) 0%, rgba(245, 185, 66, 0.08) 100%)',
-                border: '1px solid rgba(245, 185, 66, 0.35)',
-                color: isDark ? '#f5b942' : '#b47806',
-                padding: '0.65rem 0.85rem',
-                borderRadius: '14px',
-                fontSize: '0.78rem',
-                fontFamily: 'Plus Jakarta Sans',
-                fontWeight: 800,
-                cursor: 'pointer',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: '0.4rem',
-                transition: 'all 0.2s ease',
-                boxShadow: '0 4px 12px rgba(245, 185, 66, 0.08)',
-              }}
-            >
-              <Sparkles size={14} color={isDark ? '#f5b942' : '#b47806'} /> View Public Page
-            </button>
-
-            <button
-              onClick={() => navigate('/expert/profile-edit')}
-              style={{
-                background: isDark ? 'rgba(255, 255, 255, 0.04)' : 'rgba(0, 0, 0, 0.04)',
-                border: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : '1px solid rgba(0, 0, 0, 0.1)',
-                color: isDark ? '#e2e8f0' : '#1e293b',
-                padding: '0.65rem 0.85rem',
-                borderRadius: '14px',
-                fontSize: '0.78rem',
-                fontFamily: 'Plus Jakarta Sans',
-                fontWeight: 700,
-                cursor: 'pointer',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: '0.4rem',
-                transition: 'all 0.2s ease',
-              }}
-            >
-              <Edit size={14} color={isDark ? '#94a3b8' : '#64748b'} /> Edit Profile
-            </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                const el = document.getElementById('services-menu');
-                if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-              }}
-              style={{
-                background: isDark ? 'rgba(16, 185, 129, 0.1)' : 'rgba(16, 185, 129, 0.08)',
-                border: '1px solid rgba(16, 185, 129, 0.3)',
-                color: isDark ? '#34d399' : '#047857',
-                padding: '0.65rem 0.85rem',
-                borderRadius: '14px',
-                fontSize: '0.78rem',
-                fontFamily: 'Plus Jakarta Sans',
-                fontWeight: 800,
-                cursor: 'pointer',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: '0.4rem',
-                transition: 'all 0.2s ease',
-              }}
-            >
-              <Scissors size={14} /> Set Service Prices
-            </button>
-
-            <button
-              onClick={() => navigate('/expert/reviews')}
-              style={{
-                background: isDark ? 'rgba(255, 255, 255, 0.04)' : 'rgba(0, 0, 0, 0.04)',
-                border: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : '1px solid rgba(0, 0, 0, 0.1)',
-                color: isDark ? '#e2e8f0' : '#1e293b',
-                padding: '0.65rem 0.85rem',
-                borderRadius: '14px',
-                fontSize: '0.78rem',
-                fontFamily: 'Plus Jakarta Sans',
-                fontWeight: 700,
-                cursor: 'pointer',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: '0.4rem',
-                transition: 'all 0.2s ease',
-              }}
-            >
-              <Star size={14} color={isDark ? '#f5b942' : '#b47806'} /> Reviews ({reviews.length})
-            </button>
-
-            <button
-              onClick={() => navigate('/expert/chat')}
-              style={{
-                background: isDark ? 'rgba(255, 255, 255, 0.04)' : 'rgba(0, 0, 0, 0.04)',
-                border: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : '1px solid rgba(0, 0, 0, 0.1)',
-                color: isDark ? '#e2e8f0' : '#1e293b',
-                padding: '0.65rem 0.85rem',
-                borderRadius: '14px',
-                fontSize: '0.78rem',
-                fontFamily: 'Plus Jakarta Sans',
-                fontWeight: 700,
-                cursor: 'pointer',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: '0.4rem',
-                transition: 'all 0.2s ease',
-              }}
-            >
-              <MessageSquare size={14} color="#a78bfa" /> Client Messages
-            </button>
-
-            <button
-              onClick={logout}
-              style={{
-                background: 'rgba(239, 68, 68, 0.08)',
-                border: '1px solid rgba(239, 68, 68, 0.2)',
-                color: '#f87171',
-                padding: '0.65rem 0.85rem',
-                borderRadius: '14px',
-                fontSize: '0.78rem',
-                fontFamily: 'Plus Jakarta Sans',
-                fontWeight: 700,
-                cursor: 'pointer',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: '0.4rem',
-                transition: 'all 0.2s ease',
-              }}
-              title="Sign Out"
-            >
-              <LogOut size={14} /> Sign Out
-            </button>
-          </div>
-        </div>
-
-
-        {/* ── 2. Atelier Wallet & Payout Card ── */}
-        <div
-          style={{
-            background: isDark
-              ? 'radial-gradient(circle at 90% 15%, rgba(245, 185, 66, 0.16) 0%, transparent 60%), linear-gradient(135deg, #141724 0%, #0d1017 100%)'
-              : 'radial-gradient(circle at 90% 15%, rgba(245, 185, 66, 0.18) 0%, transparent 60%), linear-gradient(135deg, #ffffff 0%, #fbf9f4 100%)',
-            borderRadius: '24px',
-            padding: '1.4rem',
-            border: isDark ? '1.5px solid rgba(245, 185, 66, 0.28)' : '1.5px solid rgba(245, 185, 66, 0.4)',
-            boxShadow: isDark
-              ? '0 16px 36px -10px rgba(0, 0, 0, 0.7), 0 0 24px rgba(245, 185, 66, 0.08)'
-              : '0 10px 30px -8px rgba(0, 0, 0, 0.07), 0 0 20px rgba(245, 185, 66, 0.1)',
-            position: 'relative',
-            overflow: 'hidden',
-          }}
-        >
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-              <div style={{ width: '32px', height: '32px', borderRadius: '10px', background: isDark ? 'rgba(245, 185, 66, 0.14)' : 'rgba(245, 185, 66, 0.2)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: isDark ? '#f5b942' : '#b47806' }}>
-                <Wallet size={16} />
-              </div>
-              <div>
-                <span style={{ color: isDark ? '#94a3b8' : '#64748b', fontSize: '0.74rem', fontFamily: 'Plus Jakarta Sans', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-                  Available Balance
-                </span>
-                <div style={{ fontSize: '0.68rem', color: '#10b981', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
-                  <ShieldCheck size={11} /> Bank Payout Ready
-                </div>
-              </div>
-            </div>
-
-            <button
-              onClick={() => navigate('/expert/transactions')}
-              style={{
-                background: isDark ? 'rgba(245, 185, 66, 0.1)' : 'rgba(245, 185, 66, 0.15)',
-                border: isDark ? '1px solid rgba(245, 185, 66, 0.25)' : '1px solid rgba(245, 185, 66, 0.35)',
-                color: isDark ? '#f5b942' : '#b47806',
-                fontFamily: 'Plus Jakarta Sans',
-                fontSize: '0.74rem',
-                fontWeight: 800,
-                cursor: 'pointer',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '0.3rem',
-                padding: '0.35rem 0.75rem',
-                borderRadius: '50px',
-                transition: 'all 0.15s ease',
-              }}
-            >
-              <History size={12} /> Statements <ChevronRight size={12} />
-            </button>
-          </div>
-
-          <div style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '2.2rem', fontWeight: 900, color: '#f5b942', margin: '0.4rem 0 1.15rem', letterSpacing: '-0.02em', display: 'flex', alignItems: 'baseline', gap: '0.35rem' }}>
-            <span>₦{Number(walletBalance || 0).toLocaleString()}</span>
-            <span style={{ fontSize: '0.8rem', color: '#64748b', fontWeight: 600 }}>NGN</span>
-          </div>
-
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: '0.75rem' }}>
-            <button
-              onClick={() => navigate('/expert-withdraw')}
-              style={{
-                background: 'linear-gradient(135deg, #f5b942 0%, #e0a32d 100%)',
-                color: '#0c0e14',
-                border: 'none',
-                borderRadius: '14px',
-                height: '46px',
-                fontFamily: 'Plus Jakarta Sans',
-                fontWeight: 900,
-                fontSize: '0.84rem',
-                cursor: 'pointer',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: '0.45rem',
-                boxShadow: '0 6px 18px rgba(245, 185, 66, 0.28)',
-                transition: 'transform 0.12s ease',
-              }}
-            >
-              <Building2 size={16} /> Request Payout
-            </button>
-
-            <button
-              onClick={() => navigate('/expert-topup')}
-              style={{
-                background: isDark ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0, 0, 0, 0.05)',
-                color: 'var(--color-text-primary, #ffffff)',
-                border: isDark ? '1px solid rgba(255, 255, 255, 0.12)' : '1px solid rgba(0, 0, 0, 0.12)',
-                borderRadius: '14px',
-                height: '46px',
-                fontFamily: 'Plus Jakarta Sans',
-                fontWeight: 700,
-                fontSize: '0.84rem',
-                cursor: 'pointer',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: '0.45rem',
-                transition: 'all 0.15s ease',
-              }}
-            >
-              <ArrowUpRight size={16} color="#f5b942" /> Top Up Wallet
-            </button>
-          </div>
-        </div>
-
-        {/* ── 3. Performance Metrics Grid (100% Real Data) ── */}
-        <div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', marginBottom: '0.85rem' }}>
-            <Activity size={15} color="#f5b942" />
-            <span style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '0.82rem', fontWeight: 800, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
-              Performance Overview
-            </span>
-          </div>
-
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '0.85rem' }}>
-            {/* Pending */}
-            <div
-              onClick={() => setFilterTab('pending')}
-              style={{
-                background: filterTab === 'pending'
-                  ? (isDark
-                      ? 'radial-gradient(circle at 85% 15%, rgba(245, 185, 66, 0.18) 0%, transparent 60%), linear-gradient(145deg, #1a1e2d 0%, #121520 100%)'
-                      : 'radial-gradient(circle at 85% 15%, rgba(245, 185, 66, 0.18) 0%, transparent 60%), linear-gradient(145deg, #ffffff 0%, #fdfbf7 100%)')
-                  : (isDark ? 'linear-gradient(145deg, #151824 0%, #0f121a 100%)' : 'linear-gradient(145deg, #ffffff 0%, #f8fafd 100%)'),
-                borderRadius: '20px',
-                padding: '1.15rem',
-                cursor: 'pointer',
-                border: filterTab === 'pending' ? '1.5px solid #f5b942' : (isDark ? '1px solid rgba(255, 255, 255, 0.08)' : '1px solid rgba(0, 0, 0, 0.08)'),
-                boxShadow: filterTab === 'pending'
-                  ? '0 8px 24px rgba(245, 185, 66, 0.2)'
-                  : (isDark ? '0 4px 16px rgba(0,0,0,0.3)' : '0 4px 16px rgba(0,0,0,0.05)'),
-                transition: 'all 0.2s cubic-bezier(0.16, 1, 0.3, 1)',
-                position: 'relative',
-                overflow: 'hidden',
-              }}
-            >
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.5rem' }}>
-                <span style={{ fontSize: '0.72rem', fontFamily: 'Plus Jakarta Sans', fontWeight: 800, color: isDark ? '#94a3b8' : '#64748b', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
-                  Pending
-                </span>
-                <div style={{ width: '30px', height: '30px', borderRadius: '10px', background: 'rgba(245, 185, 66, 0.14)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#f5b942' }}>
-                  <Clock size={15} />
-                </div>
-              </div>
-              <div style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '1.95rem', fontWeight: 900, color: isDark ? '#f5b942' : '#b47806', lineHeight: 1 }}>
-                {pendingBookings.length}
-              </div>
-              <div style={{ fontSize: '0.7rem', color: isDark ? '#64748b' : '#94a3b8', marginTop: '0.4rem', fontWeight: 600 }}>
-                {pendingBookings.length === 1 ? '1 client waiting' : `${pendingBookings.length} clients waiting`}
-              </div>
-            </div>
-
-            {/* Confirmed */}
-            <div
-              onClick={() => setFilterTab('accepted')}
-              style={{
-                background: filterTab === 'accepted'
-                  ? (isDark
-                      ? 'radial-gradient(circle at 85% 15%, rgba(16, 185, 129, 0.18) 0%, transparent 60%), linear-gradient(145deg, #13241b 0%, #0d1a13 100%)'
-                      : 'radial-gradient(circle at 85% 15%, rgba(16, 185, 129, 0.18) 0%, transparent 60%), linear-gradient(145deg, #ffffff 0%, #f0fdf4 100%)')
-                  : (isDark ? 'linear-gradient(145deg, #151824 0%, #0f121a 100%)' : 'linear-gradient(145deg, #ffffff 0%, #f8fafd 100%)'),
-                borderRadius: '20px',
-                padding: '1.15rem',
-                cursor: 'pointer',
-                border: filterTab === 'accepted' ? '1.5px solid #10b981' : (isDark ? '1px solid rgba(255, 255, 255, 0.08)' : '1px solid rgba(0, 0, 0, 0.08)'),
-                boxShadow: filterTab === 'accepted'
-                  ? '0 8px 24px rgba(16, 185, 129, 0.2)'
-                  : (isDark ? '0 4px 16px rgba(0,0,0,0.3)' : '0 4px 16px rgba(0,0,0,0.05)'),
-                transition: 'all 0.2s cubic-bezier(0.16, 1, 0.3, 1)',
-                position: 'relative',
-                overflow: 'hidden',
-              }}
-            >
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.5rem' }}>
-                <span style={{ fontSize: '0.72rem', fontFamily: 'Plus Jakarta Sans', fontWeight: 800, color: isDark ? '#94a3b8' : '#64748b', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
-                  Confirmed
-                </span>
-                <div style={{ width: '30px', height: '30px', borderRadius: '10px', background: 'rgba(16, 185, 129, 0.14)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#10b981' }}>
-                  <CheckCircle size={15} />
-                </div>
-              </div>
-              <div style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '1.95rem', fontWeight: 900, color: '#10b981', lineHeight: 1 }}>
-                {acceptedBookings.length}
-              </div>
-              <div style={{ fontSize: '0.7rem', color: isDark ? '#64748b' : '#94a3b8', marginTop: '0.4rem', fontWeight: 600 }}>
-                Active scheduled sessions
-              </div>
-            </div>
-
-            {/* Completed */}
-            <div
-              onClick={() => setFilterTab('completed')}
-              style={{
-                background: filterTab === 'completed'
-                  ? (isDark
-                      ? 'radial-gradient(circle at 85% 15%, rgba(96, 165, 250, 0.18) 0%, transparent 60%), linear-gradient(145deg, #131d2b 0%, #0d141f 100%)'
-                      : 'radial-gradient(circle at 85% 15%, rgba(96, 165, 250, 0.18) 0%, transparent 60%), linear-gradient(145deg, #ffffff 0%, #eff6ff 100%)')
-                  : (isDark ? 'linear-gradient(145deg, #151824 0%, #0f121a 100%)' : 'linear-gradient(145deg, #ffffff 0%, #f8fafd 100%)'),
-                borderRadius: '20px',
-                padding: '1.15rem',
-                cursor: 'pointer',
-                border: filterTab === 'completed' ? '1.5px solid #60a5fa' : (isDark ? '1px solid rgba(255, 255, 255, 0.08)' : '1px solid rgba(0, 0, 0, 0.08)'),
-                boxShadow: filterTab === 'completed'
-                  ? '0 8px 24px rgba(96, 165, 250, 0.2)'
-                  : (isDark ? '0 4px 16px rgba(0,0,0,0.3)' : '0 4px 16px rgba(0,0,0,0.05)'),
-                transition: 'all 0.2s cubic-bezier(0.16, 1, 0.3, 1)',
-                position: 'relative',
-                overflow: 'hidden',
-              }}
-            >
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.5rem' }}>
-                <span style={{ fontSize: '0.72rem', fontFamily: 'Plus Jakarta Sans', fontWeight: 800, color: isDark ? '#94a3b8' : '#64748b', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
-                  Completed
-                </span>
-                <div style={{ width: '30px', height: '30px', borderRadius: '10px', background: 'rgba(96, 165, 250, 0.14)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#60a5fa' }}>
-                  <Sparkles size={15} />
-                </div>
-              </div>
-              <div style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '1.95rem', fontWeight: 900, color: '#60a5fa', lineHeight: 1 }}>
-                {completedBookings.length}
-              </div>
-              <div style={{ fontSize: '0.7rem', color: isDark ? '#64748b' : '#94a3b8', marginTop: '0.4rem', fontWeight: 600 }}>
-                Successful sessions
-              </div>
-            </div>
-
-            {/* Revenue */}
-            <div
-              onClick={() => navigate('/expert/transactions')}
-              style={{
-                background: isDark
-                  ? 'linear-gradient(145deg, #151824 0%, #0f121a 100%)'
-                  : 'linear-gradient(145deg, #ffffff 0%, #fdfbf7 100%)',
-                borderRadius: '20px',
-                padding: '1.15rem',
-                cursor: 'pointer',
-                border: isDark ? '1px solid rgba(245, 185, 66, 0.22)' : '1px solid rgba(245, 185, 66, 0.35)',
-                boxShadow: isDark ? '0 4px 16px rgba(0,0,0,0.3)' : '0 4px 16px rgba(0,0,0,0.05)',
-                transition: 'all 0.2s cubic-bezier(0.16, 1, 0.3, 1)',
-                position: 'relative',
-                overflow: 'hidden',
-              }}
-            >
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.5rem' }}>
-                <span style={{ fontSize: '0.72rem', fontFamily: 'Plus Jakarta Sans', fontWeight: 800, color: isDark ? '#94a3b8' : '#64748b', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
-                  Total Revenue
-                </span>
-                <div style={{ width: '30px', height: '30px', borderRadius: '10px', background: 'rgba(245, 185, 66, 0.14)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: isDark ? '#f5b942' : '#b47806' }}>
-                  <TrendingUp size={15} />
-                </div>
-              </div>
-              <div style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '1.45rem', fontWeight: 900, color: isDark ? '#f5b942' : '#b47806', lineHeight: 1.1 }}>
-                ₦{Number(totalRevenue).toLocaleString()}
-              </div>
-              <div style={{ fontSize: '0.7rem', color: isDark ? '#64748b' : '#94a3b8', marginTop: '0.4rem', fontWeight: 600 }}>
-                Lifetime completed earnings
-              </div>
-            </div>
-          </div>
-        </div>
-
-
-        {/* ── 3. My Services & Desired Pricing Menu ── */}
-        <div
-          id="services-menu"
-          style={{
-            background: isDark
-              ? 'linear-gradient(145deg, #151824 0%, #10121c 100%)'
-              : 'linear-gradient(145deg, #ffffff 0%, #fdfbf7 100%)',
-            border: isDark ? '1px solid rgba(245, 185, 66, 0.25)' : '1.5px solid rgba(245, 185, 66, 0.35)',
-            borderRadius: '24px',
-            padding: '1.4rem',
-            boxShadow: isDark ? '0 12px 36px -10px rgba(0, 0, 0, 0.6)' : '0 10px 30px -8px rgba(0, 0, 0, 0.06)',
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1rem', flexWrap: 'wrap', gap: '0.65rem' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
-              <div style={{
-                width: '42px',
-                height: '42px',
-                borderRadius: '14px',
-                background: 'linear-gradient(135deg, rgba(245, 185, 66, 0.2), rgba(212, 175, 55, 0.1))',
-                border: '1px solid rgba(245, 185, 66, 0.35)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                color: isDark ? '#f5b942' : '#b47806',
-              }}>
-                <Scissors size={20} />
-              </div>
-              <div>
-                <h3 style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '1.12rem', fontWeight: 800, color: 'var(--color-text-primary, #ffffff)', margin: 0 }}>
-                  My Services & Pricing
-                </h3>
-                <p style={{ color: isDark ? '#94a3b8' : '#64748b', fontSize: '0.76rem', margin: '0.15rem 0 0' }}>
-                  Set your own desired prices — shown on your public profile & client booking pages.
-                </p>
-              </div>
-            </div>
-
-            <button
-              type="button"
-              onClick={handleAddServiceRow}
-              style={{
-                background: isDark ? 'rgba(245, 185, 66, 0.12)' : 'rgba(245, 185, 66, 0.14)',
-                border: '1px solid rgba(245, 185, 66, 0.38)',
-                color: isDark ? '#f5b942' : '#b47806',
-                borderRadius: '50px',
-                padding: '0.45rem 0.9rem',
-                fontSize: '0.76rem',
-                fontFamily: 'Plus Jakarta Sans',
-                fontWeight: 800,
-                cursor: 'pointer',
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '0.3rem',
-              }}
-            >
-              <Plus size={14} /> Add Service
-            </button>
-          </div>
-
-          {serviceMenu.some((s) => !s.price || parsePriceNumber(s.price) <= 0) && (
-            <div style={{
-              background: isDark ? 'rgba(245, 185, 66, 0.1)' : '#fffbeb',
-              border: '1px solid rgba(245, 185, 66, 0.35)',
-              borderRadius: '12px',
-              padding: '0.65rem 0.85rem',
-              marginBottom: '0.9rem',
-              fontSize: '0.76rem',
-              color: isDark ? '#fde68a' : '#92400e',
-              fontWeight: 600,
-              display: 'flex',
-              alignItems: 'center',
-              gap: '0.45rem',
-            }}>
-              <AlertCircle size={15} color="#f5b942" style={{ flexShrink: 0 }} />
-              <span>Enter your desired price (₦) below so customers can view your rate and book you directly.</span>
-            </div>
-          )}
-
-          <form onSubmit={handleSaveServicesMenu} style={{ display: 'flex', flexDirection: 'column', gap: '0.7rem' }}>
-            {serviceMenu.length === 0 ? (
-              <div style={{
-                padding: '1.25rem',
-                textAlign: 'center',
-                borderRadius: '14px',
-                border: isDark ? '1px dashed rgba(255,255,255,0.12)' : '1px dashed rgba(0,0,0,0.12)',
-                color: isDark ? '#94a3b8' : '#64748b',
-                fontSize: '0.8rem',
-              }}>
-                No services listed yet. Tap "Add Service" to set your service name and desired price.
-              </div>
-            ) : (
-              serviceMenu.map((row, idx) => (
-                <div
-                  key={idx}
-                  style={{
-                    display: 'grid',
-                    gridTemplateColumns: 'minmax(0, 1.4fr) minmax(0, 1fr) auto',
-                    gap: '0.55rem',
-                    alignItems: 'center',
-                    background: isDark ? 'rgba(255, 255, 255, 0.03)' : '#f8fafc',
-                    border: isDark ? '1px solid rgba(255, 255, 255, 0.08)' : '1px solid rgba(0, 0, 0, 0.08)',
-                    borderRadius: '14px',
-                    padding: '0.6rem',
-                  }}
-                >
-                  <input
-                    type="text"
-                    placeholder="Service name (e.g. Fade & Beard)"
-                    value={row.name}
-                    onChange={(e) => handleServiceRowChange(idx, 'name', e.target.value)}
-                    style={{
-                      width: '100%',
-                      minWidth: 0,
-                      background: isDark ? '#0e111a' : '#ffffff',
-                      border: isDark ? '1px solid rgba(255,255,255,0.1)' : '1px solid rgba(0,0,0,0.1)',
-                      borderRadius: '10px',
-                      padding: '0.55rem 0.7rem',
-                      color: isDark ? '#ffffff' : '#0F172A',
-                      fontSize: '0.84rem',
-                      fontFamily: 'Plus Jakarta Sans',
-                      fontWeight: 600,
-                      boxSizing: 'border-box',
-                    }}
-                  />
-
-                  <div style={{ position: 'relative', minWidth: 0 }}>
-                    <span style={{
-                      position: 'absolute',
-                      left: '0.6rem',
-                      top: '50%',
-                      transform: 'translateY(-50%)',
-                      color: isDark ? '#f5b942' : '#b47806',
-                      fontWeight: 800,
-                      fontSize: '0.82rem',
-                      pointerEvents: 'none',
-                    }}>
-                      ₦
-                    </span>
-                    <input
-                      type="number"
-                      min="0"
-                      inputMode="numeric"
-                      placeholder="Desired price"
-                      value={row.price}
-                      onChange={(e) => handleServiceRowChange(idx, 'price', e.target.value)}
-                      style={{
-                        width: '100%',
-                        minWidth: 0,
-                        background: isDark ? '#0e111a' : '#ffffff',
-                        border: isDark ? '1px solid rgba(255,255,255,0.1)' : '1px solid rgba(0,0,0,0.1)',
-                        borderRadius: '10px',
-                        padding: '0.55rem 0.6rem 0.55rem 1.45rem',
-                        color: isDark ? '#ffffff' : '#0F172A',
-                        fontSize: '0.84rem',
-                        fontFamily: 'Plus Jakarta Sans',
-                        fontWeight: 700,
-                        boxSizing: 'border-box',
-                      }}
-                    />
-                  </div>
-
-                  {serviceMenu.length > 1 && (
                     <button
                       type="button"
-                      onClick={() => handleRemoveServiceRow(idx)}
+                      onClick={() => {
+                        const next = !isAvailable;
+                        setIsAvailable(next);
+                        showToast(next ? 'Status set to: Accepting Bookings' : 'Status set to: On Break', 'accent');
+                      }}
                       style={{
-                        width: '34px',
-                        height: '34px',
-                        borderRadius: '10px',
-                        background: 'rgba(239, 68, 68, 0.1)',
-                        border: '1px solid rgba(239, 68, 68, 0.25)',
+                        background: isAvailable ? 'rgba(16, 185, 129, 0.13)' : 'rgba(239, 68, 68, 0.13)',
+                        border: isAvailable ? '1px solid rgba(16, 185, 129, 0.3)' : '1px solid rgba(239, 68, 68, 0.3)',
+                        color: isAvailable ? (isDark ? '#34d399' : '#059669') : '#ef4444',
+                        fontSize: '0.68rem',
+                        fontFamily: 'Plus Jakarta Sans',
+                        fontWeight: 800,
+                        padding: '0.24rem 0.68rem',
+                        borderRadius: '50px',
+                        cursor: 'pointer',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '0.35rem',
+                      }}
+                    >
+                      <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: isAvailable ? '#10b981' : '#ef4444' }} />
+                      <span>{isAvailable ? 'Accepting Bookings' : 'On Break'}</span>
+                    </button>
+                  </div>
+
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                    <label
+                      style={{
+                        background: isDark ? 'rgba(255,255,255,0.06)' : 'rgba(15,23,42,0.04)',
+                        color: textSecondary,
+                        border: `1px solid ${hairline}`,
+                        borderRadius: '50px',
+                        padding: '0.28rem 0.7rem',
+                        fontSize: '0.7rem',
+                        fontFamily: 'Plus Jakarta Sans',
+                        fontWeight: 700,
+                        cursor: 'pointer',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '0.3rem',
+                      }}
+                    >
+                      <Camera size={12} color={goldTextColor} />
+                      <span>{uploadingCover ? 'Saving...' : 'Cover'}</span>
+                      <input type="file" accept="image/*" onChange={handleCoverUpload} style={{ display: 'none' }} />
+                    </label>
+
+                    <button
+                      type="button"
+                      onClick={logout}
+                      title="Sign Out"
+                      style={{
+                        background: 'rgba(239, 68, 68, 0.08)',
+                        border: '1px solid rgba(239, 68, 68, 0.2)',
                         color: '#ef4444',
+                        borderRadius: '50px',
+                        padding: '0.28rem 0.65rem',
+                        fontSize: '0.7rem',
+                        fontFamily: 'Plus Jakarta Sans',
+                        fontWeight: 700,
+                        cursor: 'pointer',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '0.3rem',
+                      }}
+                    >
+                      <LogOut size={12} />
+                      <span>Sign Out</span>
+                    </button>
+                  </div>
+                </div>
+
+                {/* Specialist Identity Row */}
+                <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', marginBottom: '1.1rem' }}>
+                  <label
+                    style={{ position: 'relative', flexShrink: 0, cursor: 'pointer', display: 'block' }}
+                    title="Tap to update profile avatar"
+                  >
+                    <input type="file" accept="image/*" onChange={handlePhotoUpload} style={{ display: 'none' }} />
+                    <Avatar
+                      src={user?.avatarUrl || ''}
+                      name={`${user?.firstname || 'S'} ${user?.lastname || ''}`}
+                      size={68}
+                      borderRadius="50%"
+                      style={{
+                        border: `2.5px solid ${goldColor}`,
+                        boxShadow: '0 6px 18px rgba(245, 185, 66, 0.25)',
+                      }}
+                    />
+                    <div
+                      style={{
+                        position: 'absolute',
+                        bottom: 0,
+                        right: 0,
+                        width: '22px',
+                        height: '22px',
+                        borderRadius: '50%',
+                        background: goldColor,
+                        color: '#0c0e14',
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center',
-                        cursor: 'pointer',
-                        flexShrink: 0,
-                      }}
-                      title="Remove service"
-                    >
-                      <Trash2 size={14} />
-                    </button>
-                  )}
-                </div>
-              ))
-            )}
-
-            <button
-              type="submit"
-              disabled={savingServicesMenu}
-              style={{
-                marginTop: '0.35rem',
-                background: 'linear-gradient(135deg, #f5b942 0%, #e0a32d 100%)',
-                color: '#0c0e14',
-                border: 'none',
-                borderRadius: '14px',
-                padding: '0.8rem 1.1rem',
-                fontFamily: 'Plus Jakarta Sans',
-                fontSize: '0.86rem',
-                fontWeight: 800,
-                cursor: savingServicesMenu ? 'wait' : 'pointer',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: '0.45rem',
-                boxShadow: '0 4px 14px rgba(245, 185, 66, 0.28)',
-              }}
-            >
-              <Check size={16} strokeWidth={2.5} />
-              <span>{savingServicesMenu ? 'Saving Service Prices…' : 'Save Services & Prices'}</span>
-            </button>
-          </form>
-        </div>
-
-        {/* ── 4. Client Appointments & Requests Hub (Executive Overview) ── */}
-        <div
-          style={{
-            background: isDark
-              ? 'linear-gradient(145deg, #151824 0%, #10121c 100%)'
-              : 'linear-gradient(145deg, #ffffff 0%, #fdfbf7 100%)',
-            border: isDark ? '1px solid rgba(245, 185, 66, 0.25)' : '1.5px solid rgba(245, 185, 66, 0.35)',
-            borderRadius: '24px',
-            padding: '1.4rem',
-            boxShadow: isDark ? '0 12px 36px -10px rgba(0, 0, 0, 0.6)' : '0 10px 30px -8px rgba(0, 0, 0, 0.06)',
-            position: 'relative',
-            overflow: 'hidden',
-          }}
-        >
-          {/* Header row */}
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1.15rem', flexWrap: 'wrap', gap: '0.65rem' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
-              <div style={{
-                width: '42px',
-                height: '42px',
-                borderRadius: '14px',
-                background: 'linear-gradient(135deg, rgba(245, 185, 66, 0.2), rgba(212, 175, 55, 0.1))',
-                border: '1px solid rgba(245, 185, 66, 0.35)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                color: isDark ? '#f5b942' : '#b47806',
-              }}>
-                <Calendar size={20} />
-              </div>
-              <div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
-                  <h3 style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '1.15rem', fontWeight: 800, color: 'var(--color-text-primary, #ffffff)', margin: 0 }}>
-                    Appointments & Schedule
-                  </h3>
-                  {pendingBookings.length > 0 && (
-                    <span style={{
-                      background: '#ef4444',
-                      color: '#ffffff',
-                      borderRadius: '50px',
-                      padding: '0.1rem 0.5rem',
-                      fontSize: '0.68rem',
-                      fontWeight: 800,
-                      fontFamily: 'Plus Jakarta Sans',
-                      animation: 'pulse 1.8s infinite',
-                    }}>
-                      {pendingBookings.length} Action Needed
-                    </span>
-                  )}
-                </div>
-                <p style={{ color: isDark ? '#94a3b8' : '#64748b', fontSize: '0.78rem', margin: '0.15rem 0 0' }}>
-                  {bookings.length} total client bookings · {completedBookings.length} completed
-                </p>
-              </div>
-            </div>
-
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
-              <button
-                type="button"
-                onClick={() => setShowCheckInDesk(true)}
-                style={{
-                  background: isDark ? 'rgba(245, 185, 66, 0.12)' : 'rgba(245, 185, 66, 0.15)',
-                  border: isDark ? '1px solid rgba(245, 185, 66, 0.35)' : '1px solid rgba(245, 185, 66, 0.4)',
-                  color: isDark ? '#f5b942' : '#b47806',
-                  borderRadius: '12px',
-                  padding: '0.5rem 0.85rem',
-                  cursor: 'pointer',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '0.4rem',
-                  fontSize: '0.78rem',
-                  fontFamily: 'Plus Jakarta Sans',
-                  fontWeight: 800,
-                }}
-              >
-                <QrCode size={14} /> Check-In Desk
-              </button>
-
-              <button
-                type="button"
-                onClick={() => navigate('/expert/appointments')}
-                style={{
-                  background: 'linear-gradient(135deg, #f5b942 0%, #e0a32d 100%)',
-                  border: 'none',
-                  color: '#0c0e14',
-                  borderRadius: '12px',
-                  padding: '0.5rem 1rem',
-                  cursor: 'pointer',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '0.4rem',
-                  fontSize: '0.8rem',
-                  fontFamily: 'Plus Jakarta Sans',
-                  fontWeight: 800,
-                  boxShadow: '0 4px 14px rgba(245, 185, 66, 0.3)',
-                }}
-              >
-                <span>Manage All Hub</span>
-                <ChevronRight size={15} />
-              </button>
-            </div>
-          </div>
-
-          {/* Quick Counter Grid */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: '0.65rem', marginBottom: '1.15rem' }}>
-            <div
-              onClick={() => navigate('/expert/appointments?status=today')}
-              style={{
-                background: isDark ? 'rgba(255, 255, 255, 0.03)' : '#f8fafd',
-                border: isDark ? '1px solid rgba(255, 255, 255, 0.08)' : '1px solid rgba(0, 0, 0, 0.08)',
-                borderRadius: '16px',
-                padding: '0.85rem',
-                cursor: 'pointer',
-              }}
-            >
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.25rem' }}>
-                <span style={{ fontSize: '0.7rem', color: isDark ? '#94a3b8' : '#64748b', fontWeight: 700, fontFamily: 'Plus Jakarta Sans' }}>TODAY</span>
-                <Clock size={13} color={isDark ? '#f5b942' : '#b47806'} />
-              </div>
-              <div style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '1.4rem', fontWeight: 900, color: isDark ? '#f5b942' : '#b47806' }}>
-                {bookings.filter((b) => isToday(b.date || b.createdAt)).length}
-              </div>
-            </div>
-
-            <div
-              onClick={() => navigate('/expert/appointments?status=pending')}
-              style={{
-                background: pendingBookings.length > 0 ? 'rgba(239, 68, 68, 0.08)' : (isDark ? 'rgba(255, 255, 255, 0.03)' : '#f8fafd'),
-                border: `1px solid ${pendingBookings.length > 0 ? 'rgba(239, 68, 68, 0.3)' : (isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.08)')}`,
-                borderRadius: '16px',
-                padding: '0.85rem',
-                cursor: 'pointer',
-              }}
-            >
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.25rem' }}>
-                <span style={{ fontSize: '0.7rem', color: pendingBookings.length > 0 ? '#f87171' : (isDark ? '#94a3b8' : '#64748b'), fontWeight: 700, fontFamily: 'Plus Jakarta Sans' }}>PENDING</span>
-                <AlertCircle size={13} color={pendingBookings.length > 0 ? '#ef4444' : (isDark ? '#94a3b8' : '#64748b')} />
-              </div>
-              <div style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '1.4rem', fontWeight: 900, color: pendingBookings.length > 0 ? '#ef4444' : (isDark ? '#ffffff' : '#0F172A') }}>
-                {pendingBookings.length}
-              </div>
-            </div>
-
-            <div
-              onClick={() => navigate('/expert/appointments?status=accepted')}
-              style={{
-                background: isDark ? 'rgba(255, 255, 255, 0.03)' : '#f8fafd',
-                border: isDark ? '1px solid rgba(255, 255, 255, 0.08)' : '1px solid rgba(0, 0, 0, 0.08)',
-                borderRadius: '16px',
-                padding: '0.85rem',
-                cursor: 'pointer',
-              }}
-            >
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.25rem' }}>
-                <span style={{ fontSize: '0.7rem', color: isDark ? '#94a3b8' : '#64748b', fontWeight: 700, fontFamily: 'Plus Jakarta Sans' }}>CONFIRMED</span>
-                <CheckCircle size={13} color="#10b981" />
-              </div>
-              <div style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '1.4rem', fontWeight: 900, color: '#10b981' }}>
-                {acceptedBookings.length}
-              </div>
-            </div>
-
-            <div
-              onClick={() => navigate('/expert/appointments?status=completed')}
-              style={{
-                background: isDark ? 'rgba(255, 255, 255, 0.03)' : '#f8fafd',
-                border: isDark ? '1px solid rgba(255, 255, 255, 0.08)' : '1px solid rgba(0, 0, 0, 0.08)',
-                borderRadius: '16px',
-                padding: '0.85rem',
-                cursor: 'pointer',
-              }}
-            >
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.25rem' }}>
-                <span style={{ fontSize: '0.7rem', color: isDark ? '#94a3b8' : '#64748b', fontWeight: 700, fontFamily: 'Plus Jakarta Sans' }}>COMPLETED</span>
-                <Sparkles size={13} color="#60a5fa" />
-              </div>
-              <div style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '1.4rem', fontWeight: 900, color: '#60a5fa' }}>
-                {completedBookings.length}
-              </div>
-            </div>
-          </div>
-
-          {/* Pending Action Highlight (if any incoming booking needs confirmation) */}
-          {pendingBookings.length > 0 ? (
-            <div
-              style={{
-                background: 'radial-gradient(circle at 90% 10%, rgba(245, 185, 66, 0.12) 0%, transparent 60%), rgba(245, 185, 66, 0.05)',
-                border: '1.5px solid rgba(245, 185, 66, 0.4)',
-                borderRadius: '18px',
-                padding: '1rem 1.15rem',
-                marginBottom: '1rem',
-              }}
-            >
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.65rem', flexWrap: 'wrap', gap: '0.5rem' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
-                  <span style={{
-                    background: '#f5b942',
-                    color: '#0c0e14',
-                    borderRadius: '50px',
-                    padding: '0.15rem 0.55rem',
-                    fontSize: '0.7rem',
-                    fontWeight: 800,
-                    fontFamily: 'Plus Jakarta Sans',
-                  }}>
-                    Action Required
-                  </span>
-                  <span style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '0.92rem', fontWeight: 800, color: 'var(--color-text-primary, #ffffff)' }}>
-                    {pendingBookings[0].clientName || 'New Client Booking'}
-                  </span>
-                </div>
-                <span style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '1.05rem', fontWeight: 900, color: '#f5b942' }}>
-                  ₦{Number(pendingBookings[0].price || 0).toLocaleString()}
-                </span>
-              </div>
-
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem', flexWrap: 'wrap', fontSize: '0.76rem', color: '#cbd5e1', marginBottom: '0.85rem' }}>
-                <span style={{ display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
-                  <Scissors size={12} color="#f5b942" /> {pendingBookings[0].service || 'Specialist Session'}
-                </span>
-                <span style={{ display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
-                  <Calendar size={12} color="#f5b942" /> {pendingBookings[0].date} at {pendingBookings[0].time}
-                </span>
-                {pendingBookings[0].clientPhone && pendingBookings[0].clientPhone !== 'N/A' && (
-                  <a
-                    href={`tel:${String(pendingBookings[0].clientPhone).replace(/[^0-9+]/g, '')}`}
-                    style={{ display: 'inline-flex', alignItems: 'center', gap: '0.28rem', color: isDark ? '#60a5fa' : '#0284c7', textDecoration: 'none', fontWeight: 700 }}
-                  >
-                    <Phone size={12} /> {pendingBookings[0].clientPhone}
-                  </a>
-                )}
-              </div>
-
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
-                <button
-                  type="button"
-                  disabled={updatingId === pendingBookings[0]._id}
-                  onClick={() => handleUpdateStatus(pendingBookings[0]._id, 'accepted')}
-                  style={{
-                    flex: 1,
-                    background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)',
-                    border: 'none',
-                    color: '#ffffff',
-                    borderRadius: '10px',
-                    padding: '0.55rem',
-                    fontFamily: 'Plus Jakarta Sans',
-                    fontSize: '0.78rem',
-                    fontWeight: 800,
-                    cursor: 'pointer',
-                  }}
-                >
-                  {updatingId === pendingBookings[0]._id ? 'Updating…' : '✓ Accept Booking'}
-                </button>
-                <button
-                  type="button"
-                  disabled={updatingId === pendingBookings[0]._id}
-                  onClick={() => handleUpdateStatus(pendingBookings[0]._id, 'rejected')}
-                  style={{
-                    background: 'rgba(239, 68, 68, 0.1)',
-                    border: '1px solid rgba(239, 68, 68, 0.3)',
-                    color: '#f87171',
-                    borderRadius: '10px',
-                    padding: '0.55rem 0.95rem',
-                    fontFamily: 'Plus Jakarta Sans',
-                    fontSize: '0.78rem',
-                    fontWeight: 700,
-                    cursor: 'pointer',
-                  }}
-                >
-                  Decline
-                </button>
-              </div>
-            </div>
-          ) : acceptedBookings.length > 0 ? (
-            /* Upcoming Confirmed Preview */
-            <div
-              style={{
-                background: 'rgba(255, 255, 255, 0.03)',
-                border: '1px solid rgba(255, 255, 255, 0.08)',
-                borderRadius: '18px',
-                padding: '1rem 1.15rem',
-                marginBottom: '1rem',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                flexWrap: 'wrap',
-                gap: '0.75rem',
-              }}
-            >
-              <div>
-                <span style={{ fontSize: '0.68rem', fontWeight: 800, color: '#10b981', textTransform: 'uppercase', letterSpacing: '0.06em', fontFamily: 'Plus Jakarta Sans' }}>
-                  Next Upcoming Client
-                </span>
-                <h4 style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '1rem', fontWeight: 800, color: 'var(--color-text-primary, #ffffff)', margin: '0.2rem 0 0.25rem' }}>
-                  {acceptedBookings[0].clientName || 'Confirmed Client'}
-                </h4>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', fontSize: '0.76rem', color: '#94a3b8', flexWrap: 'wrap' }}>
-                  <span>{acceptedBookings[0].service}</span>
-                  <span>•</span>
-                  <span>{acceptedBookings[0].date} at {acceptedBookings[0].time}</span>
-                  {acceptedBookings[0].checkInCode && (
-                    <span style={{ color: '#f5b942', fontWeight: 800, fontFamily: 'monospace' }}>Pass: {acceptedBookings[0].checkInCode}</span>
-                  )}
-                </div>
-              </div>
-
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
-                {acceptedBookings[0].clientPhone && acceptedBookings[0].clientPhone !== 'N/A' && (
-                  <a
-                    href={`tel:${String(acceptedBookings[0].clientPhone).replace(/[^0-9+]/g, '')}`}
-                    style={{
-                      background: isDark ? 'rgba(56, 189, 248, 0.14)' : '#eff6ff',
-                      border: `1px solid ${isDark ? 'rgba(56, 189, 248, 0.35)' : 'rgba(56, 189, 248, 0.3)'}`,
-                      color: isDark ? '#60a5fa' : '#0284c7',
-                      borderRadius: '10px',
-                      padding: '0.45rem 0.75rem',
-                      fontSize: '0.76rem',
-                      fontFamily: 'Plus Jakarta Sans',
-                      fontWeight: 800,
-                      textDecoration: 'none',
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: '0.3rem',
-                    }}
-                  >
-                    <Phone size={13} /> Call
-                  </a>
-                )}
-                {acceptedBookings[0].paymentStatus === 'paid' && (
-                  <button
-                    type="button"
-                    onClick={() => navigate(`/expert/chat?bookingId=${acceptedBookings[0]._id}`)}
-                    style={{
-                      background: 'rgba(167, 139, 250, 0.15)',
-                      border: '1px solid rgba(167, 139, 250, 0.35)',
-                      color: '#c4b5fd',
-                      borderRadius: '10px',
-                      padding: '0.45rem 0.8rem',
-                      fontSize: '0.76rem',
-                      fontFamily: 'Plus Jakarta Sans',
-                      fontWeight: 800,
-                      cursor: 'pointer',
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: '0.35rem',
-                    }}
-                  >
-                    <MessageSquare size={13} /> Chat
-                  </button>
-                )}
-                <button
-                  type="button"
-                  onClick={() => navigate('/expert/appointments')}
-                  style={{
-                    background: 'rgba(255, 255, 255, 0.06)',
-                    border: '1px solid rgba(255, 255, 255, 0.12)',
-                    color: '#e2e8f0',
-                    borderRadius: '10px',
-                    padding: '0.45rem 0.85rem',
-                    fontSize: '0.76rem',
-                    fontFamily: 'Plus Jakarta Sans',
-                    fontWeight: 700,
-                    cursor: 'pointer',
-                  }}
-                >
-                  View Details
-                </button>
-              </div>
-            </div>
-          ) : (
-            <div
-              style={{
-                background: 'rgba(255, 255, 255, 0.02)',
-                border: '1px dashed rgba(255, 255, 255, 0.08)',
-                borderRadius: '18px',
-                padding: '1.25rem',
-                textAlign: 'center',
-                marginBottom: '1rem',
-              }}
-            >
-              <p style={{ color: '#94a3b8', fontSize: '0.82rem', margin: '0 0 0.5rem' }}>
-                All caught up! No active pending bookings.
-              </p>
-              <button
-                type="button"
-                onClick={() => navigate('/expert/appointments')}
-                style={{
-                  background: 'none',
-                  border: 'none',
-                  color: '#f5b942',
-                  fontSize: '0.78rem',
-                  fontWeight: 800,
-                  fontFamily: 'Plus Jakarta Sans',
-                  cursor: 'pointer',
-                  textDecoration: 'underline',
-                }}
-              >
-                Browse Past History & Reports ({completedBookings.length} completed) →
-              </button>
-            </div>
-          )}
-
-          {/* Bottom Bar: Direct button to Dedicated Standalone Page */}
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingTop: '0.85rem', borderTop: '1px solid rgba(255, 255, 255, 0.08)', flexWrap: 'wrap', gap: '0.65rem' }}>
-            <span style={{ fontSize: '0.74rem', color: '#94a3b8' }}>
-              Full appointment calendar, check-in scanner desk, and client communication.
-            </span>
-            <button
-              type="button"
-              onClick={() => navigate('/expert/appointments')}
-              style={{
-                background: 'none',
-                border: 'none',
-                color: '#f5b942',
-                fontSize: '0.78rem',
-                fontWeight: 800,
-                fontFamily: 'Plus Jakarta Sans',
-                cursor: 'pointer',
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '0.35rem',
-              }}
-            >
-              <span>Go to Dedicated Appointments Page</span>
-              <ArrowRight size={14} />
-            </button>
-          </div>
-        </div>
-
-        {/* ── 6. Portfolio Work & Lookbook ── */}
-        <div id="portfolio">
-    {/* Header */}
-    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.85rem', flexWrap: 'wrap', gap: '0.5rem' }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-        <div style={{ width: '32px', height: '32px', borderRadius: '10px', background: 'rgba(245, 185, 66, 0.12)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#f5b942' }}>
-          <BookOpen size={16} />
-        </div>
-        <div>
-          <h3 style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '1.1rem', fontWeight: 800, color: 'var(--color-text-primary, #ffffff)', margin: 0, display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-            Portfolio Work & Logbook
-          </h3>
-          <span style={{ fontSize: '0.72rem', color: '#94a3b8' }}>
-            Document client styles, techniques & lookbook showcase
-          </span>
-        </div>
-      </div>
-
-      <button
-        onClick={() => navigate('/expert/portfolio')}
-        style={{
-          background: 'linear-gradient(135deg, #f5b942 0%, #e0a32d 100%)',
-          color: '#0c0e14',
-          border: 'none',
-          borderRadius: '50px',
-          padding: '0.45rem 0.95rem',
-          fontSize: '0.78rem',
-          fontFamily: 'Plus Jakarta Sans',
-          fontWeight: 800,
-          cursor: 'pointer',
-          display: 'flex',
-          alignItems: 'center',
-          gap: '0.35rem',
-          boxShadow: '0 4px 14px rgba(245, 185, 66, 0.25)',
-          transition: 'all 0.15s ease',
-        }}
-      >
-        <Plus size={15} /> Log Work Entry
-      </button>
-    </div>
-
-    {/* Controls Bar: Dual View Toggle + Service Filter Pills */}
-    <div
-      style={{
-        background: isDark
-          ? 'linear-gradient(135deg, #141724 0%, #0f121b 100%)'
-          : 'linear-gradient(135deg, #ffffff 0%, #fdfbf7 100%)',
-        borderRadius: '20px',
-        padding: '0.85rem 1rem',
-        border: isDark ? '1px solid rgba(255, 255, 255, 0.08)' : '1px solid rgba(0, 0, 0, 0.08)',
-        boxShadow: isDark ? '0 8px 24px -8px rgba(0, 0, 0, 0.4)' : '0 6px 20px -8px rgba(0, 0, 0, 0.06)',
-        marginBottom: '1.15rem',
-        display: 'flex',
-        flexDirection: 'column',
-        gap: '0.75rem',
-      }}
-    >
-      {/* View Mode Switcher */}
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.5rem' }}>
-        <div style={{ display: 'flex', background: isDark ? 'rgba(0, 0, 0, 0.4)' : 'rgba(0, 0, 0, 0.05)', padding: '4px', borderRadius: '12px', border: isDark ? '1px solid rgba(255,255,255,0.06)' : '1px solid rgba(0,0,0,0.06)' }}>
-          <button
-            type="button"
-            onClick={() => setPortfolioView('lookbook')}
-            style={{
-              background: portfolioView === 'lookbook' ? 'linear-gradient(135deg, #f5b942 0%, #e0a32d 100%)' : 'transparent',
-              color: portfolioView === 'lookbook' ? '#0c0e14' : (isDark ? '#94a3b8' : '#64748b'),
-              border: 'none',
-              borderRadius: '9px',
-              padding: '0.35rem 0.85rem',
-              fontFamily: 'Plus Jakarta Sans',
-              fontSize: '0.76rem',
-              fontWeight: portfolioView === 'lookbook' ? 800 : 600,
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '0.35rem',
-              transition: 'all 0.15s ease',
-            }}
-          >
-            <Camera size={13} /> Visual Lookbook
-          </button>
-          <button
-            type="button"
-            onClick={() => setPortfolioView('logbook')}
-            style={{
-              background: portfolioView === 'logbook' ? 'linear-gradient(135deg, #f5b942 0%, #e0a32d 100%)' : 'transparent',
-              color: portfolioView === 'logbook' ? '#0c0e14' : (isDark ? '#94a3b8' : '#64748b'),
-              border: 'none',
-              borderRadius: '9px',
-              padding: '0.35rem 0.85rem',
-              fontFamily: 'Plus Jakarta Sans',
-              fontSize: '0.76rem',
-              fontWeight: portfolioView === 'logbook' ? 800 : 600,
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '0.35rem',
-              transition: 'all 0.15s ease',
-            }}
-          >
-            <FileText size={13} /> Work Logbook ({portfolio.length})
-          </button>
-        </div>
-
-        <span style={{ fontSize: '0.74rem', color: isDark ? '#94a3b8' : '#64748b', fontWeight: 600 }}>
-          {portfolio.length} total logged work {portfolio.length === 1 ? 'sample' : 'samples'}
-        </span>
-      </div>
-
-      {/* Service Category Pills */}
-      {portfolioServices.length > 1 && (
-        <div
-          style={{
-            display: 'flex',
-            gap: '0.5rem',
-            overflowX: 'auto',
-            paddingBottom: '0.2rem',
-            scrollbarWidth: 'none',
-          }}
-        >
-          {portfolioServices.map((svc) => {
-            const isActive = activePortfolioService === svc;
-            const count = svc === 'All'
-              ? portfolio.length
-              : portfolio.filter((p) => (p.service || 'General') === svc).length;
-
-            return (
-              <button
-                key={svc}
-                type="button"
-                onClick={() => setActivePortfolioService(svc)}
-                style={{
-                  background: isActive ? 'linear-gradient(135deg, #f5b942 0%, #e0a32d 100%)' : (isDark ? 'rgba(255, 255, 255, 0.04)' : 'rgba(0, 0, 0, 0.04)'),
-                  color: isActive ? '#0c0e14' : (isDark ? '#94a3b8' : '#64748b'),
-                  border: `1px solid ${isActive ? '#f5b942' : (isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.08)')}`,
-                  borderRadius: '50px',
-                  padding: '0.3rem 0.85rem',
-                  fontFamily: 'Plus Jakarta Sans',
-                  fontSize: '0.74rem',
-                  fontWeight: isActive ? 800 : 600,
-                  cursor: 'pointer',
-                  whiteSpace: 'nowrap',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '0.35rem',
-                  transition: 'all 0.15s ease',
-                  flexShrink: 0,
-                }}
-              >
-                <span>{svc}</span>
-                <span
-                  style={{
-                    background: isActive ? 'rgba(12,14,20,0.25)' : (isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.08)'),
-                    color: isActive ? '#0c0e14' : (isDark ? '#f5b942' : '#b47806'),
-                    padding: '0.08rem 0.4rem',
-                    borderRadius: '50px',
-                    fontSize: '0.65rem',
-                    fontWeight: 800,
-                  }}
-                >
-                  {count}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-      )}
-    </div>
-
-    {/* Content Rendering: Lookbook or Logbook */}
-    {(() => {
-      const displayedItems = activePortfolioService === 'All'
-        ? portfolio
-        : portfolio.filter((p) => (p.service || 'General') === activePortfolioService);
-
-      if (displayedItems.length === 0) {
-        return (
-          <div
-            style={{
-              background: 'radial-gradient(circle at 50% 20%, rgba(245, 185, 66, 0.08) 0%, transparent 65%), #141722',
-              borderRadius: '24px',
-              padding: '3rem 1.5rem',
-              textAlign: 'center',
-              border: '1.5px dashed rgba(245, 185, 66, 0.25)',
-            }}
-          >
-            <div style={{ width: '56px', height: '56px', borderRadius: '50%', background: 'rgba(245, 185, 66, 0.12)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', color: '#f5b942', marginBottom: '1rem' }}>
-              <BookOpen size={28} />
-            </div>
-            <h4 style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '1.1rem', fontWeight: 800, color: 'var(--color-text-primary, #ffffff)', margin: '0 0 0.4rem' }}>
-              No Work Logged {activePortfolioService !== 'All' ? `for "${activePortfolioService}"` : 'Yet'}
-            </h4>
-            <p style={{ fontSize: '0.84rem', color: '#64748b', maxWidth: '380px', margin: '0 auto 1.5rem', lineHeight: 1.4 }}>
-              Document client transformations, styling notes, duration, and photos to showcase your craft on your public profile.
-            </p>
-            <button
-              type="button"
-              onClick={() => navigate('/expert/portfolio')}
-              style={{
-                background: 'linear-gradient(135deg, #f5b942 0%, #e0a32d 100%)',
-                color: '#0c0e14',
-                border: 'none',
-                borderRadius: '50px',
-                padding: '0.65rem 1.4rem',
-                fontFamily: 'Plus Jakarta Sans',
-                fontSize: '0.84rem',
-                fontWeight: 800,
-                cursor: 'pointer',
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '0.45rem',
-                boxShadow: '0 4px 14px rgba(245, 185, 66, 0.3)',
-              }}
-            >
-              <Plus size={16} /> Log Your First Work Sample
-            </button>
-          </div>
-        );
-      }
-
-      // ── VISUAL LOOKBOOK VIEW ──
-      if (portfolioView === 'lookbook') {
-        return (
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fill, minmax(130px, 1fr))',
-              gap: '0.75rem',
-            }}
-          >
-            {/* Quick Add Slot */}
-            <div
-              onClick={() => navigate('/expert/portfolio')}
-              style={{
-                aspectRatio: '1 / 1',
-                borderRadius: '16px',
-                border: '2px dashed rgba(245, 185, 66, 0.35)',
-                background: 'rgba(245, 185, 66, 0.03)',
-                display: 'flex',
-                flexDirection: 'column',
-                alignItems: 'center',
-                justifyContent: 'center',
-                cursor: 'pointer',
-                gap: '0.4rem',
-                transition: 'all 0.2s ease',
-              }}
-            >
-              <div style={{ width: '34px', height: '34px', borderRadius: '50%', background: 'rgba(245, 185, 66, 0.15)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#f5b942' }}>
-                <Plus size={18} />
-              </div>
-              <span style={{ fontSize: '0.72rem', color: '#f5b942', fontFamily: 'Plus Jakarta Sans', fontWeight: 800 }}>
-                Log Work
-              </span>
-            </div>
-
-            {/* Portfolio Cards */}
-            {displayedItems.map((item, idx) => {
-              const imgUrl = item.imageUrl || item.url || '';
-              return (
-                <div
-                  key={item._id || idx}
-                  style={{
-                    aspectRatio: '1 / 1',
-                    borderRadius: '16px',
-                    overflow: 'hidden',
-                    position: 'relative',
-                    border: isDark ? '1px solid rgba(255,255,255,0.1)' : '1px solid rgba(0,0,0,0.08)',
-                    background: isDark ? '#151822' : '#f8fafd',
-                    cursor: 'pointer',
-                    boxShadow: isDark ? '0 4px 15px rgba(0,0,0,0.3)' : '0 4px 15px rgba(0,0,0,0.05)',
-                  }}
-                  onClick={() => setSelectedLogDetail(item)}
-                >
-                  <img
-                    src={imgUrl}
-                    alt={item.title || 'Work sample'}
-                    style={{
-                      width: '100%',
-                      height: '100%',
-                      objectFit: 'cover',
-                      display: 'block',
-                      transition: 'transform 0.3s ease',
-                    }}
-                    loading="lazy"
-                  />
-
-                  {/* Top Service Badge */}
-                  <div
-                    style={{
-                      position: 'absolute',
-                      top: '6px',
-                      left: '6px',
-                      background: 'rgba(12, 14, 20, 0.75)',
-                      backdropFilter: 'blur(6px)',
-                      border: '1px solid rgba(255,255,255,0.15)',
-                      color: '#f5b942',
-                      fontSize: '0.62rem',
-                      fontWeight: 800,
-                      padding: '0.15rem 0.45rem',
-                      borderRadius: '50px',
-                      fontFamily: 'Plus Jakarta Sans',
-                      maxWidth: '75%',
-                      whiteSpace: 'nowrap',
-                      overflow: 'hidden',
-                      textOverflow: 'ellipsis',
-                    }}
-                  >
-                    {item.service || 'General'}
-                  </div>
-
-                  {/* Delete button */}
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      handlePortfolioDelete(item._id);
-                    }}
-                    disabled={deletingPortfolioId === item._id}
-                    style={{
-                      position: 'absolute',
-                      top: '6px',
-                      right: '6px',
-                      width: '26px',
-                      height: '26px',
-                      borderRadius: '50%',
-                      background: deletingPortfolioId === item._id ? 'rgba(0,0,0,0.8)' : 'rgba(239,68,68,0.85)',
-                      border: 'none',
-                      color: '#ffffff',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      cursor: deletingPortfolioId === item._id ? 'not-allowed' : 'pointer',
-                      backdropFilter: 'blur(4px)',
-                      boxShadow: '0 2px 8px rgba(0,0,0,0.4)',
-                      zIndex: 2,
-                    }}
-                  >
-                    {deletingPortfolioId === item._id ? (
-                      <div style={{ width: '12px', height: '12px', borderRadius: '50%', border: '2px solid rgba(255,255,255,0.3)', borderTopColor: '#fff', animation: 'spin 0.7s linear infinite' }} />
-                    ) : (
-                      <X size={13} />
-                    )}
-                  </button>
-
-                  {/* Bottom Gradient Overlay with Title & Details */}
-                  <div
-                    style={{
-                      position: 'absolute',
-                      bottom: 0,
-                      left: 0,
-                      right: 0,
-                      padding: '1.25rem 0.5rem 0.45rem',
-                      background: 'linear-gradient(to top, rgba(12,14,20,0.95) 0%, rgba(12,14,20,0.6) 60%, transparent 100%)',
-                      display: 'flex',
-                      flexDirection: 'column',
-                      gap: '0.15rem',
-                    }}
-                  >
-                    <span
-                      className="keep-white"
-                      style={{
-                        color: '#ffffff',
-                        fontSize: '0.72rem',
-                        fontFamily: 'Plus Jakarta Sans',
-                        fontWeight: 800,
-                        whiteSpace: 'nowrap',
-                        overflow: 'hidden',
-                        textOverflow: 'ellipsis',
+                        border: `2px solid ${cardSurface}`,
                       }}
                     >
-                      {item.title || 'Client Transformation'}
-                    </span>
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.2rem' }}>
-                      <span style={{ color: '#94a3b8', fontSize: '0.62rem' }}>
-                        {item.duration || (item.createdAt ? new Date(item.createdAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : 'Logged')}
+                      <Edit size={10} />
+                    </div>
+                  </label>
+
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <h2 style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '1.28rem', fontWeight: 900, color: textPrimary, margin: 0, lineHeight: 1.2 }}>
+                      {user?.firstname || 'Specialist'} {user?.lastname || ''}
+                    </h2>
+
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap', marginTop: '0.28rem' }}>
+                      {user?.businessName ? (
+                        <span style={{ fontSize: '0.72rem', color: goldTextColor, fontFamily: 'Plus Jakarta Sans', fontWeight: 800, display: 'inline-flex', alignItems: 'center', gap: '0.28rem' }}>
+                          <Building2 size={12} /> {user.businessName}
+                        </span>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => navigate('/expert/profile-edit')}
+                          style={{
+                            background: 'transparent',
+                            border: 'none',
+                            padding: 0,
+                            color: goldTextColor,
+                            fontSize: '0.72rem',
+                            fontFamily: 'Plus Jakarta Sans',
+                            fontWeight: 700,
+                            cursor: 'pointer',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '0.25rem',
+                          }}
+                        >
+                          <Building2 size={11} /> + Add Studio Name
+                        </button>
+                      )}
+
+                      <span style={{ color: textSecondary, fontSize: '0.7rem' }}>•</span>
+                      <span style={{ fontSize: '0.72rem', color: textSecondary, fontWeight: 700 }}>
+                        {user?.title || 'Beauty Specialist'}
                       </span>
-                      {item.price && (
-                        <span style={{ color: '#f5b942', fontSize: '0.64rem', fontWeight: 800 }}>
-                          {item.price.startsWith('₦') ? item.price : `₦${item.price}`}
+                    </div>
+
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexWrap: 'wrap', marginTop: '0.45rem' }}>
+                      {(() => {
+                        const craftLabel =
+                          (Array.isArray(user?.specialties) && user.specialties.length > 0
+                            ? user.specialties.filter(Boolean).join(' • ')
+                            : '') ||
+                          (Array.isArray(user?.services) && user.services.length > 0
+                            ? user.services.map((s) => (typeof s === 'string' ? s : s?.name)).filter(Boolean).join(' • ')
+                            : '') ||
+                          user?.title ||
+                          '';
+                        if (!craftLabel) return null;
+                        return (
+                          <span
+                            style={{
+                              background: isDark ? 'rgba(16, 185, 129, 0.12)' : 'rgba(16, 185, 129, 0.1)',
+                              border: '1px solid rgba(16, 185, 129, 0.25)',
+                              color: isDark ? '#34d399' : '#047857',
+                              fontSize: '0.68rem',
+                              fontFamily: 'Plus Jakarta Sans',
+                              fontWeight: 800,
+                              padding: '0.18rem 0.55rem',
+                              borderRadius: '50px',
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: '0.25rem',
+                            }}
+                          >
+                            <Scissors size={10} />
+                            <span>{craftLabel}</span>
+                          </span>
+                        );
+                      })()}
+
+                      <button
+                        type="button"
+                        onClick={() => navigate('/expert/reviews')}
+                        style={{
+                          background: innerSurface,
+                          border: `1px solid ${hairline}`,
+                          color: goldTextColor,
+                          fontSize: '0.68rem',
+                          fontFamily: 'Plus Jakarta Sans',
+                          fontWeight: 800,
+                          padding: '0.18rem 0.55rem',
+                          borderRadius: '50px',
+                          cursor: 'pointer',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '0.25rem',
+                        }}
+                      >
+                        <Star size={10} fill={goldTextColor} />
+                        <span>{averageRating ? `${averageRating} (${reviews.length})` : `${reviews.length} reviews`}</span>
+                      </button>
+
+                      {(user?.businessAddress || user?.lga) && (
+                        <span style={{ fontSize: '0.68rem', color: textSecondary, display: 'inline-flex', alignItems: 'center', gap: '0.2rem' }}>
+                          <MapPin size={10} color={goldTextColor} />
+                          <span>{user?.lga || user?.businessAddress}</span>
                         </span>
                       )}
                     </div>
                   </div>
                 </div>
-              );
-            })}
-          </div>
-        );
-      }
 
-      // ── DETAILED WORK LOGBOOK JOURNAL VIEW ──
-      return (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-          {displayedItems.map((item, idx) => {
-            const imgUrl = item.imageUrl || item.url || '';
-            const formattedDate = item.createdAt
-              ? new Date(item.createdAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })
-              : 'Recent Entry';
-
-            return (
-              <div
-                key={item._id || idx}
-                style={{
-                  background: isDark
-                    ? 'linear-gradient(145deg, #151824 0%, #10121c 100%)'
-                    : 'linear-gradient(145deg, #ffffff 0%, #fdfbf7 100%)',
-                  borderRadius: '18px',
-                  border: isDark ? '1px solid rgba(255, 255, 255, 0.08)' : '1px solid rgba(0, 0, 0, 0.08)',
-                  padding: '1rem',
-                  display: 'flex',
-                  gap: '0.95rem',
-                  alignItems: 'center',
-                  boxShadow: isDark ? '0 4px 16px rgba(0, 0, 0, 0.3)' : '0 4px 16px rgba(0, 0, 0, 0.05)',
-                  transition: 'all 0.15s ease',
-                }}
-              >
-                {/* Photo Thumbnail */}
+                {/* Clean 3-Action Studio Bar */}
                 <div
-                  onClick={() => setSelectedLogDetail(item)}
                   style={{
-                    width: '74px',
-                    height: '74px',
-                    borderRadius: '12px',
-                    overflow: 'hidden',
-                    flexShrink: 0,
-                    position: 'relative',
-                    cursor: 'pointer',
-                    border: isDark ? '1px solid rgba(255,255,255,0.1)' : '1px solid rgba(0,0,0,0.08)',
-                    background: isDark ? '#1c202d' : '#f1f5f9',
+                    display: 'grid',
+                    gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
+                    gap: '0.55rem',
+                    borderTop: `1px solid ${hairline}`,
+                    paddingTop: '0.9rem',
                   }}
                 >
-                  <img
-                    src={imgUrl}
-                    alt={item.title || 'Work'}
-                    style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                    loading="lazy"
-                  />
-                  <div
+                  <button
+                    type="button"
+                    onClick={() => navigate(`/expert-profile?name=${encodeURIComponent(`${user?.firstname || ''} ${user?.lastname || ''}`.trim() || 'Specialist')}`)}
                     style={{
-                      position: 'absolute',
-                      inset: 0,
-                      background: 'rgba(0,0,0,0.3)',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      opacity: 0,
-                      transition: 'opacity 0.2s ease',
-                    }}
-                    className="hover-show"
-                  >
-                    <Eye size={16} color="#ffffff" />
-                  </div>
-                </div>
-
-                {/* Log Details */}
-                <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap' }}>
-                    <span
-                      style={{
-                        background: 'rgba(245, 185, 66, 0.12)',
-                        color: '#f5b942',
-                        border: '1px solid rgba(245, 185, 66, 0.3)',
-                        borderRadius: '50px',
-                        padding: '0.1rem 0.45rem',
-                        fontSize: '0.65rem',
-                        fontFamily: 'Plus Jakarta Sans',
-                        fontWeight: 800,
-                      }}
-                    >
-                      {item.service || 'General'}
-                    </span>
-                    <span style={{ fontSize: '0.7rem', color: '#64748b' }}>
-                      • {formattedDate}
-                    </span>
-                  </div>
-
-                  <h4
-                    onClick={() => setSelectedLogDetail(item)}
-                    style={{
+                      background: isDark ? 'rgba(245, 185, 66, 0.14)' : 'rgba(245, 185, 66, 0.16)',
+                      border: '1px solid rgba(245, 185, 66, 0.32)',
+                      color: goldTextColor,
+                      padding: '0.58rem 0.5rem',
+                      borderRadius: '12px',
+                      fontSize: '0.74rem',
                       fontFamily: 'Plus Jakarta Sans',
-                      fontSize: '0.88rem',
                       fontWeight: 800,
-                      color: 'var(--color-text-primary, #ffffff)',
-                      margin: 0,
                       cursor: 'pointer',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      gap: '0.35rem',
                       whiteSpace: 'nowrap',
-                      overflow: 'hidden',
-                      textOverflow: 'ellipsis',
                     }}
                   >
-                    {item.title || 'Client Transformation'}
-                  </h4>
-
-                  {/* Note / Technique preview */}
-                  {item.clientNote || item.description ? (
-                    <p
-                      style={{
-                        fontSize: '0.74rem',
-                        color: '#94a3b8',
-                        margin: 0,
-                        whiteSpace: 'nowrap',
-                        overflow: 'hidden',
-                        textOverflow: 'ellipsis',
-                        fontStyle: 'italic',
-                      }}
-                    >
-                      "{item.clientNote || item.description}"
-                    </p>
-                  ) : null}
-
-                  {/* Duration & Price pills */}
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', marginTop: '0.1rem' }}>
-                    {item.duration && (
-                      <span style={{ fontSize: '0.68rem', color: '#94a3b8', display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
-                        <Clock size={11} color="#f5b942" /> {item.duration}
-                      </span>
-                    )}
-                    {item.price && (
-                      <span style={{ fontSize: '0.72rem', color: '#f5b942', fontWeight: 800 }}>
-                        {item.price.startsWith('₦') ? item.price : `₦${item.price}`}
-                      </span>
-                    )}
-                  </div>
-                </div>
-
-                {/* Actions */}
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', flexShrink: 0 }}>
-                  <button
-                    type="button"
-                    onClick={() => setSelectedLogDetail(item)}
-                    style={{
-                      background: '#1c202d',
-                      border: '1px solid rgba(255,255,255,0.08)',
-                      color: '#f5b942',
-                      width: '32px',
-                      height: '32px',
-                      borderRadius: '50%',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      cursor: 'pointer',
-                    }}
-                    title="View Full Log"
-                  >
-                    <Eye size={14} />
+                    <Sparkles size={13} /> Public Page
                   </button>
+
                   <button
                     type="button"
-                    onClick={() => handlePortfolioDelete(item._id)}
-                    disabled={deletingPortfolioId === item._id}
+                    onClick={() => navigate('/expert/profile-edit')}
                     style={{
-                      background: 'rgba(239, 68, 68, 0.12)',
-                      border: '1px solid rgba(239, 68, 68, 0.3)',
-                      color: '#ef4444',
-                      width: '32px',
-                      height: '32px',
-                      borderRadius: '50%',
+                      background: innerSurface,
+                      border: `1px solid ${hairline}`,
+                      color: textPrimary,
+                      padding: '0.58rem 0.5rem',
+                      borderRadius: '12px',
+                      fontSize: '0.74rem',
+                      fontFamily: 'Plus Jakarta Sans',
+                      fontWeight: 700,
+                      cursor: 'pointer',
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
-                      cursor: deletingPortfolioId === item._id ? 'not-allowed' : 'pointer',
+                      gap: '0.35rem',
+                      whiteSpace: 'nowrap',
                     }}
-                    title="Delete Entry"
                   >
-                    {deletingPortfolioId === item._id ? (
-                      <div style={{ width: '12px', height: '12px', borderRadius: '50%', border: '2px solid rgba(239,68,68,0.3)', borderTopColor: '#ef4444', animation: 'spin 0.7s linear infinite' }} />
-                    ) : (
-                      <Trash2 size={13} />
-                    )}
+                    <Edit size={13} color={textSecondary} /> Edit Studio
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => navigate('/expert/chat')}
+                    style={{
+                      background: innerSurface,
+                      border: `1px solid ${hairline}`,
+                      color: textPrimary,
+                      padding: '0.58rem 0.5rem',
+                      borderRadius: '12px',
+                      fontSize: '0.74rem',
+                      fontFamily: 'Plus Jakarta Sans',
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      gap: '0.35rem',
+                      whiteSpace: 'nowrap',
+                    }}
+                  >
+                    <MessageSquare size={13} color={isDark ? '#a78bfa' : '#7c3aed'} /> Client Chat
                   </button>
                 </div>
               </div>
-            );
-          })}
-        </div>
-      );
-    })()}
-  </div>
+
+              {/* ── 2. Minimalist Wallet & Payouts Card ── */}
+              <div
+                style={{
+                  background: cardSurface,
+                  borderRadius: '22px',
+                  padding: '1.25rem',
+                  border: `1px solid ${hairline}`,
+                  boxShadow: cardShadow,
+                }}
+              >
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.55rem' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem' }}>
+                    <div style={{ width: '34px', height: '34px', borderRadius: '11px', background: isDark ? 'rgba(245, 185, 66, 0.14)' : 'rgba(245, 185, 66, 0.16)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: goldTextColor }}>
+                      <Wallet size={16} />
+                    </div>
+                    <div>
+                      <span style={{ color: textSecondary, fontSize: '0.7rem', fontFamily: 'Plus Jakarta Sans', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+                        Available Balance
+                      </span>
+                      <div style={{ fontSize: '0.68rem', color: '#10b981', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
+                        <ShieldCheck size={11} /> Bank Payout Ready
+                      </div>
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => navigate('/expert/transactions')}
+                    style={{
+                      background: innerSurface,
+                      border: `1px solid ${hairline}`,
+                      color: goldTextColor,
+                      fontFamily: 'Plus Jakarta Sans',
+                      fontSize: '0.72rem',
+                      fontWeight: 800,
+                      cursor: 'pointer',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '0.28rem',
+                      padding: '0.32rem 0.72rem',
+                      borderRadius: '50px',
+                    }}
+                  >
+                    <History size={12} /> Statements <ChevronRight size={12} />
+                  </button>
+                </div>
+
+                <div style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '2.05rem', fontWeight: 900, color: textPrimary, margin: '0.25rem 0 1rem', letterSpacing: '-0.02em', display: 'flex', alignItems: 'baseline', gap: '0.35rem' }}>
+                  <span>₦{Number(walletBalance || 0).toLocaleString()}</span>
+                  <span style={{ fontSize: '0.78rem', color: textSecondary, fontWeight: 700 }}>NGN</span>
+                </div>
+
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '0.65rem' }}>
+                  <button
+                    type="button"
+                    onClick={() => navigate('/expert-withdraw')}
+                    style={{
+                      background: 'linear-gradient(135deg, #f5b942 0%, #e0a32d 100%)',
+                      color: '#0c0e14',
+                      border: 'none',
+                      borderRadius: '13px',
+                      height: '44px',
+                      fontFamily: 'Plus Jakarta Sans',
+                      fontWeight: 900,
+                      fontSize: '0.82rem',
+                      cursor: 'pointer',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      gap: '0.4rem',
+                      boxShadow: '0 6px 16px rgba(245, 185, 66, 0.25)',
+                    }}
+                  >
+                    <Building2 size={15} /> Request Payout
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => navigate('/expert-topup')}
+                    style={{
+                      background: innerSurface,
+                      color: textPrimary,
+                      border: `1px solid ${hairline}`,
+                      borderRadius: '13px',
+                      height: '44px',
+                      fontFamily: 'Plus Jakarta Sans',
+                      fontWeight: 700,
+                      fontSize: '0.82rem',
+                      cursor: 'pointer',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      gap: '0.4rem',
+                    }}
+                  >
+                    <ArrowUpRight size={15} color={goldTextColor} /> Top Up Wallet
+                  </button>
+                </div>
+              </div>
+
+              {/* ── 3. Editorial Studio Spotlight Banner (Screenshot Aesthetic) ── */}
+              <div
+                role="button"
+                tabIndex={0}
+                onClick={() => setShowCheckInDesk(true)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    setShowCheckInDesk(true);
+                  }
+                }}
+                style={{
+                  background: cardSurface,
+                  borderRadius: '22px',
+                  padding: '1.05rem 1.15rem',
+                  border: `1px solid ${hairline}`,
+                  boxShadow: cardShadow,
+                  cursor: 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: '1rem',
+                  position: 'relative',
+                  overflow: 'hidden',
+                  touchAction: 'manipulation',
+                  WebkitTapHighlightColor: 'transparent',
+                }}
+              >
+                <div style={{ flex: 1, minWidth: 0, zIndex: 1 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.38rem', marginBottom: '0.28rem' }}>
+                    <QrCode size={14} color={goldTextColor} />
+                    <span style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '0.72rem', fontWeight: 800, color: goldTextColor, textTransform: 'uppercase', letterSpacing: '0.07em' }}>
+                      ATELIER CLIENT DESK
+                    </span>
+                  </div>
+                  <h3 style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '1.02rem', fontWeight: 900, color: textPrimary, margin: '0 0 0.2rem', lineHeight: 1.25 }}>
+                    {pendingBookings.length > 0
+                      ? `${pendingBookings.length} Client Request${pendingBookings.length === 1 ? '' : 's'} Waiting`
+                      : acceptedBookings.length > 0
+                        ? `${acceptedBookings.length} Confirmed Session${acceptedBookings.length === 1 ? '' : 's'} Ready`
+                        : 'QR Check-In & Studio Desk'}
+                  </h3>
+                  <p style={{ fontSize: '0.78rem', color: textSecondary, margin: 0, fontWeight: 500 }}>
+                    Open QR Check-In scanner &amp; verify passes &rarr;
+                  </p>
+                </div>
+
+                {/* Soft Studio Photo Cutout inside Organic Circle Halo */}
+                <div
+                  style={{
+                    position: 'relative',
+                    width: '80px',
+                    height: '80px',
+                    borderRadius: '50%',
+                    background: isDark ? 'rgba(245, 185, 66, 0.1)' : '#f9f5eb',
+                    border: `1px solid ${isDark ? 'rgba(245, 185, 66, 0.22)' : 'rgba(200, 147, 10, 0.16)'}`,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    flexShrink: 0,
+                    overflow: 'hidden',
+                  }}
+                >
+                  <img
+                    src="/images/elite-nail-care.jpg"
+                    alt="Atelier Studio"
+                    style={{
+                      width: '66px',
+                      height: '66px',
+                      borderRadius: '50%',
+                      objectFit: 'cover',
+                      boxShadow: isDark ? '0 4px 14px rgba(0,0,0,0.45)' : '0 4px 12px rgba(15,23,42,0.1)',
+                    }}
+                  />
+                </div>
+              </div>
+
+              {/* ── 4. Compact Overview Strip ── */}
+              <div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', marginBottom: '0.7rem' }}>
+                  <Activity size={14} color={goldTextColor} />
+                  <span style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '0.74rem', fontWeight: 800, color: textSecondary, textTransform: 'uppercase', letterSpacing: '0.07em' }}>
+                    Overview
+                  </span>
+                </div>
+
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '0.65rem' }}>
+                  {[
+                    {
+                      key: 'pending',
+                      label: 'Pending',
+                      value: pendingBookings.length,
+                      caption: pendingBookings.length === 1 ? '1 awaiting reply' : `${pendingBookings.length} awaiting reply`,
+                      color: goldTextColor,
+                      iconBg: 'rgba(245, 185, 66, 0.14)',
+                      icon: Clock,
+                      active: workspaceTab === 'appointments' && filterTab === 'pending',
+                      onClick: () => {
+                        setWorkspaceTab('appointments');
+                        setFilterTab('pending');
+                      },
+                    },
+                    {
+                      key: 'accepted',
+                      label: 'Confirmed',
+                      value: acceptedBookings.length,
+                      caption: 'Scheduled sessions',
+                      color: '#10b981',
+                      iconBg: 'rgba(16, 185, 129, 0.14)',
+                      icon: CheckCircle,
+                      active: workspaceTab === 'appointments' && filterTab === 'accepted',
+                      onClick: () => {
+                        setWorkspaceTab('appointments');
+                        setFilterTab('accepted');
+                      },
+                    },
+                    {
+                      key: 'completed',
+                      label: 'Completed',
+                      value: completedBookings.length,
+                      caption: 'Delivered visits',
+                      color: '#3b82f6',
+                      iconBg: 'rgba(59, 130, 246, 0.14)',
+                      icon: Sparkles,
+                      active: workspaceTab === 'appointments' && filterTab === 'completed',
+                      onClick: () => {
+                        setWorkspaceTab('appointments');
+                        setFilterTab('completed');
+                      },
+                    },
+                    {
+                      key: 'revenue',
+                      label: 'Total Revenue',
+                      value: `₦${Number(totalRevenue).toLocaleString()}`,
+                      caption: 'Lifetime earnings',
+                      color: goldTextColor,
+                      iconBg: 'rgba(245, 185, 66, 0.14)',
+                      icon: TrendingUp,
+                      active: false,
+                      onClick: () => navigate('/expert/transactions'),
+                    },
+                  ].map((tile) => {
+                    const IconComp = tile.icon;
+                    return (
+                      <div
+                        key={tile.key}
+                        onClick={tile.onClick}
+                        style={{
+                          background: cardSurface,
+                          borderRadius: '18px',
+                          padding: '1rem',
+                          cursor: 'pointer',
+                          border: tile.active ? `1.5px solid ${tile.color}` : `1px solid ${hairline}`,
+                          boxShadow: cardShadow,
+                          transition: 'transform 0.16s ease, border-color 0.16s ease',
+                        }}
+                      >
+                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.4rem' }}>
+                          <span style={{ fontSize: '0.68rem', fontFamily: 'Plus Jakarta Sans', fontWeight: 800, color: textSecondary, textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+                            {tile.label}
+                          </span>
+                          <div style={{ width: '26px', height: '26px', borderRadius: '8px', background: tile.iconBg, display: 'flex', alignItems: 'center', justifyContent: 'center', color: tile.color }}>
+                            <IconComp size={13} />
+                          </div>
+                        </div>
+                        <div style={{ fontFamily: 'Plus Jakarta Sans', fontSize: tile.key === 'revenue' ? '1.35rem' : '1.65rem', fontWeight: 900, color: tile.color, lineHeight: 1.1 }}>
+                          {tile.value}
+                        </div>
+                        <div style={{ fontSize: '0.68rem', color: textSecondary, marginTop: '0.3rem', fontWeight: 600 }}>
+                          {tile.caption}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* ── 5. Segmented Workspace Tabs ── */}
+              <div
+                id="workspace-tabs"
+                style={{
+                  background: isDark ? 'rgba(255, 255, 255, 0.04)' : '#f1f5f9',
+                  border: `1px solid ${hairline}`,
+                  borderRadius: '16px',
+                  padding: '4px',
+                  display: 'grid',
+                  gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
+                  gap: '4px',
+                }}
+              >
+                {[
+                  {
+                    id: 'appointments',
+                    label: 'Appointments',
+                    badge: pendingBookings.length > 0 ? pendingBookings.length : null,
+                    badgeColor: '#ef4444',
+                  },
+                  {
+                    id: 'pricing',
+                    label: 'My Pricing',
+                    badge: unpricedCount > 0 ? '!' : null,
+                    badgeColor: goldColor,
+                  },
+                  {
+                    id: 'lookbook',
+                    label: `Lookbook (${portfolio.length})`,
+                    badge: null,
+                  },
+                ].map((tab) => {
+                  const active = workspaceTab === tab.id;
+                  return (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      onClick={() => setWorkspaceTab(tab.id)}
+                      style={{
+                        background: active ? cardSurface : 'transparent',
+                        color: active ? textPrimary : textSecondary,
+                        border: active ? `1px solid ${hairline}` : '1px solid transparent',
+                        boxShadow: active ? (isDark ? '0 2px 8px rgba(0,0,0,0.4)' : '0 2px 8px rgba(15,23,42,0.06)') : 'none',
+                        borderRadius: '12px',
+                        padding: '0.62rem 0.45rem',
+                        fontFamily: 'Plus Jakarta Sans',
+                        fontSize: '0.76rem',
+                        fontWeight: active ? 800 : 600,
+                        cursor: 'pointer',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        gap: '0.35rem',
+                        whiteSpace: 'nowrap',
+                        transition: 'all 0.15s ease',
+                      }}
+                    >
+                      <span>{tab.label}</span>
+                      {tab.badge !== null && (
+                        <span
+                          style={{
+                            minWidth: '17px',
+                            height: '17px',
+                            padding: '0 4px',
+                            borderRadius: '50px',
+                            background: tab.badgeColor,
+                            color: tab.badgeColor === goldColor ? '#0c0e14' : '#ffffff',
+                            fontSize: '0.64rem',
+                            fontWeight: 900,
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                          }}
+                        >
+                          {tab.badge}
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* ── TAB PANEL A: Appointments & Client Desk ── */}
+              {workspaceTab === 'appointments' && (
+                <div
+                  style={{
+                    background: cardSurface,
+                    border: `1px solid ${hairline}`,
+                    borderRadius: '22px',
+                    padding: '1.25rem',
+                    boxShadow: cardShadow,
+                    position: 'relative',
+                    overflow: 'hidden',
+                  }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1rem', flexWrap: 'wrap', gap: '0.65rem' }}>
+                    <div>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
+                        <h3 style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '1.08rem', fontWeight: 800, color: textPrimary, margin: 0 }}>
+                          Appointments &amp; Schedule
+                        </h3>
+                        {pendingBookings.length > 0 && (
+                          <span style={{
+                            background: '#ef4444',
+                            color: '#ffffff',
+                            borderRadius: '50px',
+                            padding: '0.1rem 0.5rem',
+                            fontSize: '0.66rem',
+                            fontWeight: 800,
+                            fontFamily: 'Plus Jakarta Sans',
+                          }}>
+                            {pendingBookings.length} Action Needed
+                          </span>
+                        )}
+                      </div>
+                      <p style={{ color: textSecondary, fontSize: '0.76rem', margin: '0.15rem 0 0' }}>
+                        {bookings.length} total client bookings · {completedBookings.length} completed
+                      </p>
+                    </div>
+
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexWrap: 'wrap' }}>
+                      <button
+                        type="button"
+                        onClick={() => setShowCheckInDesk(true)}
+                        style={{
+                          background: innerSurface,
+                          border: `1px solid ${hairline}`,
+                          color: goldTextColor,
+                          borderRadius: '11px',
+                          padding: '0.46rem 0.78rem',
+                          cursor: 'pointer',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '0.35rem',
+                          fontSize: '0.74rem',
+                          fontFamily: 'Plus Jakarta Sans',
+                          fontWeight: 800,
+                        }}
+                      >
+                        <QrCode size={13} /> Check-In Desk
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => navigate('/expert/appointments')}
+                        style={{
+                          background: 'linear-gradient(135deg, #f5b942 0%, #e0a32d 100%)',
+                          border: 'none',
+                          color: '#0c0e14',
+                          borderRadius: '11px',
+                          padding: '0.46rem 0.88rem',
+                          cursor: 'pointer',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '0.32rem',
+                          fontSize: '0.75rem',
+                          fontFamily: 'Plus Jakarta Sans',
+                          fontWeight: 800,
+                        }}
+                      >
+                        <span>Manage All</span>
+                        <ChevronRight size={14} />
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Quick Counter Row */}
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: '0.5rem', marginBottom: '1rem' }}>
+                    <div
+                      onClick={() => navigate('/expert/appointments?status=today')}
+                      style={{ background: innerSurface, border: `1px solid ${hairline}`, borderRadius: '14px', padding: '0.7rem 0.6rem', cursor: 'pointer' }}
+                    >
+                      <div style={{ fontSize: '0.64rem', color: textSecondary, fontWeight: 700, fontFamily: 'Plus Jakarta Sans' }}>TODAY</div>
+                      <div style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '1.25rem', fontWeight: 900, color: goldTextColor, marginTop: '0.15rem' }}>
+                        {bookings.filter((b) => isToday(b.date || b.createdAt)).length}
+                      </div>
+                    </div>
+
+                    <div
+                      onClick={() => navigate('/expert/appointments?status=pending')}
+                      style={{
+                        background: pendingBookings.length > 0 ? 'rgba(239, 68, 68, 0.08)' : innerSurface,
+                        border: `1px solid ${pendingBookings.length > 0 ? 'rgba(239, 68, 68, 0.28)' : hairline}`,
+                        borderRadius: '14px',
+                        padding: '0.7rem 0.6rem',
+                        cursor: 'pointer',
+                      }}
+                    >
+                      <div style={{ fontSize: '0.64rem', color: pendingBookings.length > 0 ? '#ef4444' : textSecondary, fontWeight: 700, fontFamily: 'Plus Jakarta Sans' }}>PENDING</div>
+                      <div style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '1.25rem', fontWeight: 900, color: pendingBookings.length > 0 ? '#ef4444' : textPrimary, marginTop: '0.15rem' }}>
+                        {pendingBookings.length}
+                      </div>
+                    </div>
+
+                    <div
+                      onClick={() => navigate('/expert/appointments?status=accepted')}
+                      style={{ background: innerSurface, border: `1px solid ${hairline}`, borderRadius: '14px', padding: '0.7rem 0.6rem', cursor: 'pointer' }}
+                    >
+                      <div style={{ fontSize: '0.64rem', color: textSecondary, fontWeight: 700, fontFamily: 'Plus Jakarta Sans' }}>CONFIRMED</div>
+                      <div style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '1.25rem', fontWeight: 900, color: '#10b981', marginTop: '0.15rem' }}>
+                        {acceptedBookings.length}
+                      </div>
+                    </div>
+
+                    <div
+                      onClick={() => navigate('/expert/appointments?status=completed')}
+                      style={{ background: innerSurface, border: `1px solid ${hairline}`, borderRadius: '14px', padding: '0.7rem 0.6rem', cursor: 'pointer' }}
+                    >
+                      <div style={{ fontSize: '0.64rem', color: textSecondary, fontWeight: 700, fontFamily: 'Plus Jakarta Sans' }}>DONE</div>
+                      <div style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '1.25rem', fontWeight: 900, color: '#3b82f6', marginTop: '0.15rem' }}>
+                        {completedBookings.length}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Pending Action Highlight or Next Confirmed Preview */}
+                  {pendingBookings.length > 0 ? (
+                    <div
+                      style={{
+                        background: isDark ? 'rgba(245, 185, 66, 0.08)' : '#fffbeb',
+                        border: '1px solid rgba(245, 185, 66, 0.35)',
+                        borderRadius: '16px',
+                        padding: '1rem',
+                        marginBottom: '0.9rem',
+                      }}
+                    >
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.55rem', flexWrap: 'wrap', gap: '0.5rem' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
+                          <span style={{
+                            background: goldColor,
+                            color: '#0c0e14',
+                            borderRadius: '50px',
+                            padding: '0.15rem 0.55rem',
+                            fontSize: '0.68rem',
+                            fontWeight: 800,
+                            fontFamily: 'Plus Jakarta Sans',
+                          }}>
+                            Action Required
+                          </span>
+                          <span style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '0.92rem', fontWeight: 800, color: textPrimary }}>
+                            {pendingBookings[0].clientName || 'New Client Booking'}
+                          </span>
+                        </div>
+                        <span style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '1rem', fontWeight: 900, color: goldTextColor }}>
+                          ₦{Number(pendingBookings[0].price || 0).toLocaleString()}
+                        </span>
+                      </div>
+
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem', flexWrap: 'wrap', fontSize: '0.76rem', color: textSecondary, marginBottom: '0.85rem' }}>
+                        <span style={{ display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
+                          <Scissors size={12} color={goldTextColor} /> {pendingBookings[0].service || 'Specialist Session'}
+                        </span>
+                        <span style={{ display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
+                          <Calendar size={12} color={goldTextColor} /> {pendingBookings[0].date} at {pendingBookings[0].time}
+                        </span>
+                        {pendingBookings[0].clientPhone && pendingBookings[0].clientPhone !== 'N/A' && (
+                          <a
+                            href={`tel:${String(pendingBookings[0].clientPhone).replace(/[^0-9+]/g, '')}`}
+                            style={{ display: 'inline-flex', alignItems: 'center', gap: '0.28rem', color: isDark ? '#60a5fa' : '#0284c7', textDecoration: 'none', fontWeight: 700 }}
+                          >
+                            <Phone size={12} /> {pendingBookings[0].clientPhone}
+                          </a>
+                        )}
+                      </div>
+
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
+                        <button
+                          type="button"
+                          disabled={updatingId === pendingBookings[0]._id}
+                          onClick={() => handleUpdateStatus(pendingBookings[0]._id, 'accepted')}
+                          style={{
+                            flex: 1,
+                            background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)',
+                            border: 'none',
+                            color: '#ffffff',
+                            borderRadius: '10px',
+                            padding: '0.58rem',
+                            fontFamily: 'Plus Jakarta Sans',
+                            fontSize: '0.78rem',
+                            fontWeight: 800,
+                            cursor: 'pointer',
+                          }}
+                        >
+                          {updatingId === pendingBookings[0]._id ? 'Updating…' : '✓ Accept Booking'}
+                        </button>
+                        <button
+                          type="button"
+                          disabled={updatingId === pendingBookings[0]._id}
+                          onClick={() => handleUpdateStatus(pendingBookings[0]._id, 'rejected')}
+                          style={{
+                            background: 'rgba(239, 68, 68, 0.1)',
+                            border: '1px solid rgba(239, 68, 68, 0.28)',
+                            color: '#ef4444',
+                            borderRadius: '10px',
+                            padding: '0.58rem 0.95rem',
+                            fontFamily: 'Plus Jakarta Sans',
+                            fontSize: '0.78rem',
+                            fontWeight: 700,
+                            cursor: 'pointer',
+                          }}
+                        >
+                          Decline
+                        </button>
+                      </div>
+                    </div>
+                  ) : acceptedBookings.length > 0 ? (
+                    <div
+                      style={{
+                        background: innerSurface,
+                        border: `1px solid ${hairline}`,
+                        borderRadius: '16px',
+                        padding: '1rem',
+                        marginBottom: '0.9rem',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        flexWrap: 'wrap',
+                        gap: '0.75rem',
+                      }}
+                    >
+                      <div>
+                        <span style={{ fontSize: '0.66rem', fontWeight: 800, color: '#10b981', textTransform: 'uppercase', letterSpacing: '0.06em', fontFamily: 'Plus Jakarta Sans' }}>
+                          Next Upcoming Client
+                        </span>
+                        <h4 style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '0.98rem', fontWeight: 800, color: textPrimary, margin: '0.18rem 0 0.22rem' }}>
+                          {acceptedBookings[0].clientName || 'Confirmed Client'}
+                        </h4>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', fontSize: '0.75rem', color: textSecondary, flexWrap: 'wrap' }}>
+                          <span>{acceptedBookings[0].service}</span>
+                          <span>•</span>
+                          <span>{acceptedBookings[0].date} at {acceptedBookings[0].time}</span>
+                          {acceptedBookings[0].checkInCode && (
+                            <span style={{ color: goldTextColor, fontWeight: 800, fontFamily: 'monospace' }}>Pass: {acceptedBookings[0].checkInCode}</span>
+                          )}
+                        </div>
+                      </div>
+
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexWrap: 'wrap' }}>
+                        {acceptedBookings[0].clientPhone && acceptedBookings[0].clientPhone !== 'N/A' && (
+                          <a
+                            href={`tel:${String(acceptedBookings[0].clientPhone).replace(/[^0-9+]/g, '')}`}
+                            style={{
+                              background: isDark ? 'rgba(56, 189, 248, 0.14)' : '#eff6ff',
+                              border: `1px solid ${isDark ? 'rgba(56, 189, 248, 0.35)' : 'rgba(56, 189, 248, 0.3)'}`,
+                              color: isDark ? '#60a5fa' : '#0284c7',
+                              borderRadius: '10px',
+                              padding: '0.45rem 0.72rem',
+                              fontSize: '0.74rem',
+                              fontFamily: 'Plus Jakarta Sans',
+                              fontWeight: 800,
+                              textDecoration: 'none',
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: '0.28rem',
+                            }}
+                          >
+                            <Phone size={12} /> Call
+                          </a>
+                        )}
+                        {acceptedBookings[0].paymentStatus === 'paid' && (
+                          <button
+                            type="button"
+                            onClick={() => navigate(`/expert/chat?bookingId=${acceptedBookings[0]._id}`)}
+                            style={{
+                              background: isDark ? 'rgba(167, 139, 250, 0.15)' : '#f5f3ff',
+                              border: `1px solid ${isDark ? 'rgba(167, 139, 250, 0.35)' : 'rgba(124, 58, 237, 0.25)'}`,
+                              color: isDark ? '#c4b5fd' : '#6d28d9',
+                              borderRadius: '10px',
+                              padding: '0.45rem 0.78rem',
+                              fontSize: '0.74rem',
+                              fontFamily: 'Plus Jakarta Sans',
+                              fontWeight: 800,
+                              cursor: 'pointer',
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: '0.3rem',
+                            }}
+                          >
+                            <MessageSquare size={12} /> Chat
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => navigate('/expert/appointments')}
+                          style={{
+                            background: cardSurface,
+                            border: `1px solid ${hairline}`,
+                            color: textPrimary,
+                            borderRadius: '10px',
+                            padding: '0.45rem 0.8rem',
+                            fontSize: '0.74rem',
+                            fontFamily: 'Plus Jakarta Sans',
+                            fontWeight: 700,
+                            cursor: 'pointer',
+                          }}
+                        >
+                          View Details
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <div
+                      style={{
+                        background: innerSurface,
+                        border: `1px dashed ${hairline}`,
+                        borderRadius: '16px',
+                        padding: '1.25rem',
+                        textAlign: 'center',
+                        marginBottom: '0.9rem',
+                      }}
+                    >
+                      <p style={{ color: textSecondary, fontSize: '0.82rem', margin: '0 0 0.45rem' }}>
+                        All caught up! No active pending bookings.
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => navigate('/expert/appointments')}
+                        style={{
+                          background: 'none',
+                          border: 'none',
+                          color: goldTextColor,
+                          fontSize: '0.76rem',
+                          fontWeight: 800,
+                          fontFamily: 'Plus Jakarta Sans',
+                          cursor: 'pointer',
+                          textDecoration: 'underline',
+                        }}
+                      >
+                        Browse Past History &amp; Reports ({completedBookings.length} completed) &rarr;
+                      </button>
+                    </div>
+                  )}
+
+                  {/* Footer Link */}
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingTop: '0.8rem', borderTop: `1px solid ${hairline}`, flexWrap: 'wrap', gap: '0.5rem' }}>
+                    <span style={{ fontSize: '0.72rem', color: textSecondary }}>
+                      Full calendar, QR pass scanner, and client communication.
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => navigate('/expert/appointments')}
+                      style={{
+                        background: 'none',
+                        border: 'none',
+                        color: goldTextColor,
+                        fontSize: '0.76rem',
+                        fontWeight: 800,
+                        fontFamily: 'Plus Jakarta Sans',
+                        cursor: 'pointer',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '0.3rem',
+                      }}
+                    >
+                      <span>Open Full Appointments</span>
+                      <ArrowRight size={13} />
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {/* ── TAB PANEL B: My Services & Desired Pricing Menu ── */}
+              {workspaceTab === 'pricing' && (
+                <div
+                  id="services-menu"
+                  style={{
+                    background: cardSurface,
+                    border: `1px solid ${hairline}`,
+                    borderRadius: '22px',
+                    padding: '1.25rem',
+                    boxShadow: cardShadow,
+                  }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1rem', flexWrap: 'wrap', gap: '0.65rem' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+                      <div style={{
+                        width: '38px',
+                        height: '38px',
+                        borderRadius: '12px',
+                        background: isDark ? 'rgba(245, 185, 66, 0.14)' : 'rgba(245, 185, 66, 0.16)',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        color: goldTextColor,
+                      }}>
+                        <Scissors size={18} />
+                      </div>
+                      <div>
+                        <h3 style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '1.05rem', fontWeight: 800, color: textPrimary, margin: 0 }}>
+                          My Services &amp; Pricing
+                        </h3>
+                        <p style={{ color: textSecondary, fontSize: '0.74rem', margin: '0.12rem 0 0' }}>
+                          Set your own desired prices shown on your public studio page.
+                        </p>
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={handleAddServiceRow}
+                      style={{
+                        background: isDark ? 'rgba(245, 185, 66, 0.12)' : 'rgba(245, 185, 66, 0.16)',
+                        border: '1px solid rgba(245, 185, 66, 0.35)',
+                        color: goldTextColor,
+                        borderRadius: '50px',
+                        padding: '0.42rem 0.85rem',
+                        fontSize: '0.74rem',
+                        fontFamily: 'Plus Jakarta Sans',
+                        fontWeight: 800,
+                        cursor: 'pointer',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '0.28rem',
+                      }}
+                    >
+                      <Plus size={14} /> Add Service
+                    </button>
+                  </div>
+
+                  {unpricedCount > 0 && (
+                    <div style={{
+                      background: isDark ? 'rgba(245, 185, 66, 0.1)' : '#fffbeb',
+                      border: '1px solid rgba(245, 185, 66, 0.35)',
+                      borderRadius: '12px',
+                      padding: '0.65rem 0.85rem',
+                      marginBottom: '0.9rem',
+                      fontSize: '0.75rem',
+                      color: isDark ? '#fde68a' : '#92400e',
+                      fontWeight: 600,
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '0.45rem',
+                    }}>
+                      <AlertCircle size={15} color={goldColor} style={{ flexShrink: 0 }} />
+                      <span>Enter your desired price (₦) below so customers can view your rate and book you directly.</span>
+                    </div>
+                  )}
+
+                  <form onSubmit={handleSaveServicesMenu} style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
+                    {serviceMenu.length === 0 ? (
+                      <div style={{
+                        padding: '1.25rem',
+                        textAlign: 'center',
+                        borderRadius: '14px',
+                        border: `1px dashed ${hairline}`,
+                        color: textSecondary,
+                        fontSize: '0.8rem',
+                      }}>
+                        No services listed yet. Tap &quot;Add Service&quot; to set your service name and desired price.
+                      </div>
+                    ) : (
+                      serviceMenu.map((row, idx) => (
+                        <div
+                          key={idx}
+                          style={{
+                            display: 'grid',
+                            gridTemplateColumns: 'minmax(0, 1.4fr) minmax(0, 1fr) auto',
+                            gap: '0.55rem',
+                            alignItems: 'center',
+                            background: innerSurface,
+                            border: `1px solid ${hairline}`,
+                            borderRadius: '14px',
+                            padding: '0.55rem',
+                          }}
+                        >
+                          <input
+                            type="text"
+                            placeholder="Service name (e.g. Fade & Beard)"
+                            value={row.name}
+                            onChange={(e) => handleServiceRowChange(idx, 'name', e.target.value)}
+                            style={{
+                              width: '100%',
+                              minWidth: 0,
+                              background: cardSurface,
+                              border: `1px solid ${hairline}`,
+                              borderRadius: '10px',
+                              padding: '0.52rem 0.68rem',
+                              color: textPrimary,
+                              fontSize: '0.82rem',
+                              fontFamily: 'Plus Jakarta Sans',
+                              fontWeight: 600,
+                              boxSizing: 'border-box',
+                            }}
+                          />
+
+                          <div style={{ position: 'relative', minWidth: 0 }}>
+                            <span style={{
+                              position: 'absolute',
+                              left: '0.6rem',
+                              top: '50%',
+                              transform: 'translateY(-50%)',
+                              color: goldTextColor,
+                              fontWeight: 800,
+                              fontSize: '0.82rem',
+                              pointerEvents: 'none',
+                            }}>
+                              ₦
+                            </span>
+                            <input
+                              type="number"
+                              min="0"
+                              inputMode="numeric"
+                              placeholder="Desired price"
+                              value={row.price}
+                              onChange={(e) => handleServiceRowChange(idx, 'price', e.target.value)}
+                              style={{
+                                width: '100%',
+                                minWidth: 0,
+                                background: cardSurface,
+                                border: `1px solid ${hairline}`,
+                                borderRadius: '10px',
+                                padding: '0.52rem 0.6rem 0.52rem 1.45rem',
+                                color: textPrimary,
+                                fontSize: '0.82rem',
+                                fontFamily: 'Plus Jakarta Sans',
+                                fontWeight: 700,
+                                boxSizing: 'border-box',
+                              }}
+                            />
+                          </div>
+
+                          {serviceMenu.length > 1 && (
+                            <button
+                              type="button"
+                              onClick={() => handleRemoveServiceRow(idx)}
+                              style={{
+                                width: '34px',
+                                height: '34px',
+                                borderRadius: '10px',
+                                background: 'rgba(239, 68, 68, 0.1)',
+                                border: '1px solid rgba(239, 68, 68, 0.25)',
+                                color: '#ef4444',
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                cursor: 'pointer',
+                                flexShrink: 0,
+                              }}
+                              title="Remove service"
+                            >
+                              <Trash2 size={14} />
+                            </button>
+                          )}
+                        </div>
+                      ))
+                    )}
+
+                    <button
+                      type="submit"
+                      disabled={savingServicesMenu}
+                      style={{
+                        marginTop: '0.3rem',
+                        background: 'linear-gradient(135deg, #f5b942 0%, #e0a32d 100%)',
+                        color: '#0c0e14',
+                        border: 'none',
+                        borderRadius: '13px',
+                        padding: '0.78rem 1.1rem',
+                        fontFamily: 'Plus Jakarta Sans',
+                        fontSize: '0.84rem',
+                        fontWeight: 800,
+                        cursor: savingServicesMenu ? 'wait' : 'pointer',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        gap: '0.45rem',
+                        boxShadow: '0 4px 14px rgba(245, 185, 66, 0.25)',
+                      }}
+                    >
+                      <Check size={16} strokeWidth={2.5} />
+                      <span>{savingServicesMenu ? 'Saving Service Prices…' : 'Save Services & Prices'}</span>
+                    </button>
+                  </form>
+                </div>
+              )}
+
+              {/* ── TAB PANEL C: Portfolio Work & Lookbook ── */}
+              {workspaceTab === 'lookbook' && (
+                <div id="portfolio" style={{ display: 'flex', flexDirection: 'column', gap: '0.9rem' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.5rem' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                      <div style={{ width: '34px', height: '34px', borderRadius: '10px', background: isDark ? 'rgba(245, 185, 66, 0.14)' : 'rgba(245, 185, 66, 0.16)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: goldTextColor }}>
+                        <BookOpen size={16} />
+                      </div>
+                      <div>
+                        <h3 style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '1.05rem', fontWeight: 800, color: textPrimary, margin: 0 }}>
+                          Portfolio Work &amp; Logbook
+                        </h3>
+                        <span style={{ fontSize: '0.72rem', color: textSecondary }}>
+                          Document client styles, techniques &amp; lookbook showcase
+                        </span>
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => navigate('/expert/portfolio')}
+                      style={{
+                        background: 'linear-gradient(135deg, #f5b942 0%, #e0a32d 100%)',
+                        color: '#0c0e14',
+                        border: 'none',
+                        borderRadius: '50px',
+                        padding: '0.44rem 0.92rem',
+                        fontSize: '0.76rem',
+                        fontFamily: 'Plus Jakarta Sans',
+                        fontWeight: 800,
+                        cursor: 'pointer',
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '0.35rem',
+                        boxShadow: '0 4px 12px rgba(245, 185, 66, 0.25)',
+                      }}
+                    >
+                      <Plus size={14} /> Log Work Entry
+                    </button>
+                  </div>
+
+                  {/* Controls Bar: Dual View Toggle + Service Filter Pills */}
+                  <div
+                    style={{
+                      background: cardSurface,
+                      borderRadius: '18px',
+                      padding: '0.8rem 0.95rem',
+                      border: `1px solid ${hairline}`,
+                      boxShadow: cardShadow,
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: '0.7rem',
+                    }}
+                  >
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.5rem' }}>
+                      <div style={{ display: 'flex', background: innerSurface, padding: '4px', borderRadius: '11px', border: `1px solid ${hairline}` }}>
+                        <button
+                          type="button"
+                          onClick={() => setPortfolioView('lookbook')}
+                          style={{
+                            background: portfolioView === 'lookbook' ? 'linear-gradient(135deg, #f5b942 0%, #e0a32d 100%)' : 'transparent',
+                            color: portfolioView === 'lookbook' ? '#0c0e14' : textSecondary,
+                            border: 'none',
+                            borderRadius: '8px',
+                            padding: '0.34rem 0.8rem',
+                            fontFamily: 'Plus Jakarta Sans',
+                            fontSize: '0.74rem',
+                            fontWeight: portfolioView === 'lookbook' ? 800 : 600,
+                            cursor: 'pointer',
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: '0.32rem',
+                          }}
+                        >
+                          <Camera size={12} /> Visual Lookbook
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setPortfolioView('logbook')}
+                          style={{
+                            background: portfolioView === 'logbook' ? 'linear-gradient(135deg, #f5b942 0%, #e0a32d 100%)' : 'transparent',
+                            color: portfolioView === 'logbook' ? '#0c0e14' : textSecondary,
+                            border: 'none',
+                            borderRadius: '8px',
+                            padding: '0.34rem 0.8rem',
+                            fontFamily: 'Plus Jakarta Sans',
+                            fontSize: '0.74rem',
+                            fontWeight: portfolioView === 'logbook' ? 800 : 600,
+                            cursor: 'pointer',
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: '0.32rem',
+                          }}
+                        >
+                          <FileText size={12} /> Work Logbook ({portfolio.length})
+                        </button>
+                      </div>
+
+                      <span style={{ fontSize: '0.72rem', color: textSecondary, fontWeight: 600 }}>
+                        {portfolio.length} total logged {portfolio.length === 1 ? 'sample' : 'samples'}
+                      </span>
+                    </div>
+
+                    {portfolioServices.length > 1 && (
+                      <div style={{ display: 'flex', gap: '0.45rem', overflowX: 'auto', paddingBottom: '0.15rem', scrollbarWidth: 'none' }}>
+                        {portfolioServices.map((svc) => {
+                          const isActive = activePortfolioService === svc;
+                          const count = svc === 'All'
+                            ? portfolio.length
+                            : portfolio.filter((p) => (p.service || 'General') === svc).length;
+
+                          return (
+                            <button
+                              key={svc}
+                              type="button"
+                              onClick={() => setActivePortfolioService(svc)}
+                              style={{
+                                background: isActive ? 'linear-gradient(135deg, #f5b942 0%, #e0a32d 100%)' : innerSurface,
+                                color: isActive ? '#0c0e14' : textSecondary,
+                                border: `1px solid ${isActive ? goldColor : hairline}`,
+                                borderRadius: '50px',
+                                padding: '0.28rem 0.8rem',
+                                fontFamily: 'Plus Jakarta Sans',
+                                fontSize: '0.72rem',
+                                fontWeight: isActive ? 800 : 600,
+                                cursor: 'pointer',
+                                whiteSpace: 'nowrap',
+                                display: 'flex',
+                                alignItems: 'center',
+                                gap: '0.32rem',
+                                flexShrink: 0,
+                              }}
+                            >
+                              <span>{svc}</span>
+                              <span
+                                style={{
+                                  background: isActive ? 'rgba(12,14,20,0.2)' : (isDark ? 'rgba(255,255,255,0.08)' : 'rgba(15,23,42,0.08)'),
+                                  color: isActive ? '#0c0e14' : goldTextColor,
+                                  padding: '0.06rem 0.38rem',
+                                  borderRadius: '50px',
+                                  fontSize: '0.64rem',
+                                  fontWeight: 800,
+                                }}
+                              >
+                                {count}
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Content Rendering: Lookbook or Logbook */}
+                  {(() => {
+                    const displayedItems = activePortfolioService === 'All'
+                      ? portfolio
+                      : portfolio.filter((p) => (p.service || 'General') === activePortfolioService);
+
+                    if (displayedItems.length === 0) {
+                      return (
+                        <div
+                          style={{
+                            background: cardSurface,
+                            borderRadius: '22px',
+                            padding: '2.5rem 1.25rem',
+                            textAlign: 'center',
+                            border: '1.5px dashed rgba(245, 185, 66, 0.35)',
+                            boxShadow: cardShadow,
+                          }}
+                        >
+                          <div style={{ width: '52px', height: '52px', borderRadius: '50%', background: 'rgba(245, 185, 66, 0.14)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', color: goldTextColor, marginBottom: '0.85rem' }}>
+                            <BookOpen size={24} />
+                          </div>
+                          <h4 style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '1.05rem', fontWeight: 800, color: textPrimary, margin: '0 0 0.35rem' }}>
+                            No Work Logged {activePortfolioService !== 'All' ? `for "${activePortfolioService}"` : 'Yet'}
+                          </h4>
+                          <p style={{ fontSize: '0.8rem', color: textSecondary, maxWidth: '360px', margin: '0 auto 1.25rem', lineHeight: 1.45 }}>
+                            Document client transformations, styling notes, duration, and photos to showcase your craft on your public profile.
+                          </p>
+                          <button
+                            type="button"
+                            onClick={() => navigate('/expert/portfolio')}
+                            style={{
+                              background: 'linear-gradient(135deg, #f5b942 0%, #e0a32d 100%)',
+                              color: '#0c0e14',
+                              border: 'none',
+                              borderRadius: '50px',
+                              padding: '0.62rem 1.3rem',
+                              fontFamily: 'Plus Jakarta Sans',
+                              fontSize: '0.82rem',
+                              fontWeight: 800,
+                              cursor: 'pointer',
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: '0.4rem',
+                              boxShadow: '0 4px 14px rgba(245, 185, 66, 0.25)',
+                            }}
+                          >
+                            <Plus size={15} /> Log Your First Work Sample
+                          </button>
+                        </div>
+                      );
+                    }
+
+                    if (portfolioView === 'lookbook') {
+                      return (
+                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(130px, 1fr))', gap: '0.75rem' }}>
+                          <div
+                            onClick={() => navigate('/expert/portfolio')}
+                            style={{
+                              aspectRatio: '1 / 1',
+                              borderRadius: '16px',
+                              border: '2px dashed rgba(245, 185, 66, 0.35)',
+                              background: isDark ? 'rgba(245, 185, 66, 0.04)' : '#fffdf7',
+                              display: 'flex',
+                              flexDirection: 'column',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              cursor: 'pointer',
+                              gap: '0.4rem',
+                            }}
+                          >
+                            <div style={{ width: '34px', height: '34px', borderRadius: '50%', background: 'rgba(245, 185, 66, 0.16)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: goldTextColor }}>
+                              <Plus size={18} />
+                            </div>
+                            <span style={{ fontSize: '0.72rem', color: goldTextColor, fontFamily: 'Plus Jakarta Sans', fontWeight: 800 }}>
+                              Log Work
+                            </span>
+                          </div>
+
+                          {displayedItems.map((item, idx) => {
+                            const imgUrl = item.imageUrl || item.url || '';
+                            return (
+                              <div
+                                key={item._id || idx}
+                                style={{
+                                  aspectRatio: '1 / 1',
+                                  borderRadius: '16px',
+                                  overflow: 'hidden',
+                                  position: 'relative',
+                                  border: `1px solid ${hairline}`,
+                                  background: innerSurface,
+                                  cursor: 'pointer',
+                                  boxShadow: cardShadow,
+                                }}
+                                onClick={() => setSelectedLogDetail(item)}
+                              >
+                                <img
+                                  src={imgUrl}
+                                  alt={item.title || 'Work sample'}
+                                  style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+                                  loading="lazy"
+                                />
+                                <div
+                                  style={{
+                                    position: 'absolute',
+                                    top: '6px',
+                                    left: '6px',
+                                    background: 'rgba(12, 14, 20, 0.75)',
+                                    backdropFilter: 'blur(6px)',
+                                    border: '1px solid rgba(255,255,255,0.15)',
+                                    color: goldColor,
+                                    fontSize: '0.62rem',
+                                    fontWeight: 800,
+                                    padding: '0.15rem 0.45rem',
+                                    borderRadius: '50px',
+                                    fontFamily: 'Plus Jakarta Sans',
+                                    maxWidth: '75%',
+                                    whiteSpace: 'nowrap',
+                                    overflow: 'hidden',
+                                    textOverflow: 'ellipsis',
+                                  }}
+                                >
+                                  {item.service || 'General'}
+                                </div>
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    handlePortfolioDelete(item._id);
+                                  }}
+                                  disabled={deletingPortfolioId === item._id}
+                                  style={{
+                                    position: 'absolute',
+                                    top: '6px',
+                                    right: '6px',
+                                    width: '26px',
+                                    height: '26px',
+                                    borderRadius: '50%',
+                                    background: deletingPortfolioId === item._id ? 'rgba(0,0,0,0.8)' : 'rgba(239,68,68,0.88)',
+                                    border: 'none',
+                                    color: '#ffffff',
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    justifyContent: 'center',
+                                    cursor: deletingPortfolioId === item._id ? 'not-allowed' : 'pointer',
+                                    zIndex: 2,
+                                  }}
+                                >
+                                  {deletingPortfolioId === item._id ? (
+                                    <div style={{ width: '12px', height: '12px', borderRadius: '50%', border: '2px solid rgba(255,255,255,0.3)', borderTopColor: '#fff', animation: 'spin 0.7s linear infinite' }} />
+                                  ) : (
+                                    <X size={13} />
+                                  )}
+                                </button>
+                                <div
+                                  style={{
+                                    position: 'absolute',
+                                    bottom: 0,
+                                    left: 0,
+                                    right: 0,
+                                    padding: '1.25rem 0.5rem 0.45rem',
+                                    background: 'linear-gradient(to top, rgba(12,14,20,0.94) 0%, rgba(12,14,20,0.58) 60%, transparent 100%)',
+                                    display: 'flex',
+                                    flexDirection: 'column',
+                                    gap: '0.15rem',
+                                  }}
+                                >
+                                  <span style={{ color: '#ffffff', fontSize: '0.72rem', fontFamily: 'Plus Jakarta Sans', fontWeight: 800, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                                    {item.title || 'Client Transformation'}
+                                  </span>
+                                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.2rem' }}>
+                                    <span style={{ color: '#cbd5e1', fontSize: '0.62rem' }}>
+                                      {item.duration || (item.createdAt ? new Date(item.createdAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : 'Logged')}
+                                    </span>
+                                    {item.price && (
+                                      <span style={{ color: goldColor, fontSize: '0.64rem', fontWeight: 800 }}>
+                                        {item.price.startsWith('₦') ? item.price : `₦${item.price}`}
+                                      </span>
+                                    )}
+                                  </div>
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      );
+                    }
+
+                    return (
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+                        {displayedItems.map((item, idx) => {
+                          const imgUrl = item.imageUrl || item.url || '';
+                          const formattedDate = item.createdAt
+                            ? new Date(item.createdAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })
+                            : 'Recent Entry';
+
+                          return (
+                            <div
+                              key={item._id || idx}
+                              style={{
+                                background: cardSurface,
+                                borderRadius: '18px',
+                                border: `1px solid ${hairline}`,
+                                padding: '0.95rem',
+                                display: 'flex',
+                                gap: '0.9rem',
+                                alignItems: 'center',
+                                boxShadow: cardShadow,
+                              }}
+                            >
+                              <div
+                                onClick={() => setSelectedLogDetail(item)}
+                                style={{
+                                  width: '70px',
+                                  height: '70px',
+                                  borderRadius: '12px',
+                                  overflow: 'hidden',
+                                  flexShrink: 0,
+                                  cursor: 'pointer',
+                                  border: `1px solid ${hairline}`,
+                                  background: innerSurface,
+                                }}
+                              >
+                                <img src={imgUrl} alt={item.title || 'Work'} style={{ width: '100%', height: '100%', objectFit: 'cover' }} loading="lazy" />
+                              </div>
+
+                              <div style={{ flex: 1, minWidth: 0 }}>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap', marginBottom: '0.2rem' }}>
+                                  <span style={{ background: isDark ? 'rgba(245, 185, 66, 0.14)' : 'rgba(245, 185, 66, 0.16)', color: goldTextColor, fontSize: '0.64rem', fontWeight: 800, padding: '0.12rem 0.48rem', borderRadius: '50px', fontFamily: 'Plus Jakarta Sans' }}>
+                                    {item.service || 'General'}
+                                  </span>
+                                  <span style={{ fontSize: '0.68rem', color: textSecondary }}>• {formattedDate}</span>
+                                </div>
+                                <h4 onClick={() => setSelectedLogDetail(item)} style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '0.92rem', fontWeight: 800, color: textPrimary, margin: '0 0 0.2rem', cursor: 'pointer', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                                  {item.title || 'Client Transformation'}
+                                </h4>
+                                {item.clientNote || item.description ? (
+                                  <p style={{ fontSize: '0.75rem', color: textSecondary, margin: '0 0 0.3rem', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', fontStyle: 'italic' }}>
+                                    &quot;{item.clientNote || item.description}&quot;
+                                  </p>
+                                ) : null}
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '0.7rem', fontSize: '0.7rem', color: textSecondary }}>
+                                  {item.duration && <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.25rem' }}><Clock size={11} color={goldTextColor} /> {item.duration}</span>}
+                                  {item.price && <span style={{ color: goldTextColor, fontWeight: 800 }}>{item.price.startsWith('₦') ? item.price : `₦${item.price}`}</span>}
+                                </div>
+                              </div>
+
+                              <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', flexShrink: 0 }}>
+                                <button
+                                  type="button"
+                                  onClick={() => setSelectedLogDetail(item)}
+                                  style={{ background: innerSurface, border: `1px solid ${hairline}`, color: goldTextColor, width: '32px', height: '32px', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}
+                                  title="View Full Log"
+                                >
+                                  <Eye size={14} />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => handlePortfolioDelete(item._id)}
+                                  disabled={deletingPortfolioId === item._id}
+                                  style={{ background: 'rgba(239, 68, 68, 0.1)', border: '1px solid rgba(239, 68, 68, 0.25)', color: '#ef4444', width: '32px', height: '32px', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: deletingPortfolioId === item._id ? 'not-allowed' : 'pointer' }}
+                                  title="Delete Entry"
+                                >
+                                  {deletingPortfolioId === item._id ? (
+                                    <div style={{ width: '12px', height: '12px', borderRadius: '50%', border: '2px solid rgba(239,68,68,0.3)', borderTopColor: '#ef4444', animation: 'spin 0.7s linear infinite' }} />
+                                  ) : (
+                                    <Trash2 size={13} />
+                                  )}
+                                </button>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    );
+                  })()}
+                </div>
+              )}
+            </>
+          );
+        })()}
 
       </div >
 

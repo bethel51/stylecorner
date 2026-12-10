@@ -1,4 +1,4 @@
-const CACHE_NAME = 'style-corner-v60';
+const CACHE_NAME = 'style-corner-v61';
 const PRECACHE_ASSETS = [
   '/',
   '/index.html',
