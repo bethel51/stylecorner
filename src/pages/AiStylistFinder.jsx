@@ -112,18 +112,6 @@ const LOOK_LEVELS = [
   },
 ];
 
-const AREAS = [
-  'Any Area (Best Match)',
-  'Eti-Osa (Lekki / Victoria Island / Ikoyi), Lagos',
-  'Ikeja (GRA / Maryland / Allen), Lagos',
-  'Lagos Mainland (Yaba / Surulere), Lagos',
-  'Kosofe (Magodo / Ogudu), Lagos',
-  'Amuwo-Odofin (Festac), Lagos',
-  'Ibadan North (Bodija, Agodi, UI), Oyo',
-  'Ibadan South-West (Ring Road, Oluyole), Oyo',
-  'Ibadan North-West (Dugbe, Mokola), Oyo',
-];
-
 const isStrictlyActivatedExpert = (spec) => {
   if (!spec) return false;
   const isExpertRole = spec.role === 'staff' || spec.role === 'expert';
@@ -149,7 +137,7 @@ export const AiStylistFinder = () => {
   const [selectedService, setSelectedService] = useState(null);
   const [selectedLevel, setSelectedLevel] = useState(null);
   const [serviceMode, setServiceMode] = useState('salon');
-  const [selectedLocation, setSelectedLocation] = useState(AREAS[0]);
+  const [selectedLocation, setSelectedLocation] = useState('');
   const [customNote, setCustomNote] = useState(searchParams.get('q') || '');
 
   // Simulation progress & match states
@@ -275,7 +263,7 @@ export const AiStylistFinder = () => {
         selectedService.craftName,
         `Level: ${selectedLevel.label} (${selectedLevel.subtitle})`,
         serviceMode === 'home' ? 'VIP Home Service' : 'In-Salon Visit',
-        selectedLocation !== AREAS[0] ? selectedLocation : '',
+        selectedLocation.trim(),
         customNote.trim(),
       ]
         .filter(Boolean)
@@ -309,7 +297,7 @@ export const AiStylistFinder = () => {
         .map((spec) => {
           const score = scoreExpertForLevelAndLocation(spec, selectedService, selectedLevel, selectedLocation);
           const fullName = `${spec.firstname || ''} ${spec.lastname || ''}`.trim() || 'Verified Specialist';
-          const locDisplay = [spec.lga, spec.state].filter(Boolean).join(', ') || spec.businessAddress || 'Lagos, Nigeria';
+          const locDisplay = spec.businessAddress || spec.address || spec.location || [spec.lga, spec.state].filter(Boolean).join(', ') || 'Studio Address Provided';
           const specsDisplay =
             Array.isArray(spec.specialties) && spec.specialties.length > 0
               ? spec.specialties.join(', ')
@@ -379,11 +367,11 @@ export const AiStylistFinder = () => {
       stylistId: stylist._id || stylist.id,
       service: selectedService?.craftName || '',
       location:
-        selectedLocation !== AREAS[0]
-          ? `${selectedLocation} (${serviceMode === 'home' ? 'VIP Home Service' : 'In-Salon'})`
+        selectedLocation.trim()
+          ? `${selectedLocation.trim()} (${serviceMode === 'home' ? 'VIP Home Service' : 'In-Salon'})`
           : serviceMode === 'home'
             ? 'At-Home VIP Service'
-            : 'Lagos State',
+            : 'In-Salon Studio',
     });
     if (rate > 0) params.set('price', String(rate));
     navigate(`/booking?${params.toString()}`);
@@ -818,16 +806,18 @@ export const AiStylistFinder = () => {
               </div>
             </div>
 
-            {/* Area Picker */}
+            {/* Manual Area / Address Input */}
             <div style={{ marginBottom: '1rem' }}>
               <label style={{ display: 'block', fontSize: '0.74rem', fontWeight: 700, color: c.textSecondary, marginBottom: '0.45rem' }}>
-                Preferred Neighborhood (Lagos / Ibadan)
+                Your Address / Area (Optional)
               </label>
               <div style={{ position: 'relative' }}>
                 <MapPin size={15} style={{ position: 'absolute', left: '0.9rem', top: '50%', transform: 'translateY(-50%)', color: c.gold, pointerEvents: 'none' }} />
-                <select
+                <input
+                  type="text"
                   value={selectedLocation}
                   onChange={(e) => setSelectedLocation(e.target.value)}
+                  placeholder="Type your street, neighborhood, or city (e.g. Lekki, Allen Avenue)"
                   style={{
                     width: '100%',
                     background: c.innerBg,
@@ -841,11 +831,7 @@ export const AiStylistFinder = () => {
                     outline: 'none',
                     boxSizing: 'border-box',
                   }}
-                >
-                  {AREAS.map((loc) => (
-                    <option key={loc} value={loc}>{loc}</option>
-                  ))}
-                </select>
+                />
               </div>
             </div>
 

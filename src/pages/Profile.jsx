@@ -38,6 +38,7 @@ import { PopupModal } from '../components/common/PopupModal';
 import { api } from '../services/api';
 import { getFavoritesCount, subscribeToFavorites } from '../utils/favorites';
 import { LocationSelector } from '../components/store/LocationSelector';
+import { formatUserAddress } from '../utils/locations';
 
 export const Profile = () => {
   const navigate = useNavigate();
@@ -52,10 +53,10 @@ export const Profile = () => {
   });
 
   const [profileLocation, setProfileLocation] = useState({
-    state: user?.state || 'Lagos',
-    lga: user?.lga || 'Ikeja',
-    street: user?.street || '',
+    address: formatUserAddress(user),
     houseNumber: user?.houseNumber || '',
+    state: '',
+    lga: '',
   });
 
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
@@ -147,10 +148,10 @@ export const Profile = () => {
         avatarUrl: user.avatarUrl || '',
       });
       setProfileLocation({
-        state: user.state || 'Lagos',
-        lga: user.lga || 'Ikeja',
-        street: user.street || '',
+        address: formatUserAddress(user),
         houseNumber: user.houseNumber || '',
+        state: '',
+        lga: '',
       });
     }
   }, [user]);
@@ -189,15 +190,18 @@ export const Profile = () => {
     }
     setSaving(true);
     try {
+      const cleanAddress = (profileLocation.address || '').trim();
       await updateProfile({
         firstname: profileForm.firstname.trim(),
         lastname: (profileForm.lastname || '').trim(),
         phone: (profileForm.phone || '').trim(),
-        state: profileLocation.state,
-        lga: profileLocation.lga,
-        street: (profileLocation.street || '').trim(),
+        state: '',
+        lga: '',
+        address: cleanAddress,
+        businessAddress: isStaff ? cleanAddress : undefined,
+        street: cleanAddress,
         houseNumber: (profileLocation.houseNumber || '').trim(),
-        location: [profileLocation.lga, profileLocation.state].filter(Boolean).join(', '),
+        location: cleanAddress,
       });
       setShowEditModal(false);
     } catch (err) {
@@ -253,10 +257,10 @@ export const Profile = () => {
             avatarUrl: user.avatarUrl || '',
           });
           setProfileLocation({
-            state: user.state || 'Lagos',
-            lga: user.lga || 'Ikeja',
-            street: user.street || '',
+            address: formatUserAddress(user),
             houseNumber: user.houseNumber || '',
+            state: '',
+            lga: '',
           });
         }
         setShowEditModal(true);

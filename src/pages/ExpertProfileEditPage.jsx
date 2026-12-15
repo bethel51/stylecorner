@@ -17,7 +17,7 @@ import { Avatar } from '../components/common/Avatar';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import { uploadToCloudinary } from '../services/cloudinary';
-import { LocationSelector } from '../components/store/LocationSelector';
+import { formatUserAddress } from '../utils/locations';
 
 export const ExpertProfileEditPage = () => {
   const navigate = useNavigate();
@@ -42,9 +42,6 @@ export const ExpertProfileEditPage = () => {
   });
 
   const [expertLocation, setExpertLocation] = useState({
-    state: user?.state || 'Lagos',
-    lga: user?.lga || 'Ikeja',
-    street: user?.street || user?.businessAddress || '',
     houseNumber: user?.houseNumber || '',
   });
 
@@ -52,21 +49,19 @@ export const ExpertProfileEditPage = () => {
     if (!user) return;
     if (hydratedUserIdRef.current !== user._id) {
       hydratedUserIdRef.current = user._id;
+      const initialAddress = formatUserAddress(user);
       setExpertProfileForm({
         firstname: user.firstname || '',
         lastname: user.lastname || '',
         phone: user.phone || '',
         title: user.title || '',
         businessName: user.businessName || '',
-        businessAddress: user.businessAddress || '',
+        businessAddress: initialAddress,
         avatarUrl: user.avatarUrl || '',
         coverImage: user.coverImage || '',
         bio: user.bio || '',
       });
       setExpertLocation({
-        state: user.state || 'Lagos',
-        lga: user.lga || 'Ikeja',
-        street: user.street || user.businessAddress || '',
         houseNumber: user.houseNumber || '',
       });
     } else {
@@ -118,7 +113,7 @@ export const ExpertProfileEditPage = () => {
     }
     setSavingProfile(true);
     try {
-      const resolvedAddress = expertProfileForm.businessAddress.trim() || expertLocation.street.trim();
+      const resolvedAddress = expertProfileForm.businessAddress.trim();
       await updateProfile({
         firstname: expertProfileForm.firstname.trim(),
         lastname: (expertProfileForm.lastname || '').trim(),
@@ -128,12 +123,13 @@ export const ExpertProfileEditPage = () => {
         bio: (expertProfileForm.bio || '').trim(),
         avatarUrl: expertProfileForm.avatarUrl,
         coverImage: expertProfileForm.coverImage,
-        state: expertLocation.state,
-        lga: expertLocation.lga,
-        street: (expertLocation.street || '').trim(),
+        state: '',
+        lga: '',
+        address: resolvedAddress,
+        street: resolvedAddress,
         houseNumber: (expertLocation.houseNumber || '').trim(),
         businessAddress: resolvedAddress,
-        location: [expertLocation.lga, expertLocation.state].filter(Boolean).join(', '),
+        location: resolvedAddress,
       });
       showToast('Specialist profile & location updated successfully!', 'success');
       navigate('/expert-dashboard');
@@ -428,14 +424,12 @@ export const ExpertProfileEditPage = () => {
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', color: isDark ? '#f5b942' : '#b47806', fontWeight: 800, fontFamily: 'Plus Jakarta Sans' }}>
               <MapPin size={16} />
               <h3 style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '1.05rem', fontWeight: 800, color: isDark ? '#ffffff' : '#0F172A', margin: 0 }}>
-                Business Location & Operating Area
+                Studio &amp; Business Address
               </h3>
             </div>
             <p style={{ color: isDark ? '#94a3b8' : '#64748b', fontSize: '0.8rem', margin: '0 0 0.5rem', lineHeight: 1.4 }}>
-              This location determines which local clients see your availability when searching for nearby specialists.
+              Type your full studio address manually so clients can locate and book you easily.
             </p>
-
-            <LocationSelector location={expertLocation} onChange={setExpertLocation} requireStreet={false} />
 
             <div className="app-input-group" style={{ marginBottom: 0 }}>
               <label className="app-label">Full Studio / Business Address</label>
@@ -445,6 +439,23 @@ export const ExpertProfileEditPage = () => {
                 onChange={(e) => setExpertProfileForm((p) => ({ ...p, businessAddress: e.target.value }))}
                 className="app-input"
                 placeholder="e.g. 23 Allen Avenue, Ikeja, Lagos"
+                style={{
+                  fontSize: '16px',
+                  background: isDark ? '#0e111a' : '#f8fafc',
+                  border: isDark ? '1px solid rgba(255,255,255,0.1)' : '1px solid rgba(0,0,0,0.1)',
+                  color: isDark ? '#ffffff' : '#0F172A',
+                }}
+              />
+            </div>
+
+            <div className="app-input-group" style={{ marginBottom: 0 }}>
+              <label className="app-label">Suite / Floor / Landmark (Optional)</label>
+              <input
+                type="text"
+                value={expertLocation.houseNumber}
+                onChange={(e) => setExpertLocation((p) => ({ ...p, houseNumber: e.target.value }))}
+                className="app-input"
+                placeholder="e.g. Suite 4B, 2nd Floor"
                 style={{
                   fontSize: '16px',
                   background: isDark ? '#0e111a' : '#f8fafc',

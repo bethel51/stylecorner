@@ -766,46 +766,33 @@ export const OrderTrackingPage = () => {
 
           <div
             style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
-              gap: '0.75rem',
               background: innerBg,
-              padding: '0.95rem',
+              padding: '0.95rem 1rem',
               borderRadius: '16px',
               border: `1px solid ${border}`,
             }}
           >
-            {[
-              { label: 'State', value: order.state },
-              { label: 'LGA / District', value: order.lga },
-              { label: 'Street Name', value: order.street },
-              { label: 'House / Flat #', value: order.houseNumber },
-            ].map((field) => (
-              <div key={field.label} style={{ minWidth: 0 }}>
-                <span style={{ fontSize: '0.7rem', color: textMuted, display: 'block', marginBottom: '0.15rem' }}>
-                  {field.label}
-                </span>
-                <strong style={{ fontSize: '0.84rem', color: textPrimary, overflowWrap: 'anywhere' }}>
-                  {field.value || 'N/A'}
-                </strong>
-              </div>
-            ))}
+            <span style={{ fontSize: '0.7rem', color: textMuted, display: 'block', marginBottom: '0.25rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+              Delivery Address
+            </span>
+            <p
+              style={{
+                color: textPrimary,
+                fontSize: '0.88rem',
+                fontWeight: 700,
+                margin: 0,
+                lineHeight: 1.45,
+                overflowWrap: 'anywhere',
+              }}
+            >
+              {order.address ||
+                [order.houseNumber, order.street, order.lga, order.state]
+                  .map((v) => String(v || '').trim())
+                  .filter(Boolean)
+                  .join(', ') ||
+                'Address provided at checkout'}
+            </p>
           </div>
-
-          <p
-            style={{
-              color: textSecondary,
-              fontSize: '0.78rem',
-              marginTop: '0.85rem',
-              marginBottom: 0,
-              lineHeight: 1.45,
-              overflowWrap: 'anywhere',
-            }}
-          >
-            📍 <strong style={{ color: textPrimary }}>Full Address:</strong>{' '}
-            {order.address ||
-              `${order.houseNumber || ''}, ${order.street || ''}, ${order.lga || ''}, ${order.state || ''}`}
-          </p>
 
           {/* Recipient phone + WhatsApp */}
           {order.phone && (

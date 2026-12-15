@@ -7,11 +7,13 @@ import {
   ChevronRight,
   ArrowRight,
   ShoppingBag,
+  MapPin,
 } from 'lucide-react';
 import { PageContainer } from '../components/common/PageContainer';
 import { OptimizedImage } from '../components/common/OptimizedImage';
 import { useCart } from '../context/CartContext';
 import { useAuth } from '../context/AuthContext';
+import { formatUserAddress } from '../utils/locations';
 
 export const Cart = () => {
   const navigate = useNavigate();
@@ -27,7 +29,15 @@ export const Cart = () => {
 
   const [promoCode, setPromoCode] = useState('');
   const [discount, setDiscount] = useState(0);
+  const [deliveryAddress, setDeliveryAddress] = useState(() => formatUserAddress(user));
   const [submitting, setSubmitting] = useState(false);
+
+  useEffect(() => {
+    const saved = formatUserAddress(user);
+    if (saved && !deliveryAddress) {
+      setDeliveryAddress(saved);
+    }
+  }, [user]);
 
   // Delivery defaults to Free like in Screen 7
   const deliveryFee = 0;
@@ -58,6 +68,12 @@ export const Cart = () => {
       return;
     }
 
+    const cleanAddress = (deliveryAddress || '').trim();
+    if (!cleanAddress) {
+      showToast('Please enter your delivery address before checkout.', 'error');
+      return;
+    }
+
     setSubmitting(true);
     try {
       const itemsList = cart.map((item) => `${item.title} (x${item.quantity})`).join(', ');
@@ -69,9 +85,10 @@ export const Cart = () => {
         price: total,
         totalPrice: total,
         discountApplied: discount,
-        address: `${user.houseNumber || ''} ${user.street || ''}, ${user.lga || 'Ikeja'}, ${user.state || 'Lagos'} State`,
-        state: user.state || 'Lagos',
-        lga: user.lga || 'Ikeja',
+        address: cleanAddress,
+        state: user.state || '',
+        lga: user.lga || '',
+        street: cleanAddress,
         status: 'processing',
         trackingStatus: 'Order Placed',
       };
@@ -308,6 +325,53 @@ export const Cart = () => {
                   ₦{total.toLocaleString()}
                 </span>
               </div>
+            </div>
+
+            {/* Manual Delivery Address Input */}
+            <div
+              style={{
+                background: 'var(--color-surface, #151822)',
+                borderRadius: '18px',
+                padding: '1rem 1.1rem',
+                border: '1px solid var(--color-border, rgba(255, 255, 255, 0.08))',
+                marginBottom: '1rem',
+              }}
+            >
+              <label
+                htmlFor="cart-delivery-address"
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '0.4rem',
+                  fontSize: '0.8rem',
+                  fontWeight: 800,
+                  color: 'var(--color-text-primary, #ffffff)',
+                  fontFamily: 'Plus Jakarta Sans',
+                  marginBottom: '0.45rem',
+                }}
+              >
+                <MapPin size={14} color="#f5b942" /> Delivery Address *
+              </label>
+              <input
+                id="cart-delivery-address"
+                type="text"
+                value={deliveryAddress}
+                onChange={(e) => setDeliveryAddress(e.target.value)}
+                placeholder="Type your street, flat/house #, and area (e.g. 23 Allen Ave, Ikeja)"
+                style={{
+                  width: '100%',
+                  minWidth: 0,
+                  background: 'var(--color-bg, #0c0e14)',
+                  border: '1px solid var(--color-border, rgba(255, 255, 255, 0.12))',
+                  borderRadius: '12px',
+                  padding: '0.72rem 0.9rem',
+                  color: 'var(--color-text-primary, #ffffff)',
+                  fontFamily: 'Plus Jakarta Sans',
+                  fontSize: '0.86rem',
+                  outline: 'none',
+                  boxSizing: 'border-box',
+                }}
+              />
             </div>
 
             {/* Promo Code Input Box with Integrated "Apply" Button */}

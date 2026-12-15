@@ -47,6 +47,7 @@ import { WithdrawFundsModal } from '../components/common/WithdrawFundsModal';
 import { ImagePreviewModal } from '../components/common/ImagePreviewModal';
 import { Avatar } from '../components/common/Avatar';
 import { LocationSelector } from '../components/store/LocationSelector';
+import { formatUserAddress } from '../utils/locations';
 import { downloadBookingHistoryCSV, printBookingHistoryReport } from '../utils/bookingHistoryExport';
 import { OptimizedImage } from '../components/common/OptimizedImage';
 import { BookingChatSheet } from '../components/booking/BookingChatSheet';
@@ -85,10 +86,10 @@ export const CustomerDashboard = () => {
   });
 
   const [location, setLocation] = useState({
-    state: user?.state || 'Lagos',
-    lga: user?.lga || 'Ikeja',
-    street: user?.street || '',
+    address: formatUserAddress(user),
     houseNumber: user?.houseNumber || '',
+    state: '',
+    lga: '',
   });
 
   const [savingProfile, setSavingProfile] = useState(false);
@@ -288,10 +289,10 @@ export const CustomerDashboard = () => {
         avatarUrl: user.avatarUrl || '',
       });
       setLocation({
-        state: user.state || 'Lagos',
-        lga: user.lga || 'Ikeja',
-        street: user.street || '',
+        address: formatUserAddress(user),
         houseNumber: user.houseNumber || '',
+        state: '',
+        lga: '',
       });
     }
   }, [user]);
@@ -304,16 +305,18 @@ export const CustomerDashboard = () => {
     }
     setSavingProfile(true);
     try {
+      const cleanAddress = (location.address || '').trim();
       await updateProfile({
         ...profileForm,
         firstname: profileForm.firstname.trim(),
         lastname: (profileForm.lastname || '').trim(),
         phone: (profileForm.phone || '').trim(),
-        state: location.state,
-        lga: location.lga,
-        street: (location.street || '').trim(),
+        state: '',
+        lga: '',
+        address: cleanAddress,
+        street: cleanAddress,
         houseNumber: (location.houseNumber || '').trim(),
-        location: [location.lga, location.state].filter(Boolean).join(', '),
+        location: cleanAddress,
       });
       setShowProfileSheet(false);
     } catch (err) {
@@ -387,10 +390,10 @@ export const CustomerDashboard = () => {
                     avatarUrl: user.avatarUrl || '',
                   });
                   setLocation({
-                    state: user.state || 'Lagos',
-                    lga: user.lga || 'Ikeja',
-                    street: user.street || '',
+                    address: formatUserAddress(user),
                     houseNumber: user.houseNumber || '',
+                    state: '',
+                    lga: '',
                   });
                 }
                 setShowProfileSheet(true);

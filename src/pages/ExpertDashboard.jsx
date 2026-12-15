@@ -45,7 +45,6 @@ import { PopupModal } from '../components/common/PopupModal';
 import { BottomSheet } from '../components/common/BottomSheet';
 import { WithdrawFundsModal } from '../components/common/WithdrawFundsModal';
 import { BookingChatSheet } from '../components/booking/BookingChatSheet';
-import { LocationSelector } from '../components/store/LocationSelector';
 import { useTheme } from '../context/ThemeContext';
 import { parsePriceNumber } from '../utils/serviceCategories';
 
@@ -193,10 +192,10 @@ export const ExpertDashboard = () => {
     businessAddress: user?.businessAddress || '',
   });
   const [expertLocation, setExpertLocation] = useState({
-    state: user?.state || 'Lagos',
-    lga: user?.lga || 'Ikeja',
-    street: user?.businessAddress || '',
-    houseNumber: '',
+    address: user?.businessAddress || user?.address || user?.location || '',
+    houseNumber: user?.houseNumber || '',
+    state: '',
+    lga: '',
   });
 
   const handleOpenProfileEdit = () => {
@@ -205,13 +204,13 @@ export const ExpertDashboard = () => {
       lastname: user?.lastname || '',
       phone: user?.phone || '',
       title: user?.title || '',
-      businessAddress: user?.businessAddress || '',
+      businessAddress: user?.businessAddress || user?.address || '',
     });
     setExpertLocation({
-      state: user?.state || 'Lagos',
-      lga: user?.lga || 'Ikeja',
-      street: user?.street || user?.businessAddress || '',
+      address: user?.businessAddress || user?.address || user?.location || '',
       houseNumber: user?.houseNumber || '',
+      state: '',
+      lga: '',
     });
     setShowProfileEditSheet(true);
   };
@@ -224,16 +223,18 @@ export const ExpertDashboard = () => {
     }
     setSavingProfile(true);
     try {
+      const cleanAddress = (expertProfileForm.businessAddress || expertLocation.address || '').trim();
       await updateProfile({
         ...expertProfileForm,
         firstname: expertProfileForm.firstname.trim(),
         lastname: (expertProfileForm.lastname || '').trim(),
-        state: expertLocation.state,
-        lga: expertLocation.lga,
-        street: (expertLocation.street || '').trim(),
+        state: '',
+        lga: '',
+        address: cleanAddress,
+        street: cleanAddress,
         houseNumber: (expertLocation.houseNumber || '').trim(),
-        businessAddress: expertProfileForm.businessAddress.trim() || expertLocation.street.trim(),
-        location: [expertLocation.lga, expertLocation.state].filter(Boolean).join(', '),
+        businessAddress: cleanAddress,
+        location: cleanAddress,
       });
       showToast('Profile & location updated!', 'success');
       setShowProfileEditSheet(false);
@@ -1334,10 +1335,10 @@ export const ExpertDashboard = () => {
                         <span>{averageRating ? `${averageRating} (${reviews.length})` : `${reviews.length} reviews`}</span>
                       </button>
 
-                      {(user?.businessAddress || user?.lga) && (
+                      {(user?.businessAddress || user?.address || user?.location || user?.lga) && (
                         <span style={{ fontSize: '0.68rem', color: textSecondary, display: 'inline-flex', alignItems: 'center', gap: '0.2rem' }}>
                           <MapPin size={10} color={goldTextColor} />
-                          <span>{user?.lga || user?.businessAddress}</span>
+                          <span>{user?.businessAddress || user?.address || user?.location || user?.lga}</span>
                         </span>
                       )}
                     </div>

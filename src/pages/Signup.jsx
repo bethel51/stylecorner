@@ -19,7 +19,6 @@ import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import { api } from '../services/api';
 import { PageContainer } from '../components/common/PageContainer';
-import { SUPPORTED_STATES } from '../utils/locations';
 
 const EXPERT_SERVICES = [
   {
@@ -92,8 +91,6 @@ export const Signup = () => {
 
   const [showPassword, setShowPassword] = useState(false);
   const [selectedServices, setSelectedServices] = useState([]);
-  const [selectedState, setSelectedState] = useState('Lagos');
-  const [selectedLga, setSelectedLga] = useState('Ikeja');
   const [businessAddress, setBusinessAddress] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
@@ -126,15 +123,6 @@ export const Signup = () => {
     setForm({ ...form, [e.target.name]: e.target.value });
   };
 
-  const handleStateChange = (e) => {
-    const newState = e.target.value;
-    setSelectedState(newState);
-    const stateObj = SUPPORTED_STATES.find((s) => s.name === newState) || SUPPORTED_STATES[0];
-    if (stateObj && stateObj.lgas.length > 0) {
-      setSelectedLga(stateObj.lgas[0]);
-    }
-  };
-
   const toggleService = (label) => {
     setSelectedServices([label]);
   };
@@ -150,17 +138,24 @@ export const Signup = () => {
       return;
     }
 
+    if (!businessAddress.trim()) {
+      showToast(
+        accountRole === 'staff'
+          ? 'Please enter the address of your salon or studio.'
+          : 'Please enter your street / delivery address.',
+        'error'
+      );
+      return;
+    }
+
     if (accountRole === 'staff') {
-      if (!businessAddress.trim()) {
-        showToast('Please enter the street address of your salon or business atelier.', 'error');
-        return;
-      }
       if (selectedServices.length === 0) {
         showToast('Please select your specialty craft.', 'error');
         return;
       }
     }
 
+    const typedAddress = businessAddress.trim();
     setSubmitting(true);
     try {
       await register({
@@ -173,11 +168,12 @@ export const Signup = () => {
         services: accountRole === 'staff' ? selectedServices : [],
         service: accountRole === 'staff' ? selectedServices[0] : '',
         title: accountRole === 'staff' ? selectedServices[0] : '',
-        state: selectedState,
-        lga: selectedLga,
-        address: businessAddress.trim(),
-        businessAddress: businessAddress.trim(),
-        location: `${selectedLga}, ${selectedState}`,
+        state: '',
+        lga: '',
+        street: typedAddress,
+        address: typedAddress,
+        businessAddress: typedAddress,
+        location: typedAddress,
         referralCode: referralCode.trim(),
       });
       showToast('Registration successful! Check your email for OTP code.', 'success');
@@ -518,71 +514,18 @@ export const Signup = () => {
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.35rem', gap: '0.5rem' }}>
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', color: textPrimary, fontWeight: 800, fontSize: '0.84rem', fontFamily: 'Plus Jakarta Sans' }}>
                   <MapPin size={14} color="#f5b942" />
-                  {accountRole === 'staff' ? 'Studio Location & Base *' : 'Your Location'}
-                </span>
-                <span style={{ fontSize: '0.68rem', color: goldText, fontWeight: 800, fontFamily: 'Plus Jakarta Sans', background: 'rgba(245,185,66,0.12)', padding: '0.15rem 0.55rem', borderRadius: '50px' }}>
-                  Lagos & Ibadan
+                  {accountRole === 'staff' ? 'Studio / Business Address *' : 'Your Address *'}
                 </span>
               </div>
-              <p style={{ fontSize: '0.74rem', color: textSecondary, margin: '0 0 0.8rem', lineHeight: 1.4 }}>
+              <p style={{ fontSize: '0.74rem', color: textSecondary, margin: '0 0 0.75rem', lineHeight: 1.4 }}>
                 {accountRole === 'staff'
-                  ? 'Set your salon or studio base so nearby clients can discover and book you.'
-                  : 'Used to match you with verified specialists closest to your neighborhood.'}
+                  ? 'Type your full salon or studio address so clients can locate and book you.'
+                  : 'Type your street, city, or delivery address for bookings and store orders.'}
               </p>
-
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.65rem', marginBottom: '0.7rem' }}>
-                <div>
-                  <label style={labelStyle}>State *</label>
-                  <select
-                    value={selectedState}
-                    onChange={handleStateChange}
-                    style={{
-                      width: '100%',
-                      background: inputBg,
-                      color: textPrimary,
-                      border: `1px solid ${inputBorder}`,
-                      borderRadius: '12px',
-                      padding: '0.72rem 0.65rem',
-                      fontSize: '14px',
-                      fontFamily: 'Plus Jakarta Sans',
-                      fontWeight: 600,
-                      outline: 'none',
-                    }}
-                  >
-                    {SUPPORTED_STATES.map((s) => (
-                      <option key={s.name} value={s.name}>{s.label}</option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <label style={labelStyle}>LGA / Area *</label>
-                  <select
-                    value={selectedLga}
-                    onChange={(e) => setSelectedLga(e.target.value)}
-                    style={{
-                      width: '100%',
-                      background: inputBg,
-                      color: textPrimary,
-                      border: `1px solid ${inputBorder}`,
-                      borderRadius: '12px',
-                      padding: '0.72rem 0.65rem',
-                      fontSize: '14px',
-                      fontFamily: 'Plus Jakarta Sans',
-                      fontWeight: 600,
-                      outline: 'none',
-                    }}
-                  >
-                    {(SUPPORTED_STATES.find((s) => s.name === selectedState)?.lgas || []).map((lga) => (
-                      <option key={lga} value={lga}>{lga}</option>
-                    ))}
-                  </select>
-                </div>
-              </div>
 
               <div>
                 <label style={labelStyle}>
-                  {accountRole === 'staff' ? 'Studio / Salon Street Address *' : 'Street / Home Address'}
+                  {accountRole === 'staff' ? 'Studio / Salon Address *' : 'Full Street / Home Address *'}
                 </label>
                 <div style={{ position: 'relative' }}>
                   <MapPin size={15} style={inputIconStyle} />
@@ -590,8 +533,12 @@ export const Signup = () => {
                     type="text"
                     value={businessAddress}
                     onChange={(e) => setBusinessAddress(e.target.value)}
-                    placeholder={accountRole === 'staff' ? 'e.g. Suite 4B, Admiralty Way, Lekki' : 'e.g. Victoria Island, Lagos'}
-                    required={accountRole === 'staff'}
+                    placeholder={
+                      accountRole === 'staff'
+                        ? 'e.g. Suite 4B, 23 Allen Avenue, Ikeja, Lagos'
+                        : 'e.g. 14 Admiralty Way, Lekki Phase 1, Lagos'
+                    }
+                    required
                     style={inputBaseStyle}
                   />
                 </div>

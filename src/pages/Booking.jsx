@@ -25,7 +25,7 @@ import { PageContainer } from '../components/common/PageContainer';
 import { OptimizedImage } from '../components/common/OptimizedImage';
 import { Avatar } from '../components/common/Avatar';
 import { StyleCornerLoader } from '../components/common/StyleCornerLoader';
-import { isSameLga, isSameState } from '../utils/locations';
+import { isSameLga, isSameState, isMatchingAddress, formatUserAddress } from '../utils/locations';
 import {
   getServiceCategory,
   detectSpecialistCategories,
@@ -353,17 +353,18 @@ export const Booking = () => {
             };
           });
 
-          // Sort by proximity: same LGA → same state → rest
+          // Sort by proximity: matching manual address or same area
+          const userAddr = formatUserAddress(user);
           const sorted = [...mapped].sort((a, b) => {
             const rankA = (() => {
               if (!user) return 2;
-              if (isSameLga(user.lga, a.lga)) return 0;
+              if (isMatchingAddress(userAddr, a.address || a.lga) || isSameLga(user.lga, a.lga)) return 0;
               if (isSameState(user.state, a.state)) return 1;
               return 2;
             })();
             const rankB = (() => {
               if (!user) return 2;
-              if (isSameLga(user.lga, b.lga)) return 0;
+              if (isMatchingAddress(userAddr, b.address || b.lga) || isSameLga(user.lga, b.lga)) return 0;
               if (isSameState(user.state, b.state)) return 1;
               return 2;
             })();
@@ -1206,11 +1207,13 @@ export const Booking = () => {
 
                   const isMatchingCategory = specialistMatchesService(sp, currentCategory);
 
-                  // Compute proximity label for this specialist
-                  const isNearestLga = user && sp.lga && isSameLga(user.lga, sp.lga);
+                  // Compute proximity label from manual address / area
+                  const userAddress = formatUserAddress(user);
+                  const spAddress = sp.address || [sp.lga, sp.state].filter(Boolean).join(', ');
+                  const isNearestLga = Boolean(user && (isMatchingAddress(userAddress, spAddress) || (sp.lga && isSameLga(user.lga, sp.lga))));
                   const isNearestState = !isNearestLga && user && sp.state && isSameState(user.state, sp.state);
-                  const proximityLabel = isNearestLga ? 'Near You' : isNearestState ? 'Same City' : null;
-                  const locationDisplay = [sp.lga, sp.state].filter(Boolean).join(', ');
+                  const proximityLabel = isNearestLga ? 'Near You' : isNearestState ? 'Nearby' : null;
+                  const locationDisplay = spAddress;
 
                   return (
                     <div

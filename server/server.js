@@ -570,9 +570,9 @@ app.post('/api/auth/register', authLimiter, async (req, res) => {
       }
     }
 
-    const assignedState = (state || 'Lagos').trim();
-    const assignedLga = (lga || 'Ikeja').trim();
-    const resolvedAddress = (businessAddress || address || '').trim();
+    const assignedState = (state || '').trim();
+    const assignedLga = (lga || '').trim();
+    const resolvedAddress = (businessAddress || address || location || '').trim();
 
     const myReferralCode = await getUniqueReferralCode(firstname);
 
@@ -585,9 +585,10 @@ app.post('/api/auth/register', authLimiter, async (req, res) => {
       role: (role === 'staff' || role === 'expert') ? 'staff' : 'customer',
       state: assignedState,
       lga: assignedLga,
+      street: resolvedAddress,
       address: resolvedAddress,
       businessAddress: resolvedAddress,
-      location: (location || `${assignedLga}, ${assignedState}`).trim(),
+      location: (location || resolvedAddress || [assignedLga, assignedState].filter(Boolean).join(', ')).trim(),
       specialties: expertSpecialties,
       services: expertSpecialties.map(spec => ({ name: spec, price: '' })),
       isVerified: false,
@@ -906,7 +907,13 @@ app.put('/api/users/profile', authenticateToken, async (req, res) => {
     if (specialties !== undefined) updatePayload.specialties = specialties;
     if (businessName !== undefined) updatePayload.businessName = String(businessName).trim();
 
-    if ((state !== undefined || lga !== undefined) && location === undefined) {
+    if ((address !== undefined || businessAddress !== undefined) && location === undefined) {
+      const nextAddr = String(businessAddress !== undefined ? businessAddress : address).trim();
+      if (nextAddr) {
+        updatePayload.location = nextAddr;
+      }
+    }
+    if ((state !== undefined || lga !== undefined) && location === undefined && !updatePayload.location) {
       const nextLga = lga !== undefined ? lga : req.user?.lga;
       const nextState = state !== undefined ? state : req.user?.state;
       if (nextLga || nextState) {
