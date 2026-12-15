@@ -47,7 +47,7 @@ import { WithdrawFundsModal } from '../components/common/WithdrawFundsModal';
 import { ImagePreviewModal } from '../components/common/ImagePreviewModal';
 import { Avatar } from '../components/common/Avatar';
 import { LocationSelector } from '../components/store/LocationSelector';
-import { formatUserAddress } from '../utils/locations';
+import { formatUserAddress, isMatchingAddress } from '../utils/locations';
 import { downloadBookingHistoryCSV, printBookingHistoryReport } from '../utils/bookingHistoryExport';
 import { OptimizedImage } from '../components/common/OptimizedImage';
 import { BookingChatSheet } from '../components/booking/BookingChatSheet';
@@ -236,40 +236,39 @@ export const CustomerDashboard = () => {
     }
   };
 
-  // Fetch activated & verified experts for the customer's location
+  // Fetch activated & verified experts matching the customer's address
   const fetchLocalExperts = async () => {
     setLoadingExperts(true);
     try {
       const data = await api.getSpecialists();
       if (Array.isArray(data) && data.length > 0) {
+        const userAddress = formatUserAddress(user);
         const userState = (user?.state || '').toLowerCase();
         const userLga = (user?.lga || '').toLowerCase();
-        const nearby = data
-          .filter(s => {
-            if (!userState) return true;
-            const sState = (s.state || '').toLowerCase();
-            const sLga = (s.lga || '').toLowerCase();
-            const sLoc = (s.location || '').toLowerCase();
-            return sState === userState || sLga === userLga ||
-              sLoc.includes(userState) || sLoc.includes(userLga);
-          })
-          .slice(0, 8)
-          .map(s => ({
-            id: s._id,
-            name: `${s.firstname || ''} ${s.lastname || ''}`.trim() || 'Verified Specialist',
-            title: s.title || (s.services?.[0]?.name) || (s.specialties?.[0]) || 'Specialist',
-            avatar: s.avatarUrl || '',
-            location: s.lga ? `${s.lga}, ${s.state}` : (s.location || s.state || 'Lagos'),
-            rating: s.rating || 5.0,
-          }));
-        setLocalExperts(nearby.length > 0 ? nearby : data.slice(0, 6).map(s => ({
+        const mapExpert = (s) => ({
           id: s._id,
           name: `${s.firstname || ''} ${s.lastname || ''}`.trim() || 'Verified Specialist',
-          title: s.title || (s.services?.[0]?.name) || 'Specialist',
+          title: s.title || (s.services?.[0]?.name) || (s.specialties?.[0]) || 'Specialist',
           avatar: s.avatarUrl || '',
-          location: s.lga ? `${s.lga}, ${s.state}` : (s.location || 'Lagos'),
+          location: formatUserAddress(s) || 'Verified Studio',
           rating: s.rating || 5.0,
-        })));
+        });
+        const nearby = data
+          .filter(s => {
+            if (!userAddress && !userState) return true;
+            const sAddress = formatUserAddress(s);
+            if (userAddress && sAddress && isMatchingAddress(userAddress, sAddress)) {
+              return true;
+            }
+            const sState = (s.state || '').toLowerCase();
+            const sLga = (s.lga || '').toLowerCase();
+            const sLoc = (sAddress || s.location || '').toLowerCase();
+            return (userState && (sState === userState || sLoc.includes(userState))) ||
+              (userLga && (sLga === userLga || sLoc.includes(userLga)));
+          })
+          .slice(0, 8)
+          .map(mapExpert);
+        setLocalExperts(nearby.length > 0 ? nearby : data.slice(0, 6).map(mapExpert));
       }
     } catch (err) {
       console.warn('Local experts fetch notice:', err.message);

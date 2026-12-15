@@ -248,7 +248,7 @@ export const Booking = () => {
   const [loadingSpecialists, setLoadingSpecialists] = useState(true);
   const [busySlots, setBusySlots] = useState([]);
   const [loadingBusySlots, setLoadingBusySlots] = useState(false);
-  const [location, setLocation] = useState(queryLocation || 'Lagos State');
+  const [location, setLocation] = useState(queryLocation || formatUserAddress(user) || 'At Specialist Studio');
   const [appliedVoucher, setAppliedVoucher] = useState(false);
   const [voucherCode, setVoucherCode] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -1678,20 +1678,52 @@ export const Booking = () => {
               </div>
             </div>
 
-            {/* Service Location Selection */}
+            {/* Service Location / Address */}
             <div style={{ marginBottom: '1.5rem' }}>
-              <label className="app-label">Preferred Region / State</label>
-              <select
-                className="app-select"
+              <label className="app-label">Service Address / Preference</label>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '0.6rem' }}>
+                <button
+                  type="button"
+                  onClick={() => setLocation('At Specialist Studio')}
+                  style={{
+                    padding: '0.35rem 0.75rem',
+                    borderRadius: '999px',
+                    fontSize: '0.75rem',
+                    fontWeight: 600,
+                    cursor: 'pointer',
+                    border: location === 'At Specialist Studio' ? '1px solid #C59B27' : '1px solid rgba(148,163,184,0.35)',
+                    background: location === 'At Specialist Studio' ? 'rgba(197,155,39,0.16)' : 'transparent',
+                    color: location === 'At Specialist Studio' ? '#C59B27' : 'inherit',
+                  }}
+                >
+                  At Specialist Studio
+                </button>
+                {formatUserAddress(user) && (
+                  <button
+                    type="button"
+                    onClick={() => setLocation(formatUserAddress(user))}
+                    style={{
+                      padding: '0.35rem 0.75rem',
+                      borderRadius: '999px',
+                      fontSize: '0.75rem',
+                      fontWeight: 600,
+                      cursor: 'pointer',
+                      border: location === formatUserAddress(user) ? '1px solid #C59B27' : '1px solid rgba(148,163,184,0.35)',
+                      background: location === formatUserAddress(user) ? 'rgba(197,155,39,0.16)' : 'transparent',
+                      color: location === formatUserAddress(user) ? '#C59B27' : 'inherit',
+                    }}
+                  >
+                    Use My Saved Address
+                  </button>
+                )}
+              </div>
+              <input
+                type="text"
+                className="app-input"
                 value={location}
                 onChange={(e) => setLocation(e.target.value)}
-              >
-                <option value="Lagos State">Lagos State (Mainland & Island)</option>
-                <option value="FCT – Abuja">FCT – Abuja</option>
-                <option value="Rivers State (Port Harcourt)">Rivers State (Port Harcourt)</option>
-                <option value="Oyo State (Ibadan)">Oyo State (Ibadan)</option>
-                <option value="At-Home VIP Service">At-Home VIP Service</option>
-              </select>
+                placeholder="Type your service address or leave At Specialist Studio"
+              />
             </div>
 
             {/* Navigation Buttons */}
