@@ -1213,6 +1213,12 @@ app.get('/api/specialists/:id', async (req, res) => {
   }
 });
 
+// Resolve specialist display address prioritizing manually typed studio/street address
+const formatSpecialistAddress = (doc, fallback = 'Verified Studio') => {
+  if (!doc) return fallback;
+  return doc.businessAddress || doc.address || doc.location || [doc.lga, doc.state].filter(Boolean).join(', ') || fallback;
+};
+
 // Public Lookbook / Gallery — returns authentic pictures uploaded by verified & ₦3,000-activated experts ONLY
 app.get('/api/gallery', async (req, res) => {
   try {
@@ -1226,8 +1232,8 @@ app.get('/api/gallery', async (req, res) => {
     const lookbookItems = [];
     verifiedExperts.forEach((expert) => {
       const expertName = expert.name || `${expert.firstname || ''} ${expert.lastname || ''}`.trim() || 'Verified Specialist';
-      const location = [expert.lga, expert.state].filter(Boolean).join(', ') || expert.businessAddress || expert.address || 'Lagos, Nigeria';
-      const studio = expert.businessAddress || `${expertName}'s Studio`;
+      const location = formatSpecialistAddress(expert);
+      const studio = expert.businessAddress || expert.address || `${expertName}'s Studio`;
 
       if (Array.isArray(expert.portfolio)) {
         expert.portfolio.forEach((item, idx) => {
@@ -1386,7 +1392,7 @@ app.post('/api/experts/activate', authenticateToken, async (req, res) => {
 // AI Specialist Matcher Route — strictly matches verified & ₦3,000-activated experts by their registered craft
 app.post('/api/ai/match-specialist', async (req, res) => {
   try {
-    const { requestText = '', primaryService = '', secondaryService = '' } = req.body;
+    const { requestText = '', primaryService = '', secondaryService = '', location: userLocation = '', address: userAddress = '' } = req.body;
 
     // Query exclusively verified & ₦3,000-activated experts (strictly no customers)
     const staffMembers = await User.find({
@@ -1406,6 +1412,7 @@ app.post('/api/ai/match-specialist', async (req, res) => {
     }
 
     const query = (requestText + ' ' + primaryService + ' ' + secondaryService).toLowerCase();
+    const locationQuery = [userAddress, userLocation, requestText].filter(Boolean).join(' ').toLowerCase();
 
     // Map query to the registered beauty craft
     function getTargetCraft(q) {
@@ -1466,14 +1473,19 @@ app.post('/api/ai/match-specialist', async (req, res) => {
         ...(Array.isArray(staff.specialties) ? staff.specialties : [])
       ].join(' ').toLowerCase();
 
-      // Location proximity
-      const staffLoc = [staff.lga, staff.state, staff.location, staff.businessAddress, staff.address].filter(Boolean).join(' ').toLowerCase();
-      if (query.includes('ikeja') && staffLoc.includes('ikeja')) score += 12;
-      if ((query.includes('lekki') || query.includes('victoria island') || query.includes('ikoyi')) && (staffLoc.includes('lekki') || staffLoc.includes('eti-osa') || staffLoc.includes('victoria island') || staffLoc.includes('ikoyi'))) score += 12;
-      if (query.includes('surulere') && staffLoc.includes('surulere')) score += 12;
-      if (query.includes('ibadan') && staffLoc.includes('ibadan')) score += 12;
-      if (query.includes('bodija') && staffLoc.includes('bodija')) score += 12;
-      if (query.includes('ring road') && staffLoc.includes('ring road')) score += 12;
+      // Location proximity across manually typed address/area tokens
+      const staffLoc = [staff.businessAddress, staff.address, staff.location, staff.lga, staff.state].filter(Boolean).join(' ').toLowerCase();
+      if (staffLoc && locationQuery) {
+        const stopTokens = new Set(['street', 'road', 'avenue', 'close', 'lane', 'estate', 'phase', 'suite', 'floor', 'block', 'nigeria', 'service', 'looking', 'booking', 'appointment', 'available']);
+        const locationTokens = locationQuery
+          .replace(/[^a-z0-9\s-]/g, ' ')
+          .split(/\s+/)
+          .filter(t => t.length >= 3 && !stopTokens.has(t));
+        const matchedTokens = [...new Set(locationTokens)].filter(t => staffLoc.includes(t));
+        if (matchedTokens.length > 0) {
+          score += Math.min(12, matchedTokens.length * 6);
+        }
+      }
 
       // Specific query keyword bonus
       const words = query.split(' ').filter(w => w.length > 3);
@@ -1506,7 +1518,7 @@ app.post('/api/ai/match-specialist', async (req, res) => {
       return String(s || '');
     }).filter(Boolean).join(', ') || best.title || 'Verified Craft Master';
 
-    const locationDisplay = [best.lga, best.state].filter(Boolean).join(', ') || best.businessAddress || best.address || 'Lagos, Nigeria';
+    const locationDisplay = formatSpecialistAddress(best);
     const rationale = `${fullName} is your ${maxScore}% precision craft match. Verified and ₦3,000-activated with master specialization in ${specsDisplay}. Handpicked for ${primaryService || 'your custom styling appointment'}.`;
 
     res.status(200).json({
@@ -1546,7 +1558,7 @@ app.post('/api/ai/match-specialist', async (req, res) => {
         rating: 5.0,
         reviewsCount: 0,
         avatarUrl: staff.avatarUrl || '',
-        location: [staff.lga, staff.state].filter(Boolean).join(', ') || staff.businessAddress || 'Lagos, Nigeria',
+        location: formatSpecialistAddress(staff),
         specialties: Array.isArray(staff.specialties) ? staff.specialties.join(', ') : (staff.title || ''),
         services: Array.isArray(staff.services) ? staff.services : [],
         portfolio: Array.isArray(staff.portfolio) ? staff.portfolio : [],
@@ -2165,7 +2177,7 @@ app.get('/api/bookings/:id/calendar.ics', async (req, res) => {
     const uid = `booking-${booking._id}@stylecorner.world`;
     const summary = `Style Corner: ${booking.service} with ${booking.stylist}`;
     const description = `Bespoke Grooming & Atelier Session at Style Corner.\\n\\nSpecialist: ${booking.stylist}\\nService: ${booking.service}\\nPass Code: ${booking.checkInCode || 'SC-PASS'}\\nClient: ${booking.clientName}\\nLocation: ${booking.location || 'Style Corner Atelier'}\\n\\nManage appointment: https://www.stylecorner.world/customer-dashboard`;
-    const location = (booking.location || 'Style Corner Atelier, Lagos').replace(/,/g, '\\,');
+    const location = (booking.location || 'Style Corner Atelier').replace(/,/g, '\\,');
 
     const icsContent = [
       'BEGIN:VCALENDAR',
