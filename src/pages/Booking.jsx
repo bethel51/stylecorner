@@ -346,7 +346,7 @@ export const Booking = () => {
               image: s.avatarUrl || s.profileImage || '',
               state: s.state || '',
               lga: s.lga || '',
-              address: s.businessAddress || s.address || '',
+              address: s.businessAddress || s.address || s.location || '',
               services: s.services || [],
               specialties: s.specialties || [],
               categories: categories,
@@ -1063,8 +1063,8 @@ export const Booking = () => {
                 <p style={{ color: '#94a3b8', fontSize: '0.78rem', margin: 0 }}>
                   {matchingSpecialists.length > 0
                     ? `Showing verified ${currentCategory} artists for ${selectedService} (${matchingSpecialists.length} available)`
-                    : user?.lga || user?.state
-                    ? `Showing verified artists near you · ${user.lga || user.state}`
+                    : formatUserAddress(user)
+                    ? `Showing verified artists near you · ${formatUserAddress(user)}`
                     : `Choose your preferred artist for ${selectedService}`}
                 </p>
               </div>

@@ -187,7 +187,7 @@ function buildBaseEmailLayout({
             ${footerNote}
           </p>
           <p style="margin: 0 0 12px; font-size: 12px; color: #64748b;">
-            Style Corner Atelier &bull; Victoria Island, Lagos, Nigeria
+            Style Corner Atelier &bull; Nigeria
           </p>
           <div style="font-size: 11px; color: #475569;">
             &copy; ${currentYear} Style Corner. All rights reserved. &bull; <a href="${APP_URL}/policies" style="color: #94a3b8; text-decoration: underline;">Privacy & Terms</a>

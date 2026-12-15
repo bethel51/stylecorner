@@ -612,7 +612,7 @@ export const Wallet = () => {
                 try {
                   await navigator.share({
                     title: 'Style Corner Atelier',
-                    text: `Book verified beauty specialists in Lagos & Ibadan on Style Corner! Use my code ${code} for your appointment:`,
+                    text: `Book verified beauty specialists near you on Style Corner! Use my code ${code} for your appointment:`,
                     url: link,
                   });
                 } catch (e) {}

@@ -312,7 +312,7 @@ export const RoleSelection = () => {
               {
                 num: '01',
                 title: 'Verified Specialists & Artists',
-                desc: 'Handpicked barbers, lash technicians, braiders and wig artisans across Lagos & Ibadan.',
+                desc: 'Handpicked barbers, lash technicians, braiders and wig artisans near your address.',
               },
               {
                 num: '02',

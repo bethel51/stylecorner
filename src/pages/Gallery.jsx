@@ -144,9 +144,9 @@ export const Gallery = () => {
     <PageContainer title="Lookbook">
       <SEOHead
         title="Atelier Lookbook & Verified Work | StyleCorner"
-        description="Browse genuine hairstyles, haircuts, nail sets, and beauty looks uploaded by verified beauty professionals in Lagos and Ibadan."
+        description="Browse genuine hairstyles, haircuts, nail sets, and beauty looks uploaded by verified beauty professionals near you."
         canonicalPath="/gallery"
-        keywords="verified stylist work, lookbook Lagos, barbers lookbook Ibadan, genuine hair portfolio, verified specialists"
+        keywords="verified stylist work, beauty lookbook, barbers lookbook, genuine hair portfolio, verified specialists"
       />
 
       <div
@@ -233,7 +233,7 @@ export const Gallery = () => {
                 maxWidth: '600px',
               }}
             >
-              Only authentic styles photographed and uploaded directly by verified beauty artisans across Lagos & Ibadan.
+              Only authentic styles photographed and uploaded directly by verified beauty artisans near you.
             </p>
 
             <div
@@ -253,7 +253,7 @@ export const Gallery = () => {
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
                 <MapPin size={13} color="#f5b942" />
-                <span>Lagos & Ibadan</span>
+                <span>Nationwide Studios</span>
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
                 <Camera size={13} color="#f5b942" />

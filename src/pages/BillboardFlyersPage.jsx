@@ -541,7 +541,7 @@ export const BillboardFlyersPage = () => {
                 <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.55rem', backgroundColor: 'rgba(245,185,66,0.1)', border: '1px solid rgba(245,185,66,0.35)', borderRadius: '50px', padding: '0.35rem 0.95rem', marginBottom: '1.3rem', width: 'fit-content' }}>
                   <img src="/pwa-icon-192.png" alt="SC" style={{ width: '18px', height: '18px', borderRadius: '5px', objectFit: 'cover' }} />
                   <span style={{ fontSize: '0.72rem', fontWeight: 800, color: '#F5B942', letterSpacing: '0.08em', textTransform: 'uppercase' }}>
-                    StyleCorner Nigeria · Lagos &amp; Ibadan
+                    StyleCorner Nigeria · Verified Beauty Network
                   </span>
                 </div>
 
@@ -554,7 +554,7 @@ export const BillboardFlyersPage = () => {
                 </h1>
 
                 <p style={{ fontSize: '0.96rem', color: '#94a3b8', lineHeight: 1.65, margin: '0 0 1.6rem', maxWidth: '440px', fontWeight: 500 }}>
-                  Lagos &amp; Ibadan's premier beauty network. AI matches you with top-rated barbers, braiders, lash techs &amp; nail artists near you. In-salon or VIP home visits.
+                  Nigeria's premier beauty network. AI matches you with top-rated barbers, braiders, lash techs &amp; nail artists near your address. In-salon or VIP home visits.
                 </p>
 
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '1.6rem' }}>
@@ -568,7 +568,7 @@ export const BillboardFlyersPage = () => {
                 <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '1.2rem', fontSize: '0.82rem', fontWeight: 700, color: '#94a3b8' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>🛡️ <span>100% Escrow Protected</span></div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>⭐ <span>4.9★ Community Rated</span></div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>📍 <span>Lagos &amp; Ibadan</span></div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>📍 <span>Across Nigeria</span></div>
                 </div>
               </div>
 
@@ -695,7 +695,7 @@ export const BillboardFlyersPage = () => {
                 </div>
 
                 <p style={{ fontSize: '0.92rem', color: '#94a3b8', lineHeight: 1.6, margin: '0 0 1.5rem', maxWidth: '440px', fontWeight: 500 }}>
-                  Browse top-rated braiders, barbers, lash techs &amp; makeup artists in your LGA across Lagos &amp; Ibadan.
+                  Browse top-rated braiders, barbers, lash techs &amp; makeup artists near your address.
                 </p>
 
                 {/* Tags */}
@@ -742,7 +742,7 @@ export const BillboardFlyersPage = () => {
 
                 {/* Footer trust */}
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '1.5rem', fontSize: '0.75rem', fontWeight: 700, color: '#94a3b8', borderTop: '1px solid rgba(255,255,255,0.08)', paddingTop: '1.2rem', width: '100%' }}>
-                  <span>📍 Lagos &amp; Ibadan</span>
+                  <span>📍 Across Nigeria</span>
                   <span>🛡️ Protected Escrow</span>
                   <span>⭐ 4.9★ Rating</span>
                 </div>
@@ -843,7 +843,7 @@ export const BillboardFlyersPage = () => {
                 </h2>
 
                 <p style={{ fontSize: '0.92rem', color: '#94a3b8', lineHeight: 1.6, margin: '0 0 1.5rem', maxWidth: '440px', fontWeight: 500 }}>
-                  Join StyleCorner's verified beauty network in Lagos &amp; Ibadan. Fill your open calendar slots with high-value clients — zero commission for first 3 months.
+                  Join StyleCorner's verified beauty network in Nigeria. Fill your open calendar slots with high-value clients — zero commission for first 3 months.
                 </p>
 
                 {/* 2x2 Feature Grid */}
@@ -854,7 +854,7 @@ export const BillboardFlyersPage = () => {
                   </div>
                   <div style={{ backgroundColor: 'rgba(16,185,129,0.07)', border: '1px solid rgba(16,185,129,0.18)', borderRadius: '14px', padding: '0.9rem' }}>
                     <div style={{ fontSize: '0.82rem', fontWeight: 800, color: '#4ade80', marginBottom: '0.25rem' }}>📍 Direct Local Clients</div>
-                    <div style={{ fontSize: '0.72rem', color: '#94a3b8', lineHeight: 1.4 }}>Matched with clients right in your neighborhood and preferred LGA.</div>
+                    <div style={{ fontSize: '0.72rem', color: '#94a3b8', lineHeight: 1.4 }}>Matched with clients right around your street and studio address.</div>
                   </div>
                   <div style={{ backgroundColor: 'rgba(16,185,129,0.07)', border: '1px solid rgba(16,185,129,0.18)', borderRadius: '14px', padding: '0.9rem' }}>
                     <div style={{ fontSize: '0.82rem', fontWeight: 800, color: '#4ade80', marginBottom: '0.25rem' }}>💈 Salon or Home Service</div>
@@ -901,7 +901,7 @@ export const BillboardFlyersPage = () => {
 
                 {/* Footer */}
                 <div style={{ fontSize: '0.75rem', color: '#64748b', textAlign: 'center', borderTop: '1px solid rgba(255,255,255,0.08)', paddingTop: '1.2rem', width: '100%' }}>
-                  StyleCorner Nigeria · Lagos &amp; Ibadan Verified Beauty &amp; Grooming Platform
+                  StyleCorner Nigeria · Verified Beauty &amp; Grooming Platform
                 </div>
               </div>
             </div>

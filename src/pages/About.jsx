@@ -137,10 +137,10 @@ export const About = () => {
           <div className="app-card" style={{ padding: '2rem', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
             <div>
               <h3 style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '1.25rem', fontWeight: 800, color: 'var(--color-text-primary)', marginBottom: '0.75rem' }}>
-                Atelier Service Regions
+                Atelier Service Coverage
               </h3>
               <p style={{ color: 'var(--color-text-muted)', fontSize: '0.88rem', lineHeight: 1.6, marginBottom: '1.5rem' }}>
-                We proudly serve metropolitan clients across prime residential and business hubs in Lagos and Oyo States.
+                We connect clients with verified specialists across Nigeria — book at an artist's studio or request mobile home visits right at your address.
               </p>
             </div>
 
@@ -148,15 +148,8 @@ export const About = () => {
               <div style={{ display: 'flex', alignItems: 'flex-start', gap: '0.65rem' }}>
                 <MapPin size={19} color="var(--color-accent)" style={{ flexShrink: 0, marginTop: '2px' }} />
                 <div>
-                  <strong style={{ color: 'var(--color-text-primary)', display: 'block' }}>Lagos Hubs</strong>
-                  <span>Ikeja GRA, Lekki Phase 1, Victoria Island, Yaba & Surulere</span>
-                </div>
-              </div>
-              <div style={{ display: 'flex', alignItems: 'flex-start', gap: '0.65rem' }}>
-                <MapPin size={19} color="var(--color-accent)" style={{ flexShrink: 0, marginTop: '2px' }} />
-                <div>
-                  <strong style={{ color: 'var(--color-text-primary)', display: 'block' }}>Ibadan Hubs</strong>
-                  <span>Bodija, Ring Road, Jericho & Oluyole Estate</span>
+                  <strong style={{ color: 'var(--color-text-primary)', display: 'block' }}>Studio &amp; Home Service</strong>
+                  <span>Enter your exact street address during booking to find nearby verified studios or request a VIP home session</span>
                 </div>
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>

@@ -63,7 +63,7 @@ export function getGoogleCalendarUrl(booking) {
     `• Location: ${booking.location || 'Style Corner Atelier'}\n\n` +
     `Check in with your digital pass on arrival: https://www.stylecorner.world/customer-dashboard`
   );
-  const location = encodeURIComponent(booking.location || 'Style Corner Atelier, Lagos');
+  const location = encodeURIComponent(booking.location || 'Style Corner Atelier');
   const dates = `${toUtcIso(start)}/${toUtcIso(end)}`;
 
   return `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${title}&dates=${dates}&details=${details}&location=${location}`;
@@ -96,7 +96,7 @@ export function downloadIcsFile(booking) {
   const uid = `bkg-${booking._id || Date.now()}@stylecorner.world`;
   const summary = `Style Corner: ${booking.service || 'Grooming Session'} with ${booking.stylist || 'Stylist'}`;
   const description = `Bespoke Grooming & Atelier Session\\n\\nSpecialist: ${booking.stylist}\\nService: ${booking.service}\\nPass Code: ${booking.checkInCode || 'SC-PASS'}\\nLocation: ${booking.location || 'Style Corner Atelier'}\\n\\nManage: https://www.stylecorner.world/customer-dashboard`;
-  const location = (booking.location || 'Style Corner Atelier, Lagos').replace(/,/g, '\\,');
+  const location = (booking.location || 'Style Corner Atelier').replace(/,/g, '\\,');
 
   const icsLines = [
     'BEGIN:VCALENDAR',

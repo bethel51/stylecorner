@@ -263,7 +263,7 @@ export const api = {
         specialists.forEach((spec) => {
           if (spec.isVerified && Array.isArray(spec.portfolio)) {
             const specName = spec.name || `${spec.firstname || ''} ${spec.lastname || ''}`.trim() || 'Verified Specialist';
-            const loc = [spec.lga, spec.state].filter(Boolean).join(', ') || 'Lagos, Nigeria';
+            const loc = spec.businessAddress || spec.address || spec.location || [spec.lga, spec.state].filter(Boolean).join(', ') || 'Verified Studio';
             spec.portfolio.forEach((p, idx) => {
               if (p && p.imageUrl) {
                 items.push({

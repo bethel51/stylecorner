@@ -25,7 +25,7 @@ export const Home = () => {
     <>
       <SEOHead
         title="Style Corner | Premium Salon, Barber & Beauty Atelier"
-        description="Connect with verified barbers, hair braiders, lash techs, nail artists, and wig stylists. Secure escrow booking and seamless service across Lagos and Ibadan."
+        description="Connect with verified barbers, hair braiders, lash techs, nail artists, and wig stylists. Secure escrow booking and seamless service near your address."
       />
       {!isAuthenticated && <PremiumLoadingScreen />}
       <RoleSelection />

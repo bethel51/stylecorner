@@ -1206,7 +1206,7 @@ export const CustomerDashboard = () => {
               <div>
                 <span style={sectionTitle}>Verified Experts Near You</span>
                 <span style={{ fontFamily: 'var(--font-heading)', fontSize: '0.7rem', color: 'var(--color-text-muted)', marginLeft: '0.5rem' }}>
-                  {user?.lga ? `${user.lga}, ${user.state}` : user?.state || 'Your Area'}
+                  {formatUserAddress(user) || 'Your Area'}
                 </span>
               </div>
             </div>

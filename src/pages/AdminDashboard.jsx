@@ -3072,14 +3072,14 @@ export const AdminDashboard = () => {
                   <div style={{ padding: isMobile ? '1.25rem 0.95rem' : '2.2rem 2rem', position: 'relative', zIndex: 2, display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
                     <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem', backgroundColor: 'rgba(245,185,66,0.1)', border: '1px solid rgba(245,185,66,0.35)', borderRadius: '50px', padding: '0.35rem 0.85rem', marginBottom: '1.1rem', width: 'fit-content' }}>
                       <img src="/pwa-icon-192.png" alt="SC" style={{ width: '16px', height: '16px', borderRadius: '4px', objectFit: 'cover' }} />
-                      <span style={{ fontSize: '0.68rem', fontWeight: 800, color: '#F5B942', letterSpacing: '0.06em', textTransform: 'uppercase' }}>StyleCorner Nigeria · Lagos &amp; Ibadan</span>
+                      <span style={{ fontSize: '0.68rem', fontWeight: 800, color: '#F5B942', letterSpacing: '0.06em', textTransform: 'uppercase' }}>StyleCorner Nigeria · Verified Network</span>
                     </div>
                     <h2 style={{ fontSize: isMobile ? '1.3rem' : '2rem', fontWeight: 900, color: '#ffffff', lineHeight: 1.1, letterSpacing: '-0.03em', margin: '0 0 0.8rem', fontFamily: 'Plus Jakarta Sans' }}>
                       Book Verified Stylists,<br />Barbers &amp; Braiders.<br />
                       <span style={{ color: '#F5B942' }}>In Seconds.</span>
                     </h2>
                     <p style={{ fontSize: '0.82rem', color: '#94a3b8', lineHeight: 1.55, margin: '0 0 1.1rem', maxWidth: '360px' }}>
-                      Lagos &amp; Ibadan's premier beauty network. AI matches you with top-rated barbers, braiders, lash techs &amp; nail artists near you.
+                      Nigeria's premier beauty network. AI matches you with top-rated barbers, braiders, lash techs &amp; nail artists near your address.
                     </p>
                     <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem', marginBottom: '1.1rem' }}>
                       {['✓ Braiders', '✓ Barbers', '✓ Lash Techs', '✓ Nail Art', '✓ Makeup'].map(p => (
@@ -3089,7 +3089,7 @@ export const AdminDashboard = () => {
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem', color: '#94a3b8', fontSize: '0.78rem', fontWeight: 700 }}>
                       <div>🛡️ 100% Escrow Protected</div>
                       <div>⭐ 4.9★ Community Rated</div>
-                      <div>📍 Lagos &amp; Ibadan</div>
+                      <div>📍 Across Nigeria</div>
                     </div>
                   </div>
 
@@ -3139,7 +3139,7 @@ export const AdminDashboard = () => {
                       ✨ Nigeria's Smart Beauty Network
                     </div>
                     <p style={{ fontSize: '0.82rem', color: '#94a3b8', lineHeight: 1.5, margin: '0 0 1.1rem', maxWidth: '380px' }}>
-                      Browse top-rated braiders, barbers, lash techs &amp; makeup artists in your LGA across Lagos &amp; Ibadan.
+                      Browse top-rated braiders, barbers, lash techs &amp; makeup artists near your address.
                     </p>
                     <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: '0.4rem', marginBottom: '1.25rem' }}>
                       {['Knotless Braids', 'Fades & Beard', 'Volume Lashes', 'Acrylic Nails', 'Soft Glam'].map(t => (
@@ -3201,7 +3201,7 @@ export const AdminDashboard = () => {
                       <span style={{ color: '#4ade80' }}>Get Booked. Get Paid.</span>
                     </h2>
                     <p style={{ fontSize: '0.82rem', color: '#94a3b8', lineHeight: 1.5, margin: '0 0 1.1rem', maxWidth: '380px' }}>
-                      Join StyleCorner's verified beauty network in Lagos &amp; Ibadan. Fill your open calendar slots with high-value clients — zero commission for first 3 months.
+                      Join StyleCorner's verified beauty network across Nigeria. Fill your open calendar slots with high-value clients — zero commission for first 3 months.
                     </p>
                     <div style={{
                       backgroundColor: 'rgba(16,185,129,0.07)', border: '1.5px solid rgba(16,185,129,0.5)',
@@ -3322,14 +3322,14 @@ export const AdminDashboard = () => {
           <div style={{ padding: '3rem 2.5rem', display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
             <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.55rem', backgroundColor: 'rgba(245,185,66,0.1)', border: '1px solid rgba(245,185,66,0.35)', borderRadius: '50px', padding: '0.35rem 0.95rem', marginBottom: '1.3rem', width: 'fit-content' }}>
               <img src="/pwa-icon-192.png" alt="SC" style={{ width: '18px', height: '18px', borderRadius: '5px', objectFit: 'cover' }} />
-              <span style={{ fontSize: '0.72rem', fontWeight: 800, color: '#F5B942', letterSpacing: '0.08em', textTransform: 'uppercase' }}>StyleCorner Nigeria • Lagos & Ibadan</span>
+              <span style={{ fontSize: '0.72rem', fontWeight: 800, color: '#F5B942', letterSpacing: '0.08em', textTransform: 'uppercase' }}>StyleCorner Nigeria • Verified Network</span>
             </div>
             <h1 style={{ fontSize: '2.5rem', fontWeight: 900, lineHeight: 1.08, letterSpacing: '-0.03em', margin: '0 0 1rem', color: '#ffffff' }}>
               Book Verified Stylists,<br />Barbers & Braiders.<br />
               <span style={{ color: '#F5B942' }}>In Seconds.</span>
             </h1>
             <p style={{ fontSize: '0.92rem', color: '#94a3b8', lineHeight: 1.6, margin: '0 0 1.4rem', maxWidth: '440px' }}>
-              Lagos & Ibadan's premier beauty network. AI matches you with top-rated barbers, braiders, lash techs & nail artists near you.
+              Nigeria's premier beauty network. AI matches you with top-rated barbers, braiders, lash techs & nail artists near your address.
             </p>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '1.4rem' }}>
               {['✔ Braiders', '✔ Barbers', '✔ Lash Techs', '✔ Nail Art', '✔ Makeup'].map(p => (
@@ -3339,7 +3339,7 @@ export const AdminDashboard = () => {
             <div style={{ display: 'flex', gap: '1.5rem', color: '#94a3b8', fontSize: '0.8rem', fontWeight: 700 }}>
               <div>🛡️ 100% Escrow Protected</div>
               <div>⭐ 4.9★ Community Rated</div>
-              <div>📍 Lagos & Ibadan</div>
+              <div>📍 Across Nigeria</div>
             </div>
           </div>
           <div style={{ position: 'relative', minHeight: '440px' }}>
@@ -3389,7 +3389,7 @@ export const AdminDashboard = () => {
               ⚡ Nigeria's Smart Beauty Network
             </div>
             <p style={{ fontSize: '0.88rem', color: '#94a3b8', lineHeight: 1.55, margin: '0 0 1.25rem', maxWidth: '420px' }}>
-              Browse top-rated braiders, barbers, lash techs & makeup artists in your LGA across Lagos & Ibadan.
+              Browse top-rated braiders, barbers, lash techs & makeup artists near your address.
             </p>
             <div style={{
               backgroundColor: 'rgba(168,85,247,0.08)', border: '1.5px solid rgba(168,85,247,0.5)',
@@ -3447,7 +3447,7 @@ export const AdminDashboard = () => {
               <span style={{ color: '#4ade80' }}>Get Booked. Get Paid.</span>
             </h2>
             <p style={{ fontSize: '0.88rem', color: '#94a3b8', lineHeight: 1.55, margin: '0 0 1.25rem', maxWidth: '420px' }}>
-              Join StyleCorner's verified beauty network in Lagos & Ibadan. Fill your open calendar slots with high-value clients — zero commission for first 3 months.
+              Join StyleCorner's verified beauty network across Nigeria. Fill your open calendar slots with high-value clients — zero commission for first 3 months.
             </p>
             <div style={{
               backgroundColor: 'rgba(16,185,129,0.07)', border: '1.5px solid rgba(16,185,129,0.5)',

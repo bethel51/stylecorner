@@ -389,16 +389,16 @@ export const Profile = () => {
             </div>
           )}
 
-          {(user?.phone || user?.lga || user?.state) && (
+          {(user?.phone || formatUserAddress(user)) && (
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.75rem', flexWrap: 'wrap', marginTop: '0.4rem', fontSize: '0.76rem', color: isDark ? '#94a3b8' : '#64748b', fontWeight: 600 }}>
               {user?.phone && (
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.25rem' }}>
                   <Phone size={12} color="#f5b942" /> {user.phone}
                 </span>
               )}
-              {(user?.lga || user?.state) && (
+              {formatUserAddress(user) && (
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.25rem' }}>
-                  <MapPin size={12} color="#f5b942" /> {[user.lga, user.state].filter(Boolean).join(', ')}
+                  <MapPin size={12} color="#f5b942" /> {formatUserAddress(user)}
                 </span>
               )}
             </div>
