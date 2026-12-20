@@ -3,33 +3,19 @@ import { useNavigate } from 'react-router-dom';
 import {
   Calendar,
   ShoppingBag,
-  Sparkles,
-  User,
   LogOut,
   Edit,
-  Clock,
   ChevronRight,
-  Plus,
   RefreshCw,
-  Award,
   ShieldCheck,
   Star,
   CheckCircle,
-  Phone,
   ArrowRight,
   Download,
   Truck,
   Trash2,
   AlertTriangle,
-  Eye,
   MessageSquare,
-  History,
-  Activity,
-  Wallet,
-  ArrowUpRight,
-  Scissors,
-  Sun,
-  Moon,
   MapPin,
   QrCode,
   Gift,
@@ -69,7 +55,7 @@ export const CustomerDashboard = () => {
 
   // Dedicated Sheet/Page Navigation States
   const [showHistorySheet, setShowHistorySheet] = useState(false);
-  const [showActivitySheet, setShowActivitySheet] = useState(false);
+  const [overviewRange, setOverviewRange] = useState('month'); // 'month' | 'quarter' | 'all'
 
   const [showProfileSheet, setShowProfileSheet] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
@@ -325,6 +311,29 @@ export const CustomerDashboard = () => {
     }
   };
 
+  // Timeframe-filtered Overview stats (This month | Last 3 months | All time)
+  const isWithinOverviewRange = (item) => {
+    if (overviewRange === 'all') return true;
+    const rawDate = item?.createdAt || item?.date;
+    if (!rawDate) return true;
+    const parsed = new Date(rawDate);
+    if (Number.isNaN(parsed.getTime())) return true;
+    const now = new Date();
+    if (overviewRange === 'month') {
+      const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+      return parsed >= startOfMonth;
+    }
+    if (overviewRange === 'quarter') {
+      const ninetyDaysAgo = new Date(now.getTime() - 90 * 24 * 60 * 60 * 1000);
+      return parsed >= ninetyDaysAgo;
+    }
+    return true;
+  };
+
+  const overviewBookings = bookings.filter(isWithinOverviewRange);
+  const overviewOrders = orders.filter(isWithinOverviewRange);
+  const overviewCompletedCount = overviewBookings.filter((b) => b.status === 'completed').length;
+
   // Stats
   const completedCount = bookings.filter((b) => b.status === 'completed').length;
   // Only DELIVERED orders earn points — placing an order alone doesn't count
@@ -361,210 +370,184 @@ export const CustomerDashboard = () => {
     <PageContainer title="Style Corner" onOpenAiMatcher={() => navigate('/ai-matcher')}>
       <div className="customer-dashboard-container">
 
-        {/* ── Greeting Header with Theme Switcher (Ademola-style editorial typography) ── */}
-        <div style={{ marginBottom: '1.25rem', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-          <div>
-            <h1 style={{ fontFamily: 'var(--font-heading)', fontSize: '1.55rem', fontWeight: 800, color: 'var(--color-text-primary)', margin: '0 0 0.25rem', letterSpacing: '-0.025em', lineHeight: 1.2 }}>
-              {(() => {
-                const hour = new Date().getHours();
-                const greeting = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
-                const name = user?.firstname || user?.email?.split('@')[0] || 'there';
-                return `${greeting}, ${name} 👋`;
-              })()}
-            </h1>
-            <p style={{ fontFamily: 'var(--font-body)', color: 'var(--color-text-secondary)', fontSize: '0.84rem', margin: 0, fontWeight: 400, lineHeight: 1.55 }}>
-              Here's what's happening with your Style Corner.
-            </p>
-          </div>
-
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexShrink: 0 }}>
-            <button
-              type="button"
-              onClick={() => {
-                if (user) {
-                  setProfileForm({
-                    firstname: user.firstname || '',
-                    lastname: user.lastname || '',
-                    phone: user.phone || '',
-                    avatarUrl: user.avatarUrl || '',
-                  });
-                  setLocation({
-                    address: formatUserAddress(user),
-                    houseNumber: user.houseNumber || '',
-                    state: '',
-                    lga: '',
-                  });
-                }
-                setShowProfileSheet(true);
-              }}
-              style={{
-                background: 'var(--color-surface)',
-                border: '1px solid var(--color-border)',
-                borderRadius: '20px',
-                padding: '0.45rem 0.75rem',
-                minHeight: '44px',
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '0.35rem',
-                color: 'var(--color-text-primary)',
-                fontSize: '0.75rem',
-                fontFamily: 'var(--font-heading)',
-                fontWeight: 700,
-                cursor: 'pointer',
-                flexShrink: 0,
-                boxShadow: 'var(--shadow-sm)',
-                touchAction: 'manipulation',
-                WebkitTapHighlightColor: 'transparent',
-              }}
-              title="Edit Profile"
-            >
-              <Edit size={13} color="var(--color-accent)" />
-              <span>Profile</span>
-            </button>
-
-            <button
-              onClick={toggleTheme}
-              style={{
-                background: 'var(--color-surface)',
-                border: '1px solid var(--color-border)',
-                borderRadius: '20px',
-                padding: '0.45rem 0.85rem',
-                minHeight: '44px',
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '0.4rem',
-                color: 'var(--color-text-secondary)',
-                fontSize: '0.75rem',
-                fontFamily: 'var(--font-heading)',
-                fontWeight: 600,
-                cursor: 'pointer',
-                flexShrink: 0,
-                boxShadow: 'var(--shadow-sm)',
-                touchAction: 'manipulation',
-                WebkitTapHighlightColor: 'transparent',
-              }}
-            >
-              {isDark ? <Sun size={14} color="var(--color-accent)" /> : <Moon size={14} color="var(--color-accent)" />}
-              <span>{isDark ? 'Light' : 'Dark'}</span>
-            </button>
-          </div>
+        {/* ── Greeting Header ── */}
+        <div style={{ marginBottom: '1.15rem' }}>
+          <h1 style={{
+            fontFamily: 'var(--font-heading)',
+            fontSize: 'clamp(1.42rem, 5vw, 1.72rem)',
+            fontWeight: 800,
+            color: 'var(--color-text-primary)',
+            margin: '0 0 0.25rem',
+            letterSpacing: '-0.03em',
+            lineHeight: 1.2,
+          }}>
+            {(() => {
+              const hour = new Date().getHours();
+              const greeting = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
+              const name = user?.firstname || user?.email?.split('@')[0] || 'there';
+              return `${greeting}, ${name} 👋`;
+            })()}
+          </h1>
+          <p style={{
+            fontFamily: 'var(--font-body)',
+            color: 'var(--color-text-secondary)',
+            fontSize: '0.86rem',
+            margin: 0,
+            fontWeight: 400,
+            lineHeight: 1.45,
+          }}>
+            Here's what's happening with your StyleCorner.
+          </p>
         </div>
 
 
-        {/* ── Upcoming Appointment Card (Real Data & Live Status Sync) ── */}
+        {/* ── Upcoming Appointment Card (shown only when an active booking exists) ── */}
         {(() => {
           const upcoming = bookings.find((b) => b.status === 'pending' || b.status === 'accepted' || b.status === 'confirmed');
-          if (upcoming) {
-            const isPending = upcoming.status === 'pending';
-            const isAccepted = upcoming.status === 'accepted' || upcoming.status === 'confirmed';
+          if (!upcoming) return null;
+          const isPending = upcoming.status === 'pending';
+          const isAccepted = upcoming.status === 'accepted' || upcoming.status === 'confirmed';
 
-            return (
-              <div
-                style={{
-                  background: isPending
-                    ? 'linear-gradient(135deg, rgba(245, 185, 66, 0.08) 0%, var(--color-surface) 100%)'
-                    : 'linear-gradient(135deg, rgba(16, 185, 129, 0.08) 0%, var(--color-surface) 100%)',
-                  borderRadius: '22px',
-                  padding: '1.25rem',
-                  border: `1.5px solid ${isPending ? 'rgba(245, 185, 66, 0.35)' : 'rgba(16, 185, 129, 0.4)'}`,
-                  marginBottom: '1.25rem',
-                  position: 'relative',
-                  boxShadow: 'var(--shadow-md)',
-                }}
-              >
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.75rem', flexWrap: 'wrap', gap: '0.5rem' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', color: isPending ? '#f5b942' : '#10b981', fontFamily: 'var(--font-heading)', fontSize: '0.8rem', fontWeight: 800 }}>
-                    <Calendar size={16} />
-                    <span>{isPending ? 'Appointment Request Awaiting Specialist' : 'Confirmed Appointment'}</span>
-                  </div>
-                  <span
-                    style={{
-                      background: isPending ? 'rgba(245, 185, 66, 0.15)' : 'rgba(16, 185, 129, 0.15)',
-                      color: isPending ? '#f5b942' : '#10b981',
-                      border: `1px solid ${isPending ? 'rgba(245, 185, 66, 0.3)' : 'rgba(16, 185, 129, 0.3)'}`,
-                      padding: '0.25rem 0.75rem',
-                      borderRadius: '50px',
-                      fontSize: '0.72rem',
-                      fontWeight: 800,
-                      fontFamily: 'Plus Jakarta Sans',
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '0.3rem',
-                    }}
-                  >
-                    {isPending ? (
-                      <>
-                        <span style={{ width: '7px', height: '7px', borderRadius: '50%', background: '#f5b942', animation: 'pulse 1.5s infinite' }} />
-                        Awaiting Specialist
-                      </>
-                    ) : (
-                      <>
-                        <ShieldCheck size={13} />
-                        Specialist Accepted
-                      </>
-                    )}
-                  </span>
+          return (
+            <div
+              style={{
+                background: isPending
+                  ? 'linear-gradient(135deg, rgba(245, 185, 66, 0.08) 0%, var(--color-surface) 100%)'
+                  : 'linear-gradient(135deg, rgba(16, 185, 129, 0.08) 0%, var(--color-surface) 100%)',
+                borderRadius: '22px',
+                padding: '1.15rem',
+                border: `1.5px solid ${isPending ? 'rgba(245, 185, 66, 0.35)' : 'rgba(16, 185, 129, 0.4)'}`,
+                marginBottom: '1rem',
+                position: 'relative',
+                boxShadow: 'var(--shadow-md)',
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.75rem', flexWrap: 'wrap', gap: '0.5rem' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', color: isPending ? '#f5b942' : '#10b981', fontFamily: 'var(--font-heading)', fontSize: '0.8rem', fontWeight: 800 }}>
+                  <Calendar size={16} />
+                  <span>{isPending ? 'Appointment Request Awaiting Specialist' : 'Confirmed Appointment'}</span>
                 </div>
+                <span
+                  style={{
+                    background: isPending ? 'rgba(245, 185, 66, 0.15)' : 'rgba(16, 185, 129, 0.15)',
+                    color: isPending ? '#f5b942' : '#10b981',
+                    border: `1px solid ${isPending ? 'rgba(245, 185, 66, 0.3)' : 'rgba(16, 185, 129, 0.3)'}`,
+                    padding: '0.25rem 0.75rem',
+                    borderRadius: '50px',
+                    fontSize: '0.72rem',
+                    fontWeight: 800,
+                    fontFamily: 'Plus Jakarta Sans',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '0.3rem',
+                  }}
+                >
+                  {isPending ? (
+                    <>
+                      <span style={{ width: '7px', height: '7px', borderRadius: '50%', background: '#f5b942', animation: 'pulse 1.5s infinite' }} />
+                      Awaiting Specialist
+                    </>
+                  ) : (
+                    <>
+                      <ShieldCheck size={13} />
+                      Specialist Accepted
+                    </>
+                  )}
+                </span>
+              </div>
 
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '0.85rem' }}>
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ fontFamily: 'var(--font-heading)', fontSize: '1.08rem', fontWeight: 800, color: 'var(--color-text-primary)', marginBottom: '0.2rem', lineHeight: 1.25 }}>
-                      {upcoming.service || 'Bespoke Atelier Service'}
-                    </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '0.85rem' }}>
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div style={{ fontFamily: 'var(--font-heading)', fontSize: '1.08rem', fontWeight: 800, color: 'var(--color-text-primary)', marginBottom: '0.2rem', lineHeight: 1.25 }}>
+                    {upcoming.service || 'Bespoke Atelier Service'}
+                  </div>
 
-                    <p style={{ fontSize: '0.84rem', color: 'var(--color-text-secondary)', margin: '0 0 0.5rem', display: 'flex', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap' }}>
-                      <span style={{ color: 'var(--color-text-primary)', fontWeight: 700 }}>
-                        {upcoming.date}
-                      </span>
-                      {upcoming.time && (
-                        <>
-                          <span>•</span>
-                          <span style={{ color: 'var(--color-accent)', fontWeight: 700 }}>{upcoming.time}</span>
-                        </>
-                      )}
-                      <span>•</span>
-                      <span>With {upcoming.stylist || 'Verified Specialist'}</span>
-                    </p>
-
-                    {upcoming.location && (
-                      <div style={{ fontSize: '0.76rem', color: 'var(--color-text-muted)', marginBottom: '0.75rem', display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
-                        <MapPin size={12} color="var(--color-accent)" />
-                        <span>{upcoming.location}</span>
-                        <span style={{ margin: '0 0.2rem' }}>•</span>
-                        <span style={{ fontWeight: 800, color: 'var(--color-accent)' }}>₦{Number(upcoming.price || 0).toLocaleString()}</span>
-                      </div>
+                  <p style={{ fontSize: '0.84rem', color: 'var(--color-text-secondary)', margin: '0 0 0.5rem', display: 'flex', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap' }}>
+                    <span style={{ color: 'var(--color-text-primary)', fontWeight: 700 }}>
+                      {upcoming.date}
+                    </span>
+                    {upcoming.time && (
+                      <>
+                        <span>•</span>
+                        <span style={{ color: 'var(--color-accent)', fontWeight: 700 }}>{upcoming.time}</span>
+                      </>
                     )}
+                    <span>•</span>
+                    <span>With {upcoming.stylist || 'Verified Specialist'}</span>
+                  </p>
 
-                    <div style={{ display: 'flex', gap: '0.65rem', flexWrap: 'wrap', alignItems: 'center' }}>
-                      <button
-                        onClick={() => navigate('/my-bookings')}
-                        style={{
-                          background: 'var(--color-card-surface)',
-                          border: '1px solid var(--color-border)',
-                          color: 'var(--color-text-primary)',
-                          borderRadius: '12px',
-                          padding: '0.5rem 0.95rem',
-                          minHeight: '44px',
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          fontFamily: 'var(--font-heading)',
-                          fontSize: '0.78rem',
-                          fontWeight: 700,
-                          cursor: 'pointer',
-                          touchAction: 'manipulation',
-                          WebkitTapHighlightColor: 'transparent',
-                        }}
-                      >
-                        Session Details
-                      </button>
+                  {upcoming.location && (
+                    <div style={{ fontSize: '0.76rem', color: 'var(--color-text-muted)', marginBottom: '0.75rem', display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
+                      <MapPin size={12} color="var(--color-accent)" />
+                      <span>{upcoming.location}</span>
+                      <span style={{ margin: '0 0.2rem' }}>•</span>
+                      <span style={{ fontWeight: 800, color: 'var(--color-accent)' }}>₦{Number(upcoming.price || 0).toLocaleString()}</span>
+                    </div>
+                  )}
 
+                  <div style={{ display: 'flex', gap: '0.65rem', flexWrap: 'wrap', alignItems: 'center' }}>
+                    <button
+                      onClick={() => navigate('/my-bookings')}
+                      style={{
+                        background: 'var(--color-card-surface)',
+                        border: '1px solid var(--color-border)',
+                        color: 'var(--color-text-primary)',
+                        borderRadius: '12px',
+                        padding: '0.5rem 0.95rem',
+                        minHeight: '44px',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        fontFamily: 'var(--font-heading)',
+                        fontSize: '0.78rem',
+                        fontWeight: 700,
+                        cursor: 'pointer',
+                        touchAction: 'manipulation',
+                        WebkitTapHighlightColor: 'transparent',
+                      }}
+                    >
+                      Session Details
+                    </button>
+
+                    <button
+                      onClick={() => setPassBooking(upcoming)}
+                      style={{
+                        background: 'linear-gradient(135deg, rgba(245,185,66,0.18), rgba(212,175,55,0.18))',
+                        border: '1px solid rgba(245,185,66,0.4)',
+                        color: '#f5b942',
+                        borderRadius: '12px',
+                        padding: '0.5rem 0.95rem',
+                        minHeight: '44px',
+                        fontFamily: 'var(--font-heading)',
+                        fontSize: '0.78rem',
+                        fontWeight: 800,
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        gap: '0.35rem',
+                        cursor: 'pointer',
+                        touchAction: 'manipulation',
+                        WebkitTapHighlightColor: 'transparent',
+                      }}
+                    >
+                      <QrCode size={14} /> Pass & Calendar
+                    </button>
+
+                    {/* Complete Payment button — shown when payment not yet done */}
+                    {!String(upcoming.paymentStatus || '').startsWith('paid') && upcoming.status !== 'cancelled' && upcoming.status !== 'rejected' && (
                       <button
-                        onClick={() => setPassBooking(upcoming)}
+                        onClick={() => navigate('/payment', {
+                          state: {
+                            bookingId: upcoming._id,
+                            title: `Booking: ${upcoming.service || 'Atelier Service'}`,
+                            description: `With ${upcoming.stylist || 'Specialist'} on ${upcoming.date}`,
+                            amount: Number(upcoming.price || 0),
+                          }
+                        })}
                         style={{
-                          background: 'linear-gradient(135deg, rgba(245,185,66,0.18), rgba(212,175,55,0.18))',
-                          border: '1px solid rgba(245,185,66,0.4)',
-                          color: '#f5b942',
+                          background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)',
+                          border: 'none',
+                          color: '#fff',
                           borderRadius: '12px',
                           padding: '0.5rem 0.95rem',
                           minHeight: '44px',
@@ -580,170 +563,189 @@ export const CustomerDashboard = () => {
                           WebkitTapHighlightColor: 'transparent',
                         }}
                       >
-                        <QrCode size={14} /> Pass & Calendar
+                        💳 Complete Payment
                       </button>
+                    )}
 
-                      {/* Complete Payment button — shown when payment not yet done */}
-                      {!String(upcoming.paymentStatus || '').startsWith('paid') && upcoming.status !== 'cancelled' && upcoming.status !== 'rejected' && (
-                        <button
-                          onClick={() => navigate('/payment', {
-                            state: {
-                              bookingId: upcoming._id,
-                              title: `Booking: ${upcoming.service || 'Atelier Service'}`,
-                              description: `With ${upcoming.stylist || 'Specialist'} on ${upcoming.date}`,
-                              amount: Number(upcoming.price || 0),
-                            }
-                          })}
-                          style={{
-                            background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)',
-                            border: 'none',
-                            color: '#fff',
-                            borderRadius: '12px',
-                            padding: '0.5rem 0.95rem',
-                            minHeight: '44px',
-                            fontFamily: 'var(--font-heading)',
-                            fontSize: '0.78rem',
-                            fontWeight: 800,
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            gap: '0.35rem',
-                            cursor: 'pointer',
-                            touchAction: 'manipulation',
-                            WebkitTapHighlightColor: 'transparent',
-                          }}
-                        >
-                          💳 Complete Payment
-                        </button>
-                      )}
-
-                      {isAccepted && String(upcoming.paymentStatus || '').startsWith('paid') && upcoming.stylist && (
-                        <button
-                          onClick={() => setChatBooking(upcoming)}
-                          style={{
-                            background: 'linear-gradient(135deg, rgba(167,139,250,0.18), rgba(124,58,237,0.18))',
-                            border: '1px solid rgba(167,139,250,0.4)',
-                            color: '#c4b5fd',
-                            borderRadius: '12px',
-                            padding: '0.5rem 0.95rem',
-                            minHeight: '44px',
-                            fontFamily: 'var(--font-heading)',
-                            fontSize: '0.78rem',
-                            fontWeight: 800,
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            gap: '0.35rem',
-                            cursor: 'pointer',
-                            touchAction: 'manipulation',
-                            WebkitTapHighlightColor: 'transparent',
-                          }}
-                        >
-                          <MessageSquare size={14} /> Chat Expert
-                        </button>
-                      )}
-                    </div>
-                  </div>
-
-                  <div
-                    style={{
-                      width: '60px',
-                      height: '60px',
-                      borderRadius: '18px',
-                      overflow: 'hidden',
-                      backgroundColor: 'var(--color-card-surface)',
-                      flexShrink: 0,
-                      border: '2px solid var(--color-border)',
-                      boxShadow: 'var(--shadow-sm)',
-                    }}
-                  >
-                    <Avatar
-                      src={
-                        upcoming.stylistAvatar ||
-                        upcoming.stylistImage ||
-                        upcoming.stylistId?.avatarUrl ||
-                        localExperts.find(
-                          (e) =>
-                            (upcoming.stylistId && String(e.id) === String(upcoming.stylistId)) ||
-                            (upcoming.stylist && e.name.toLowerCase() === upcoming.stylist.toLowerCase())
-                        )?.avatar ||
-                        ''
-                      }
-                      name={upcoming.stylist || 'Stylist'}
-                      size={60}
-                      borderRadius="18px"
-                      style={{ width: '100%', height: '100%' }}
-                    />
+                    {isAccepted && String(upcoming.paymentStatus || '').startsWith('paid') && upcoming.stylist && (
+                      <button
+                        onClick={() => setChatBooking(upcoming)}
+                        style={{
+                          background: 'linear-gradient(135deg, rgba(167,139,250,0.18), rgba(124,58,237,0.18))',
+                          border: '1px solid rgba(167,139,250,0.4)',
+                          color: '#c4b5fd',
+                          borderRadius: '12px',
+                          padding: '0.5rem 0.95rem',
+                          minHeight: '44px',
+                          fontFamily: 'var(--font-heading)',
+                          fontSize: '0.78rem',
+                          fontWeight: 800,
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          gap: '0.35rem',
+                          cursor: 'pointer',
+                          touchAction: 'manipulation',
+                          WebkitTapHighlightColor: 'transparent',
+                        }}
+                      >
+                        <MessageSquare size={14} /> Chat Expert
+                      </button>
+                    )}
                   </div>
                 </div>
-              </div>
-            );
-          }
-          return (
-            <div
-              style={{
-                background: 'var(--color-surface)',
-                borderRadius: '20px',
-                padding: '1.15rem',
-                border: '1px solid var(--color-border)',
-                marginBottom: '1.25rem',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                gap: '1rem',
-                boxShadow: 'var(--shadow-sm)',
-              }}
-            >
-              <div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', color: 'var(--color-text-secondary)', fontFamily: 'var(--font-heading)', fontSize: '0.78rem', fontWeight: 700, marginBottom: '0.25rem' }}>
-                  <Calendar size={15} color="var(--color-accent)" />
-                  <span>Appointments</span>
-                </div>
-                <h4 style={{ fontFamily: 'var(--font-heading)', fontSize: '0.94rem', fontWeight: 700, color: 'var(--color-text-primary)', margin: '0 0 0.35rem' }}>
-                  No upcoming appointments
-                </h4>
-                <button
-                  onClick={() => navigate('/booking')}
+
+                <div
                   style={{
-                    background: 'var(--color-accent)',
-                    color: '#0c0e14',
-                    border: 'none',
-                    borderRadius: '50px',
-                    padding: '0.5rem 1.15rem',
-                    minHeight: '44px',
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    fontFamily: 'var(--font-heading)',
-                    fontSize: '0.8rem',
-                    fontWeight: 700,
-                    cursor: 'pointer',
-                    touchAction: 'manipulation',
-                    WebkitTapHighlightColor: 'transparent',
+                    width: '60px',
+                    height: '60px',
+                    borderRadius: '18px',
+                    overflow: 'hidden',
+                    backgroundColor: 'var(--color-card-surface)',
+                    flexShrink: 0,
+                    border: '2px solid var(--color-border)',
+                    boxShadow: 'var(--shadow-sm)',
                   }}
                 >
-                  Book a Service
-                </button>
-              </div>
-              <div
-                style={{
-                  width: '50px',
-                  height: '50px',
-                  borderRadius: '16px',
-                  backgroundColor: 'var(--color-accent-soft)',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  color: 'var(--color-accent)',
-                  flexShrink: 0,
-                }}
-              >
-                <Scissors size={22} />
+                  <Avatar
+                    src={
+                      upcoming.stylistAvatar ||
+                      upcoming.stylistImage ||
+                      upcoming.stylistId?.avatarUrl ||
+                      localExperts.find(
+                        (e) =>
+                          (upcoming.stylistId && String(e.id) === String(upcoming.stylistId)) ||
+                          (upcoming.stylist && e.name.toLowerCase() === upcoming.stylist.toLowerCase())
+                      )?.avatar ||
+                      ''
+                    }
+                    name={upcoming.stylist || 'Stylist'}
+                    size={60}
+                    borderRadius="18px"
+                    style={{ width: '100%', height: '100%' }}
+                  />
+                </div>
               </div>
             </div>
           );
         })()}
 
+        {/* ── Book a Beauty Service Editorial Hero Card ── */}
+        <div
+          role="button"
+          tabIndex={0}
+          onClick={() => navigate('/booking')}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              navigate('/booking');
+            }
+          }}
+          style={{
+            position: 'relative',
+            borderRadius: '22px',
+            overflow: 'hidden',
+            marginBottom: '0.9rem',
+            minHeight: '148px',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            cursor: 'pointer',
+            background: isDark
+              ? 'linear-gradient(125deg, #1b1813 0%, #262016 58%, #2e2518 100%)'
+              : 'linear-gradient(125deg, #fffcf6 0%, #f6ebd4 58%, #edd9b4 100%)',
+            border: isDark ? '1px solid rgba(245, 185, 66, 0.25)' : '1px solid rgba(212, 175, 55, 0.24)',
+            boxShadow: isDark ? '0 10px 28px rgba(0, 0, 0, 0.35)' : '0 8px 24px rgba(180, 138, 60, 0.12)',
+            touchAction: 'manipulation',
+            WebkitTapHighlightColor: 'transparent',
+          }}
+        >
+          <div style={{
+            position: 'relative',
+            zIndex: 2,
+            padding: '1.15rem 1.2rem',
+            maxWidth: '62%',
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'flex-start',
+          }}>
+            <h2 style={{
+              fontFamily: 'var(--font-heading)',
+              fontSize: 'clamp(1.06rem, 3.9vw, 1.32rem)',
+              fontWeight: 800,
+              color: isDark ? '#ffffff' : '#111827',
+              margin: '0 0 0.3rem',
+              lineHeight: 1.2,
+              letterSpacing: '-0.025em',
+            }}>
+              Book a Beauty Service
+            </h2>
+            <p style={{
+              fontFamily: 'var(--font-body)',
+              fontSize: '0.78rem',
+              color: isDark ? '#cbd5e1' : '#57534e',
+              margin: '0 0 0.85rem',
+              lineHeight: 1.4,
+            }}>
+              Hair, nails, lashes, barber and more.
+            </p>
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                navigate('/booking');
+              }}
+              style={{
+                background: isDark ? 'linear-gradient(135deg, #f5b942 0%, #d4af37 100%)' : '#0f1117',
+                color: isDark ? '#0c0e14' : '#ffffff',
+                border: 'none',
+                borderRadius: '999px',
+                padding: '0.52rem 1rem',
+                fontFamily: 'var(--font-heading)',
+                fontSize: '0.76rem',
+                fontWeight: 700,
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '0.4rem',
+                cursor: 'pointer',
+                boxShadow: isDark ? '0 4px 14px rgba(245, 185, 66, 0.25)' : '0 4px 12px rgba(15, 17, 23, 0.18)',
+                touchAction: 'manipulation',
+              }}
+            >
+              <span>Book a Service</span>
+              <ArrowRight size={13} strokeWidth={2.5} />
+            </button>
+          </div>
+
+          <div style={{
+            position: 'absolute',
+            top: 0,
+            right: 0,
+            bottom: 0,
+            width: '48%',
+            pointerEvents: 'none',
+          }}>
+            <img
+              src="/images/hero-beauty-service.jpg"
+              alt="Book a Beauty Service"
+              style={{
+                width: '100%',
+                height: '100%',
+                objectFit: 'cover',
+                objectPosition: 'center center',
+                display: 'block',
+                opacity: isDark ? 0.82 : 0.96,
+              }}
+            />
+            <div style={{
+              position: 'absolute',
+              inset: 0,
+              background: isDark
+                ? 'linear-gradient(90deg, #241e15 0%, rgba(36, 30, 21, 0.72) 28%, rgba(36, 30, 21, 0) 68%)'
+                : 'linear-gradient(90deg, #f6ebd4 0%, rgba(246, 235, 212, 0.65) 26%, rgba(246, 235, 212, 0) 64%)',
+            }} />
+          </div>
+        </div>
 
 
         {/* ── Beauty Store Promo Banner ── */}
@@ -760,14 +762,14 @@ export const CustomerDashboard = () => {
           style={{
             background: 'var(--color-surface)',
             borderRadius: '22px',
-            padding: '1.05rem 1.2rem',
+            padding: '0.85rem 0.9rem 0.85rem 1.15rem',
             border: '1px solid var(--color-border)',
-            marginBottom: '1rem',
+            marginBottom: '1.25rem',
             cursor: 'pointer',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
-            gap: '1rem',
+            gap: '0.85rem',
             position: 'relative',
             overflow: 'hidden',
             boxShadow: 'var(--shadow-sm)',
@@ -776,54 +778,117 @@ export const CustomerDashboard = () => {
           }}
         >
           <div style={{ flex: 1, minWidth: 0, zIndex: 1 }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.38rem', marginBottom: '0.28rem' }}>
-              <ShoppingBag size={14} color="var(--color-accent)" />
-              <span style={{ fontFamily: 'var(--font-heading)', fontSize: '0.72rem', fontWeight: 800, color: 'var(--color-accent)', textTransform: 'uppercase', letterSpacing: '0.07em' }}>Beauty Store</span>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.38rem', marginBottom: '0.32rem' }}>
+              <ShoppingBag size={13} color="var(--color-accent)" />
+              <span style={{
+                fontFamily: 'var(--font-heading)',
+                fontSize: '0.68rem',
+                fontWeight: 800,
+                color: 'var(--color-accent)',
+                textTransform: 'uppercase',
+                letterSpacing: '0.07em',
+              }}>
+                Beauty Store
+              </span>
             </div>
-            <h3 style={{ fontFamily: 'var(--font-heading)', fontSize: '1.02rem', fontWeight: 900, color: 'var(--color-text-primary)', margin: '0 0 0.2rem', lineHeight: 1.25 }}>Hair, Nails &amp; Grooming</h3>
-            <p style={{ fontSize: '0.78rem', color: 'var(--color-text-muted)', margin: 0 }}>Shop premium beauty products &rarr;</p>
+            <h3 style={{
+              fontFamily: 'var(--font-heading)',
+              fontSize: '1.02rem',
+              fontWeight: 800,
+              color: 'var(--color-text-primary)',
+              margin: '0 0 0.22rem',
+              lineHeight: 1.25,
+              letterSpacing: '-0.015em',
+            }}>
+              Hair, Nails &amp; Grooming
+            </h3>
+            <p style={{ fontSize: '0.76rem', color: 'var(--color-text-muted)', margin: 0 }}>
+              Shop premium beauty products &rarr;
+            </p>
           </div>
           <div style={{
-            width: '78px',
-            height: '78px',
-            borderRadius: '50%',
-            background: isDark ? 'rgba(245, 185, 66, 0.1)' : '#f9f5eb',
-            border: `1px solid ${isDark ? 'rgba(245, 185, 66, 0.22)' : 'rgba(200, 147, 10, 0.16)'}`,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
+            width: '108px',
+            height: '74px',
+            borderRadius: '14px',
+            background: isDark ? 'rgba(245, 185, 66, 0.08)' : '#f8ecef',
+            border: '1px solid var(--color-border)',
             flexShrink: 0,
             overflow: 'hidden',
           }}>
             <img
-              src="/images/signature-hair.jpg"
+              src="/images/store-beauty-banner.jpg"
               alt="Beauty Store Collection"
               style={{
-                width: '64px',
-                height: '64px',
-                borderRadius: '50%',
+                width: '100%',
+                height: '100%',
                 objectFit: 'cover',
-                boxShadow: isDark ? '0 4px 14px rgba(0,0,0,0.45)' : '0 4px 12px rgba(15,23,42,0.1)',
+                display: 'block',
               }}
             />
           </div>
         </div>
 
         {/* ══════════════════════════════════════════════
-            SECTION 2 — STATS TILES
+            SECTION 2 — OVERVIEW STATS TILES
         ══════════════════════════════════════════════ */}
-        <div style={{ marginBottom: '1rem' }}>
-          <div style={sectionLabel}>
-            <div style={sectionIcon('var(--color-accent-soft)', 'var(--color-accent)')}><Star size={13} /></div>
-            <span style={sectionTitle}>Overview</span>
+        <div style={{ marginBottom: '1.35rem' }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.8rem' }}>
+            <h3 style={{
+              fontFamily: 'var(--font-heading)',
+              fontSize: '1.08rem',
+              fontWeight: 800,
+              color: 'var(--color-text-primary)',
+              margin: 0,
+              letterSpacing: '-0.02em',
+            }}>
+              Overview
+            </h3>
+
+            <select
+              aria-label="Filter overview period"
+              value={overviewRange}
+              onChange={(e) => setOverviewRange(e.target.value)}
+              style={{
+                background: 'var(--color-surface)',
+                border: '1px solid var(--color-border)',
+                borderRadius: '12px',
+                padding: '0.38rem 0.72rem',
+                fontFamily: 'var(--font-heading)',
+                fontSize: '0.76rem',
+                fontWeight: 600,
+                color: 'var(--color-text-secondary)',
+                cursor: 'pointer',
+                outline: 'none',
+                boxShadow: 'var(--shadow-sm)',
+              }}
+            >
+              <option value="month">This month</option>
+              <option value="quarter">Last 3 months</option>
+              <option value="all">All time</option>
+            </select>
           </div>
-          <div className="dashboard-stats-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: '0.65rem' }}>
+
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: '0.6rem' }}>
             {[
-              { label: 'Bookings', value: bookings.length, color: 'var(--color-accent)', icon: Calendar, action: () => navigate('/my-bookings') },
+              {
+                label: 'Bookings',
+                value: overviewBookings.length,
+                bg: isDark ? 'rgba(245, 185, 66, 0.08)' : '#fcf5ea',
+                border: isDark ? 'rgba(245, 185, 66, 0.18)' : 'rgba(217, 154, 30, 0.14)',
+                iconBg: isDark ? 'rgba(245, 185, 66, 0.16)' : '#f8ead2',
+                iconColor: isDark ? '#f5b942' : '#c68419',
+                valueColor: isDark ? '#ffffff' : '#111827',
+                icon: Calendar,
+                action: () => navigate('/my-bookings'),
+              },
               {
                 label: 'Orders',
-                value: orders.length,
-                color: '#38bdf8',
+                value: overviewOrders.length,
+                bg: isDark ? 'rgba(56, 189, 248, 0.08)' : '#eef5fc',
+                border: isDark ? 'rgba(56, 189, 248, 0.18)' : 'rgba(56, 189, 248, 0.16)',
+                iconBg: isDark ? 'rgba(56, 189, 248, 0.16)' : '#dbeafe',
+                iconColor: isDark ? '#38bdf8' : '#2563eb',
+                valueColor: isDark ? '#ffffff' : '#111827',
                 icon: ShoppingBag,
                 action: () => {
                   if (orders.length > 0) {
@@ -835,7 +900,17 @@ export const CustomerDashboard = () => {
                   }
                 },
               },
-              { label: 'Completed', value: completedCount, color: '#10b981', icon: CheckCircle, action: () => navigate('/my-bookings?tab=history') },
+              {
+                label: 'Completed',
+                value: overviewCompletedCount,
+                bg: isDark ? 'rgba(16, 185, 129, 0.09)' : '#eaf8ef',
+                border: isDark ? 'rgba(16, 185, 129, 0.22)' : 'rgba(16, 185, 129, 0.16)',
+                iconBg: isDark ? 'rgba(16, 185, 129, 0.18)' : '#d1fae5',
+                iconColor: isDark ? '#34d399' : '#059669',
+                valueColor: isDark ? '#34d399' : '#059669',
+                icon: CheckCircle,
+                action: () => navigate('/my-bookings?tab=history'),
+              },
             ].map((stat) => {
               const Icon = stat.icon;
               return (
@@ -851,28 +926,50 @@ export const CustomerDashboard = () => {
                     }
                   }}
                   style={{
-                    background: 'var(--color-surface)',
-                    border: '1px solid var(--color-border)',
+                    background: stat.bg,
+                    border: `1px solid ${stat.border}`,
                     borderRadius: '18px',
-                    padding: '0.9rem 0.5rem',
-                    textAlign: 'center',
+                    padding: '0.85rem 0.85rem',
+                    textAlign: 'left',
                     cursor: 'pointer',
-                    minHeight: '88px',
-                    boxShadow: 'var(--shadow-sm)',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    alignItems: 'flex-start',
                     transition: 'transform 0.15s ease',
                     touchAction: 'manipulation',
                     WebkitTapHighlightColor: 'transparent',
                   }}
                 >
-                  <div style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: '26px', height: '26px', borderRadius: '50%', background: 'var(--color-card-surface)', color: stat.color, marginBottom: '0.35rem' }}>
-                    <Icon size={13} />
+                  <div style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    width: '28px',
+                    height: '28px',
+                    borderRadius: '9px',
+                    background: stat.iconBg,
+                    color: stat.iconColor,
+                    marginBottom: '0.55rem',
+                  }}>
+                    <Icon size={14} strokeWidth={2.2} />
                   </div>
                   <div style={{
-                    fontFamily: 'var(--font-mono, var(--font-heading))', fontSize: '1.65rem', fontWeight: 800, color: stat.color, lineHeight: 1, letterSpacing: '-0.025em',
+                    fontFamily: 'var(--font-mono, var(--font-heading))',
+                    fontSize: '1.5rem',
+                    fontWeight: 800,
+                    color: stat.valueColor,
+                    lineHeight: 1.05,
+                    letterSpacing: '-0.025em',
                   }}>
                     {stat.value}
                   </div>
-                  <div style={{ fontSize: '0.68rem', fontFamily: 'var(--font-heading)', fontWeight: 700, color: 'var(--color-text-secondary)', marginTop: '0.35rem', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                  <div style={{
+                    fontSize: '0.72rem',
+                    fontFamily: 'var(--font-body)',
+                    fontWeight: 500,
+                    color: 'var(--color-text-secondary)',
+                    marginTop: '0.28rem',
+                  }}>
                     {stat.label}
                   </div>
                 </div>
@@ -885,16 +982,16 @@ export const CustomerDashboard = () => {
         {/* ══════════════════════════════════════════════
             SECTION 3 — CATEGORIES
         ══════════════════════════════════════════════ */}
-        <div style={{
-          background: 'var(--color-surface)',
-          borderRadius: '22px',
-          padding: '1.1rem 1rem',
-          marginBottom: '1rem',
-          border: '1px solid var(--color-border)',
-          boxShadow: 'var(--shadow-sm)',
-        }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.85rem' }}>
-            <h3 style={{ fontFamily: 'var(--font-heading)', fontSize: '1rem', fontWeight: 700, color: 'var(--color-text-primary)', margin: 0 }}>
+        <div style={{ marginBottom: '1.2rem' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
+            <h3 style={{
+              fontFamily: 'var(--font-heading)',
+              fontSize: '1.08rem',
+              fontWeight: 800,
+              color: 'var(--color-text-primary)',
+              margin: 0,
+              letterSpacing: '-0.02em',
+            }}>
               Categories
             </h3>
             <button
@@ -902,20 +999,21 @@ export const CustomerDashboard = () => {
               style={{
                 background: 'none',
                 border: 'none',
-                color: 'var(--color-accent)',
+                color: isDark ? '#f5b942' : '#b88212',
                 fontFamily: 'var(--font-heading)',
                 fontWeight: 700,
-                fontSize: '0.84rem',
+                fontSize: '0.82rem',
                 cursor: 'pointer',
-                minHeight: '44px',
-                padding: '0.4rem 0.6rem',
+                padding: '0.35rem 0.25rem',
                 display: 'inline-flex',
                 alignItems: 'center',
+                gap: '0.25rem',
                 touchAction: 'manipulation',
                 WebkitTapHighlightColor: 'transparent',
               }}
             >
-              View all &gt;
+              <span>View all</span>
+              <ArrowRight size={13} strokeWidth={2.4} />
             </button>
           </div>
 
@@ -923,44 +1021,20 @@ export const CustomerDashboard = () => {
             className="filter-pills-scroll"
             style={{
               display: 'flex',
-              gap: '1rem',
+              gap: '0.65rem',
               overflowX: 'auto',
-              paddingBottom: '0.5rem',
+              paddingBottom: '0.35rem',
               scrollbarWidth: 'none',
               WebkitOverflowScrolling: 'touch',
             }}
           >
             {[
-              {
-                label: 'Barber',
-                service: 'Barber',
-                image: '/images/categories/barber.jpg',
-              },
-              {
-                label: 'Hair',
-                service: 'Hair Stylist (Braider)',
-                image: '/images/categories/hair.jpg',
-              },
-              {
-                label: 'Nails',
-                service: 'Nail Tech',
-                image: '/images/categories/nails.jpg',
-              },
-              {
-                label: 'Lashes',
-                service: 'Lash Tech',
-                image: '/images/categories/lashes.jpg',
-              },
-              {
-                label: 'Makeup',
-                service: 'Makeup Artist',
-                image: '/images/categories/makeup.jpg',
-              },
-              {
-                label: 'Wigs',
-                service: 'Wig Installer',
-                image: '/images/categories/wigs.jpg',
-              },
+              { label: 'Barber', service: 'Barber', image: '/images/categories/barber.jpg' },
+              { label: 'Hair', service: 'Hair Stylist (Braider)', image: '/images/categories/hair.jpg' },
+              { label: 'Nails', service: 'Nail Tech', image: '/images/categories/nails.jpg' },
+              { label: 'Lashes', service: 'Lash Tech', image: '/images/categories/lashes.jpg' },
+              { label: 'Makeup', service: 'Makeup Artist', image: '/images/categories/makeup.jpg' },
+              { label: 'Wigs', service: 'Wig Installer', image: '/images/categories/wigs.jpg' },
             ].map((cat) => (
               <div
                 key={cat.label}
@@ -974,39 +1048,39 @@ export const CustomerDashboard = () => {
                   }
                 }}
                 style={{
+                  flex: '1 0 78px',
+                  minWidth: '78px',
+                  maxWidth: '112px',
+                  background: 'var(--color-surface)',
+                  border: '1px solid var(--color-border)',
+                  borderRadius: '18px',
+                  padding: '0.45rem 0.45rem 0.6rem',
                   display: 'flex',
                   flexDirection: 'column',
                   alignItems: 'center',
-                  gap: '0.5rem',
+                  gap: '0.48rem',
                   cursor: 'pointer',
-                  flexShrink: 0,
+                  boxShadow: 'var(--shadow-sm)',
+                  transition: 'transform 0.16s ease, border-color 0.16s ease',
                   touchAction: 'manipulation',
                   WebkitTapHighlightColor: 'transparent',
+                }}
+                onMouseEnter={e => {
+                  e.currentTarget.style.transform = 'translateY(-2px)';
+                  e.currentTarget.style.borderColor = 'rgba(245, 185, 66, 0.5)';
+                }}
+                onMouseLeave={e => {
+                  e.currentTarget.style.transform = '';
+                  e.currentTarget.style.borderColor = 'var(--color-border)';
                 }}
               >
                 <div
                   style={{
-                    width: '74px',
-                    height: '74px',
-                    borderRadius: '22px',
+                    width: '100%',
+                    aspectRatio: '1 / 1',
+                    borderRadius: '13px',
                     overflow: 'hidden',
                     background: '#FAF6EF',
-                    border: '1.5px solid rgba(245, 185, 66, 0.28)',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    transition: 'all 0.18s cubic-bezier(0.16, 1, 0.3, 1)',
-                    boxShadow: '0 4px 14px rgba(0, 0, 0, 0.06)',
-                  }}
-                  onMouseEnter={e => {
-                    e.currentTarget.style.transform = 'translateY(-3px)';
-                    e.currentTarget.style.borderColor = 'var(--color-accent, #F5B942)';
-                    e.currentTarget.style.boxShadow = '0 8px 22px rgba(245, 185, 66, 0.25)';
-                  }}
-                  onMouseLeave={e => {
-                    e.currentTarget.style.transform = '';
-                    e.currentTarget.style.borderColor = 'rgba(245, 185, 66, 0.28)';
-                    e.currentTarget.style.boxShadow = '0 4px 14px rgba(0, 0, 0, 0.06)';
                   }}
                 >
                   <img
@@ -1020,7 +1094,13 @@ export const CustomerDashboard = () => {
                     }}
                   />
                 </div>
-                <span style={{ fontFamily: 'Outfit, var(--font-heading)', fontSize: '0.84rem', fontWeight: 700, color: 'var(--color-text-primary)', letterSpacing: '-0.01em' }}>
+                <span style={{
+                  fontFamily: 'var(--font-heading)',
+                  fontSize: '0.78rem',
+                  fontWeight: 700,
+                  color: 'var(--color-text-primary)',
+                  letterSpacing: '-0.01em',
+                }}>
                   {cat.label}
                 </span>
               </div>
@@ -1028,172 +1108,90 @@ export const CustomerDashboard = () => {
           </div>
         </div>
 
-        {/* ══════════════════════════════════════════════
-            SECTION 4 — QUICK ACTION SHORTCUTS
-        ══════════════════════════════════════════════ */}
-        <div style={{
-          background: 'var(--color-surface)',
-          border: '1px solid var(--color-border)',
-          borderRadius: '22px',
-          padding: '1.1rem',
-          marginBottom: '1rem',
-          boxShadow: 'var(--shadow-sm)',
-        }}>
-          <div style={sectionLabel}>
-            <div style={sectionIcon('var(--color-accent-soft)', 'var(--color-accent)')}><Sparkles size={13} /></div>
-            <span style={sectionTitle}>Quick Shortcuts</span>
-          </div>
-
-          <div className="dashboard-quick-actions" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.65rem' }}>
-            {[
-              {
-                icon: <History size={20} />, label: 'My Bookings',
-                sub: `${bookings.length} visits & orders`,
-                iconColor: 'var(--color-accent)', action: () => navigate('/my-bookings'),
-              },
-              {
-                icon: <Activity size={20} />, label: 'Recent Activity',
-                sub: 'Live activity timeline',
-                iconColor: '#10b981', action: () => setShowActivitySheet(true),
-              },
-              {
-                icon: <Calendar size={20} />, label: 'Book a Visit',
-                sub: 'Hair, Nails, Braids',
-                iconColor: 'var(--color-accent)', action: () => navigate('/booking'),
-              },
-              {
-                icon: <Sparkles size={20} />, label: 'AI Matcher',
-                sub: 'Find matched artist',
-                iconColor: 'var(--color-accent)', action: () => navigate('/ai-matcher'),
-              },
-              {
-                icon: <Truck size={20} />, label: 'Track Delivery',
-                sub: 'Order status & items',
-                iconColor: '#38bdf8',
-                action: () => {
-                  if (orders.length > 0) {
-                    const firstId = orders[0]._id || orders[0].id || '';
-                    navigate(firstId ? `/order-tracking/${firstId}` : '/order-tracking');
-                  } else {
-                    showToast('No active orders. Visit the store first.', 'accent');
-                    navigate('/store');
-                  }
-                },
-              },
-              {
-                icon: <ShoppingBag size={20} />, label: 'Visit Store',
-                sub: 'Beauty & hair care',
-                iconColor: '#ec4899', action: () => navigate('/store'),
-              },
-            ].map((item) => (
-              <button
-                key={item.label}
-                onClick={item.action}
-                style={{
-                  background: 'var(--color-card-surface)',
-                  border: '1px solid var(--color-border)',
-                  borderRadius: '16px',
-                  padding: '0.95rem 0.85rem',
-                  cursor: 'pointer',
-                  textAlign: 'left',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: '0.45rem',
-                  transition: 'transform 0.15s ease, box-shadow 0.15s ease',
-                  minHeight: '94px',
-                  touchAction: 'manipulation',
-                  WebkitTapHighlightColor: 'transparent',
-                }}
-                onMouseEnter={e => { e.currentTarget.style.transform = 'translateY(-2px)'; e.currentTarget.style.boxShadow = 'var(--shadow-sm)'; }}
-                onMouseLeave={e => { e.currentTarget.style.transform = ''; e.currentTarget.style.boxShadow = ''; }}
-              >
-                <div style={{
-                  width: '36px', height: '36px', borderRadius: '10px',
-                  background: 'var(--color-surface)',
-                  color: item.iconColor,
-                  border: '1px solid var(--color-border)',
-                  display: 'flex', alignItems: 'center', justifyContent: 'center',
-                }}>
-                  {item.icon}
-                </div>
-                <div>
-                  <h4 style={{ fontFamily: 'var(--font-heading)', fontSize: '0.86rem', fontWeight: 700, color: 'var(--color-text-primary)', margin: 0 }}>
-                    {item.label}
-                  </h4>
-                  <p style={{ fontSize: '0.72rem', color: 'var(--color-text-muted)', margin: '0.15rem 0 0' }}>
-                    {item.sub}
-                  </p>
-                </div>
-              </button>
-            ))}
-          </div>
-        </div>
-
         {/* ── REFERRAL & REWARDS PROMO BANNER ── */}
         <div
+          role="button"
+          tabIndex={0}
+          onClick={() => navigate('/wallet')}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              navigate('/wallet');
+            }
+          }}
           style={{
-            background: 'linear-gradient(135deg, rgba(245, 185, 66, 0.12) 0%, rgba(13, 15, 22, 0.6) 100%)',
-            border: '1.5px solid rgba(245, 185, 66, 0.35)',
+            background: isDark ? 'rgba(245, 185, 66, 0.09)' : '#fbf3e4',
+            border: isDark ? '1px solid rgba(245, 185, 66, 0.28)' : '1px solid rgba(217, 154, 30, 0.2)',
             borderRadius: '20px',
-            padding: '1.15rem',
-            marginBottom: '1.5rem',
+            padding: '0.9rem 1rem',
+            marginBottom: '1.35rem',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
-            flexWrap: 'wrap',
-            gap: '0.85rem',
-            boxShadow: '0 4px 20px rgba(0, 0, 0, 0.15)',
+            gap: '0.75rem',
+            cursor: 'pointer',
+            boxShadow: 'var(--shadow-sm)',
+            touchAction: 'manipulation',
+            WebkitTapHighlightColor: 'transparent',
           }}
         >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flex: 1, minWidth: 0 }}>
             <div
               style={{
-                width: '42px',
-                height: '42px',
+                width: '40px',
+                height: '40px',
                 borderRadius: '12px',
-                background: 'rgba(245, 185, 66, 0.2)',
-                color: '#F5B942',
-                border: '1px solid rgba(245, 185, 66, 0.4)',
+                background: isDark ? 'rgba(245, 185, 66, 0.16)' : '#ffffff',
+                color: isDark ? '#f5b942' : '#c68419',
+                border: isDark ? '1px solid rgba(245, 185, 66, 0.3)' : '1px solid rgba(217, 154, 30, 0.16)',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
                 flexShrink: 0,
               }}
             >
-              <Gift size={22} />
+              <Gift size={20} />
             </div>
-            <div>
-              <h4 style={{ fontFamily: 'var(--font-heading)', fontSize: '0.94rem', fontWeight: 800, color: 'var(--color-text-primary)', margin: 0 }}>
+            <div style={{ minWidth: 0 }}>
+              <h4 style={{
+                fontFamily: 'var(--font-heading)',
+                fontSize: '0.9rem',
+                fontWeight: 800,
+                color: 'var(--color-text-primary)',
+                margin: 0,
+              }}>
                 Invite Friends, Earn ₦100 Each
               </h4>
-              <p style={{ fontSize: '0.76rem', color: 'var(--color-text-secondary)', margin: '0.15rem 0 0' }}>
-                Your code: <strong style={{ color: '#F5B942', fontFamily: 'Space Grotesk, monospace' }}>{user?.referralCode || 'SC-STYLE-VIP'}</strong> · ₦100 credited to your wallet
+              <p style={{
+                fontSize: '0.74rem',
+                color: 'var(--color-text-secondary)',
+                margin: '0.16rem 0 0',
+                overflow: 'hidden',
+                textOverflow: 'ellipsis',
+                whiteSpace: 'nowrap',
+              }}>
+                Your code: <strong style={{ color: isDark ? '#F5B942' : '#b88212', fontFamily: 'Space Grotesk, monospace' }}>{user?.referralCode || 'SC-STYLE-VIP'}</strong> · ₦100 credited to your wallet
               </p>
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={() => navigate('/wallet')}
+          <div
+            aria-hidden="true"
             style={{
-              display: 'inline-flex',
+              width: '32px',
+              height: '32px',
+              borderRadius: '50%',
+              background: isDark ? 'rgba(255, 255, 255, 0.08)' : '#ffffff',
+              border: '1px solid var(--color-border)',
+              color: 'var(--color-text-secondary)',
+              display: 'flex',
               alignItems: 'center',
-              gap: '0.4rem',
-              padding: '0.45rem 0.95rem',
-              borderRadius: '50px',
-              background: 'linear-gradient(135deg, #F5B942 0%, #E8912D 100%)',
-              color: '#08090C',
-              border: 'none',
-              fontFamily: 'var(--font-heading)',
-              fontSize: '0.8rem',
-              fontWeight: 800,
-              cursor: 'pointer',
-              boxShadow: '0 4px 14px rgba(245, 185, 66, 0.3)',
+              justifyContent: 'center',
+              flexShrink: 0,
             }}
           >
-            <span>View Rewards Hub</span>
-            <ArrowRight size={14} strokeWidth={2.6} />
-          </button>
+            <ChevronRight size={16} />
+          </div>
         </div>
 
         {/* ══════════════════════════════════════════════
@@ -1297,12 +1295,12 @@ export const CustomerDashboard = () => {
         ══════════════════════════════════════════════ */}
 
         <div style={{
-          background: '#151822', border: '1px solid rgba(239,68,68,0.2)',
-          borderRadius: '22px', padding: '1.1rem',
+          background: 'var(--color-surface)', border: '1px solid rgba(239,68,68,0.2)',
+          borderRadius: '22px', padding: '1.1rem', boxShadow: 'var(--shadow-sm)', marginTop: '1rem',
         }}>
           <div style={sectionLabel}>
             <div style={sectionIcon('rgba(239,68,68,0.15)', '#ef4444')}><AlertTriangle size={13} /></div>
-            <span style={{ ...sectionTitle, color: '#94a3b8' }}>Account Settings</span>
+            <span style={sectionTitle}>Account Settings</span>
           </div>
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
@@ -1718,74 +1716,6 @@ export const CustomerDashboard = () => {
             </div>
           )}
 
-        </div>
-      </BottomSheet>
-
-      {/* ── 2. DEDICATED RECENT ACTIVITY STREAM PAGE SHEET ── */}
-      <BottomSheet
-        isOpen={showActivitySheet}
-        onClose={() => setShowActivitySheet(false)}
-        title="Recent Activity Stream"
-      >
-        <div style={{ paddingBottom: '1.5rem' }}>
-          <p style={{ fontSize: '0.82rem', color: '#6b7280', marginBottom: '1rem' }}>
-            Live stream timeline of all your recent visits, appointments, and store orders.
-          </p>
-
-          {bookings.length === 0 && orders.length === 0 ? (
-            <div style={{ textAlign: 'center', padding: '2.5rem 1rem', color: '#9ca3af', fontSize: '0.85rem' }}>
-              No recent activity found. Book a visit or order products to build your stream!
-            </div>
-          ) : (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-              {[
-                ...bookings.map(b => ({
-                  type: 'booking', icon: <Calendar size={16} />,
-                  title: b.service || 'Grooming Service',
-                  sub: `${b.date || ''} @ ${b.time || ''} · Specialist: ${b.stylist || 'VIP Expert'}`,
-                  status: b.status, date: b.createdAt || new Date().toISOString(),
-                  iconBg: 'rgba(212,175,55,0.15)', iconColor: '#d4af37',
-                })),
-                ...orders.map(o => ({
-                  type: 'order', icon: <ShoppingBag size={16} />,
-                  title: o.item || `Store Order #${String(o._id).slice(-6).toUpperCase()}`,
-                  sub: `Total: ₦${Number(o.totalPrice || o.price || 0).toLocaleString()} · Tracking: ${o.trackingStatus || o.status || 'Processing'}`,
-                  status: o.status || 'processing', date: o.createdAt || new Date().toISOString(),
-                  iconBg: 'rgba(16,185,129,0.12)', iconColor: '#10b981',
-                })),
-              ]
-                .sort((a, b) => new Date(b.date) - new Date(a.date))
-                .map((item, idx) => (
-                  <div key={idx} style={{
-                    display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-                    padding: '0.7rem 0.75rem', borderRadius: '14px',
-                    background: 'var(--color-card-surface, #151822)', border: '1px solid var(--color-border, rgba(255,255,255,0.08))',
-                    gap: '0.5rem', overflow: 'hidden',
-                  }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flex: '1 1 0%', minWidth: 0, overflow: 'hidden' }}>
-                      <div style={{
-                        width: '36px', height: '36px', minWidth: '36px', borderRadius: '10px',
-                        background: item.iconBg, color: item.iconColor, flexShrink: 0,
-                        display: 'flex', alignItems: 'center', justifyContent: 'center',
-                      }}>
-                        {item.icon}
-                      </div>
-                      <div style={{ minWidth: 0, overflow: 'hidden' }}>
-                        <div style={{
-                          fontFamily: 'Plus Jakarta Sans', fontSize: '0.82rem', fontWeight: 800, color: 'var(--color-text-primary, #ffffff)',
-                          overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
-                        }}>{item.title}</div>
-                        <div style={{ fontSize: '0.68rem', color: '#64748b', marginTop: '0.1rem', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{item.sub}</div>
-                      </div>
-                    </div>
-                    <div style={{ flexShrink: 0 }}>
-                      <StatusBadge status={item.status} />
-                    </div>
-                  </div>
-                ))
-              }
-            </div>
-          )}
         </div>
       </BottomSheet>
 
