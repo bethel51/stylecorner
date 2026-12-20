@@ -303,7 +303,7 @@ export const OrderTrackingSheet = ({ isOpen, onClose, order, onOrderUpdated, isA
         {/* Admin Tracking Controls (Visible to Admin only) */}
         {isAdmin && (
           <form onSubmit={handleUpdateTracking} className="app-card" style={{ marginBottom: '1.25rem', padding: '1.1rem', background: 'rgba(212,175,55,0.06)', border: '1.5px solid rgba(212,175,55,0.4)' }}>
-            <h4 style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '0.95rem', fontWeight: 800, color: '#171717', marginBottom: '0.75rem' }}>
+            <h4 style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '0.95rem', fontWeight: 800, color: 'var(--color-text-primary)', marginBottom: '0.75rem' }}>
               🛠️ Admin Tracking Controls
             </h4>
 
@@ -313,7 +313,7 @@ export const OrderTrackingSheet = ({ isOpen, onClose, order, onOrderUpdated, isA
                 value={adminTrackingStatus}
                 onChange={(e) => setAdminTrackingStatus(e.target.value)}
                 className="app-input"
-                style={{ appearance: 'auto', background: '#ffffff' }}
+                style={{ appearance: 'auto', background: 'var(--color-surface)' }}
               >
                 {TRACKING_STAGES.map((s) => (
                   <option key={s.id} value={s.id}>{s.label}</option>
@@ -353,7 +353,7 @@ export const OrderTrackingSheet = ({ isOpen, onClose, order, onOrderUpdated, isA
 
         {/* Live Admin <-> Customer Communication Thread */}
         <div className="app-card" style={{ marginBottom: 0, padding: '1.1rem' }}>
-          <h4 style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '0.95rem', fontWeight: 800, color: '#171717', marginBottom: '0.75rem', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+          <h4 style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '0.95rem', fontWeight: 800, color: 'var(--color-text-primary)', marginBottom: '0.75rem', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
             <MessageSquare size={16} color="#d4af37" /> Order Communication & Support
           </h4>
 

@@ -10,6 +10,9 @@ import { NotificationSheet } from './NotificationSheet';
 import { OptimizedImage } from './OptimizedImage';
 import { preloadRoute } from '../../App';
 
+let cachedUnreadState = { count: 0, fetchedAt: 0, userId: null };
+const NOTIF_CACHE_TTL_MS = 15000;
+
 export const AppHeader = ({ title, showBack, onOpenAiMatcher, onOpenCart }) => {
   const navigate = useNavigate();
   const location = useLocation();
@@ -18,25 +21,48 @@ export const AppHeader = ({ title, showBack, onOpenAiMatcher, onOpenCart }) => {
   const { theme, toggleTheme, isDark } = useTheme();
   const [showImagePreview, setShowImagePreview] = useState(false);
   const [showNotifications, setShowNotifications] = useState(false);
-  const [unreadCount, setUnreadCount] = useState(0);
+  const currentUserId = user?._id || user?.id || user?.email || null;
+  const [unreadCount, setUnreadCount] = useState(() =>
+    cachedUnreadState.userId === currentUserId ? cachedUnreadState.count : 0
+  );
 
   const isHome = location.pathname === '/';
 
-  const fetchUnread = async () => {
-    if (!isAuthenticated) return;
+  const fetchUnread = React.useCallback(async (force = false) => {
+    if (!isAuthenticated || (typeof document !== 'undefined' && document.hidden)) return;
+    const now = Date.now();
+    if (
+      !force &&
+      cachedUnreadState.userId === currentUserId &&
+      now - cachedUnreadState.fetchedAt < NOTIF_CACHE_TTL_MS
+    ) {
+      setUnreadCount(cachedUnreadState.count);
+      return;
+    }
     try {
       const data = await api.getNotifications();
-      setUnreadCount(data.unreadCount || 0);
+      const nextCount = data.unreadCount || 0;
+      cachedUnreadState = { count: nextCount, fetchedAt: Date.now(), userId: currentUserId };
+      setUnreadCount(nextCount);
     } catch (e) {}
-  };
+  }, [isAuthenticated, currentUserId]);
 
   React.useEffect(() => {
-    if (isAuthenticated) {
-      fetchUnread();
-      const timer = setInterval(fetchUnread, 20000);
-      return () => clearInterval(timer);
+    if (!isAuthenticated) {
+      setUnreadCount(0);
+      return;
     }
-  }, [isAuthenticated]);
+    fetchUnread(false);
+    const timer = setInterval(() => fetchUnread(true), 25000);
+    const handleVisibility = () => {
+      if (!document.hidden) fetchUnread(false);
+    };
+    document.addEventListener('visibilitychange', handleVisibility);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', handleVisibility);
+    };
+  }, [isAuthenticated, fetchUnread]);
 
   const handleProfileClick = () => {
     if (!isAuthenticated) {
@@ -236,7 +262,7 @@ export const AppHeader = ({ title, showBack, onOpenAiMatcher, onOpenCart }) => {
 
       <NotificationSheet
         isOpen={showNotifications}
-        onClose={() => { setShowNotifications(false); fetchUnread(); }}
+        onClose={() => { setShowNotifications(false); fetchUnread(true); }}
         onSelectNotification={(notif) => {
           if (notif.orderId) {
             if (role === 'admin') navigate('/admin');

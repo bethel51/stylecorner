@@ -16,11 +16,11 @@ export const Policies = () => {
         <div className="app-card" style={{ marginBottom: 0 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', marginBottom: '0.5rem' }}>
             <ShieldCheck size={20} color="#d4af37" />
-            <h3 style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '1.1rem', fontWeight: 800, color: '#171717' }}>
+            <h3 style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '1.1rem', fontWeight: 800, color: 'var(--color-text-primary)' }}>
               Cancellation & Rescheduling
             </h3>
           </div>
-          <p style={{ color: '#6b7280', fontSize: '0.85rem', lineHeight: 1.5 }}>
+          <p style={{ color: 'var(--color-text-secondary)', fontSize: '0.85rem', lineHeight: 1.5 }}>
             We request at least 2 hours advance notice for cancellations or appointment rescheduling. No-shows may be subject to a 20% reservation fee.
           </p>
         </div>
@@ -28,11 +28,11 @@ export const Policies = () => {
         <div className="app-card" style={{ marginBottom: 0 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', marginBottom: '0.5rem' }}>
             <FileText size={20} color="#d4af37" />
-            <h3 style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '1.1rem', fontWeight: 800, color: '#171717' }}>
+            <h3 style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '1.1rem', fontWeight: 800, color: 'var(--color-text-primary)' }}>
               Privacy & Account Security
             </h3>
           </div>
-          <p style={{ color: '#6b7280', fontSize: '0.85rem', lineHeight: 1.5 }}>
+          <p style={{ color: 'var(--color-text-secondary)', fontSize: '0.85rem', lineHeight: 1.5 }}>
             Your account credentials, contact numbers, and appointment histories are stored securely with encrypted tokens. We never share your data.
           </p>
         </div>

@@ -80,15 +80,15 @@ export const VerifyOTP = () => {
             fontFamily: 'Plus Jakarta Sans',
             fontSize: '1.6rem',
             fontWeight: 800,
-            color: '#171717',
+            color: 'var(--color-text-primary)',
             marginBottom: '0.4rem',
           }}
         >
           Verification Code
         </h2>
 
-        <p style={{ color: '#6b7280', fontSize: '0.88rem', marginBottom: '1.75rem', lineHeight: 1.5 }}>
-          Enter the 6-digit code sent to <strong style={{ color: '#171717' }}>{email || 'your email'}</strong>
+        <p style={{ color: 'var(--color-text-secondary)', fontSize: '0.88rem', marginBottom: '1.75rem', lineHeight: 1.5 }}>
+          Enter the 6-digit code sent to <strong style={{ color: 'var(--color-text-primary)' }}>{email || 'your email'}</strong>
         </p>
 
         <form onSubmit={handleVerify} className="app-card" style={{ padding: '1.75rem' }}>
