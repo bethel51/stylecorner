@@ -4,15 +4,11 @@ import {
   Calendar,
   ShoppingBag,
   LogOut,
-  Edit,
   ChevronRight,
-  RefreshCw,
   ShieldCheck,
   Star,
   CheckCircle,
   ArrowRight,
-  Download,
-  Truck,
   Trash2,
   AlertTriangle,
   MessageSquare,
@@ -23,86 +19,32 @@ import {
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import { api } from '../services/api';
-import { uploadToCloudinary } from '../services/cloudinary';
 import { PageContainer } from '../components/common/PageContainer';
-import { StatusBadge } from '../components/common/StatusBadge';
-import { StyleCornerLoader } from '../components/common/StyleCornerLoader';
 import { BottomSheet } from '../components/common/BottomSheet';
 import { PopupModal } from '../components/common/PopupModal';
 import { WithdrawFundsModal } from '../components/common/WithdrawFundsModal';
-import { ImagePreviewModal } from '../components/common/ImagePreviewModal';
 import { Avatar } from '../components/common/Avatar';
-import { LocationSelector } from '../components/store/LocationSelector';
 import { formatUserAddress, isMatchingAddress } from '../utils/locations';
-import { downloadBookingHistoryCSV, printBookingHistoryReport } from '../utils/bookingHistoryExport';
-import { OptimizedImage } from '../components/common/OptimizedImage';
 import { BookingChatSheet } from '../components/booking/BookingChatSheet';
 import { AppointmentPassModal } from '../components/booking/AppointmentPassModal';
 
 export const CustomerDashboard = () => {
   const navigate = useNavigate();
   const { user, logout, updateProfile, deleteAccount, showToast } = useAuth();
-  const { theme, toggleTheme, isDark } = useTheme();
+  const { isDark } = useTheme();
 
   const [bookings, setBookings] = useState([]);
   const [orders, setOrders] = useState([]);
   const [localExperts, setLocalExperts] = useState([]);
   const [loadingExperts, setLoadingExperts] = useState(false);
-  const [loading, setLoading] = useState(true);
-  const [activeTab, setActiveTab] = useState('bookings'); // 'bookings' | 'orders'
   const [chatBooking, setChatBooking] = useState(null); // booking opened in chat sheet
   const [passBooking, setPassBooking] = useState(null); // booking opened in pass & calendar modal
-
-  // Dedicated Sheet/Page Navigation States
-  const [showHistorySheet, setShowHistorySheet] = useState(false);
   const [overviewRange, setOverviewRange] = useState('month'); // 'month' | 'quarter' | 'all'
 
-  const [showProfileSheet, setShowProfileSheet] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
-  const [showEnlargedAvatar, setShowEnlargedAvatar] = useState(false);
   const [deletingAccount, setDeletingAccount] = useState(false);
   const [showWithdrawModal, setShowWithdrawModal] = useState(false);
   const [walletBalance, setWalletBalance] = useState(user?.walletBalance ?? 0);
-
-  const [profileForm, setProfileForm] = useState({
-    firstname: user?.firstname || '',
-    lastname: user?.lastname || '',
-    phone: user?.phone || '',
-    avatarUrl: user?.avatarUrl || '',
-  });
-
-  const [location, setLocation] = useState({
-    address: formatUserAddress(user),
-    houseNumber: user?.houseNumber || '',
-    state: '',
-    lga: '',
-  });
-
-  const [savingProfile, setSavingProfile] = useState(false);
-  const [uploadingPhoto, setUploadingPhoto] = useState(false);
-
-  const handlePhotoChange = async (e) => {
-    const file = e.target.files[0];
-    if (!file) return;
-    if (!file.type.startsWith('image/')) {
-      showToast('Please select a valid image file (PNG, JPG, WEBP).', 'error');
-      return;
-    }
-    const previewUrl = URL.createObjectURL(file);
-    setProfileForm((prev) => ({ ...prev, avatarUrl: previewUrl }));
-    setUploadingPhoto(true);
-    try {
-      const url = await uploadToCloudinary(file);
-      setProfileForm((prev) => ({ ...prev, avatarUrl: url }));
-      await updateProfile({ avatarUrl: url });
-      showToast('Profile photo updated & saved!', 'success');
-    } catch (err) {
-      showToast(err.message || 'Failed to upload photo. Please try again.', 'error');
-      setProfileForm((prev) => ({ ...prev, avatarUrl: user?.avatarUrl || '' }));
-    } finally {
-      setUploadingPhoto(false);
-    }
-  };
 
   const handleDeleteAccount = async () => {
     setDeletingAccount(true);
@@ -114,50 +56,6 @@ export const CustomerDashboard = () => {
       showToast(err.message || 'Failed to delete account', 'error');
     } finally {
       setDeletingAccount(false);
-    }
-  };
-
-  const handleDownloadHistory = () => {
-    if (bookings.length === 0) {
-      showToast('No booking history available to download.', 'error');
-      return;
-    }
-    const success = downloadBookingHistoryCSV(bookings, `Customer_Booking_History_${user?.firstname || 'VIP'}.csv`);
-    printBookingHistoryReport(bookings, `${user?.firstname || 'Customer'}'s Booking History Statement`);
-    if (success) showToast('Booking history downloaded & printable statement opened!', 'success');
-  };
-
-  const handleClearHistory = async () => {
-    if (bookings.length === 0) {
-      showToast('No booking history to clear.', 'accent');
-      return;
-    }
-    if (!window.confirm('Are you sure you want to clear and delete all your booking history?')) return;
-    try {
-      setLoading(true);
-      await api.clearBookingHistory();
-      setBookings([]);
-      showToast('All booking history cleared successfully.', 'success');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleDeleteOrder = async (orderId, trackingStatus) => {
-    const shipped = ['shipped', 'out for delivery', 'delivered'].includes(
-      (trackingStatus || '').toLowerCase()
-    );
-    if (shipped) {
-      showToast('This order has already shipped and cannot be deleted.', 'error');
-      return;
-    }
-    if (!window.confirm('Delete this order? This cannot be undone.')) return;
-    try {
-      await api.deleteOrder(orderId);
-      setOrders((prev) => prev.filter((o) => o._id !== orderId));
-      showToast('Order deleted successfully.', 'success');
-    } catch (err) {
-      showToast(err.message || 'Failed to delete order.', 'error');
     }
   };
 
@@ -198,7 +96,6 @@ export const CustomerDashboard = () => {
   };
 
   const fetchData = async () => {
-    setLoading(true);
     try {
       const [bookingsResult, ordersResult, walletResult] = await Promise.allSettled([
         api.getBookings(),
@@ -217,8 +114,6 @@ export const CustomerDashboard = () => {
       }
     } catch (err) {
       console.error('Failed to load dashboard data:', err);
-    } finally {
-      setLoading(false);
     }
   };
 
@@ -265,52 +160,6 @@ export const CustomerDashboard = () => {
 
   useEffect(() => { fetchData(); fetchLocalExperts(); }, []);
 
-  useEffect(() => {
-    if (user) {
-      setProfileForm({
-        firstname: user.firstname || '',
-        lastname: user.lastname || '',
-        phone: user.phone || '',
-        avatarUrl: user.avatarUrl || '',
-      });
-      setLocation({
-        address: formatUserAddress(user),
-        houseNumber: user.houseNumber || '',
-        state: '',
-        lga: '',
-      });
-    }
-  }, [user]);
-
-  const handleProfileSubmit = async (e) => {
-    e.preventDefault();
-    if (!profileForm.firstname.trim()) {
-      showToast('First name is required.', 'error');
-      return;
-    }
-    setSavingProfile(true);
-    try {
-      const cleanAddress = (location.address || '').trim();
-      await updateProfile({
-        ...profileForm,
-        firstname: profileForm.firstname.trim(),
-        lastname: (profileForm.lastname || '').trim(),
-        phone: (profileForm.phone || '').trim(),
-        state: '',
-        lga: '',
-        address: cleanAddress,
-        street: cleanAddress,
-        houseNumber: (location.houseNumber || '').trim(),
-        location: cleanAddress,
-      });
-      setShowProfileSheet(false);
-    } catch (err) {
-      showToast(err.message || 'Failed to update profile', 'error');
-    } finally {
-      setSavingProfile(false);
-    }
-  };
-
   // Timeframe-filtered Overview stats (This month | Last 3 months | All time)
   const isWithinOverviewRange = (item) => {
     if (overviewRange === 'all') return true;
@@ -333,24 +182,6 @@ export const CustomerDashboard = () => {
   const overviewBookings = bookings.filter(isWithinOverviewRange);
   const overviewOrders = orders.filter(isWithinOverviewRange);
   const overviewCompletedCount = overviewBookings.filter((b) => b.status === 'completed').length;
-
-  // Stats
-  const completedCount = bookings.filter((b) => b.status === 'completed').length;
-  // Only DELIVERED orders earn points — placing an order alone doesn't count
-  const deliveredOrdersCount = orders.filter(
-    (o) => o.trackingStatus === 'delivered' || o.status === 'delivered'
-  ).length;
-  // Harder tier: 100pts/completed booking, 45pts/delivered order, 150pt welcome bonus
-  // First voucher requires ~25 completed bookings or a mix of ~28+ total actions
-  const LOYALTY_TIER_SIZE = 3000;
-  const rewardPoints = (completedCount * 100) + (deliveredOrdersCount * 45);
-  const pointsToNextReward = LOYALTY_TIER_SIZE - (rewardPoints % LOYALTY_TIER_SIZE);
-  const tiersEarned = Math.floor(rewardPoints / LOYALTY_TIER_SIZE);
-
-  // Nearest upcoming appointment for prominent countdown display
-  const upcomingBooking = bookings
-    .filter(b => ['confirmed', 'accepted', 'pending'].includes((b.status || '').toLowerCase()))
-    .sort((a, b) => new Date(a.date || a.createdAt) - new Date(b.date || b.createdAt))[0];
 
   // Section label style helper
   const sectionLabel = {
@@ -1328,473 +1159,16 @@ export const CustomerDashboard = () => {
 
       </div>
 
-      {/* ═══ DEDICATED FULL-PAGE BOTTOM SHEETS FOR MY HISTORY & RECENT ACTIVITY ═══ */}
-
-      {/* ── 1. DEDICATED MY HISTORY & BOOKINGS PAGE SHEET ── */}
-      <BottomSheet
-        isOpen={showHistorySheet}
-        onClose={() => setShowHistorySheet(false)}
-        title="My History & Bookings"
-      >
-        <div style={{ paddingBottom: '1rem', maxWidth: '100%', overflow: 'hidden' }}>
-
-          {/* Export & Clear Actions Toolbar */}
-          <div className="history-toolbar" style={{ display: 'flex', gap: '0.5rem', marginBottom: '1rem', flexWrap: 'wrap' }}>
-            <button
-              onClick={handleDownloadHistory}
-              style={{
-                flex: '1 1 auto', minWidth: '120px', background: 'rgba(212,175,55,0.12)', border: '1px solid rgba(212,175,55,0.35)',
-                color: '#b5952f', padding: '0.6rem 0.5rem', borderRadius: '12px',
-                fontFamily: 'Plus Jakarta Sans', fontWeight: 800, fontSize: '0.78rem',
-                cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.35rem',
-                minHeight: '44px',
-                touchAction: 'manipulation',
-                WebkitTapHighlightColor: 'transparent',
-              }}
-            >
-              <Download size={14} /> Export CSV
-            </button>
-            <button
-              onClick={handleClearHistory}
-              style={{
-                flex: '1 1 auto', minWidth: '120px', background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.25)',
-                color: '#ef4444', padding: '0.6rem 0.5rem', borderRadius: '12px',
-                fontFamily: 'Plus Jakarta Sans', fontWeight: 800, fontSize: '0.78rem',
-                cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.35rem',
-                minHeight: '44px',
-                touchAction: 'manipulation',
-                WebkitTapHighlightColor: 'transparent',
-              }}
-            >
-              <Trash2 size={14} /> Clear History
-            </button>
-          </div>
-
-          {/* Tab Switcher */}
-          <div style={{
-            display: 'flex', background: '#1c202d',
-            borderRadius: '14px', padding: '4px', gap: '4px', marginBottom: '1.1rem',
-            border: '1px solid rgba(255,255,255,0.06)',
-          }}>
-            {[
-              { id: 'bookings', label: 'Appointments', icon: <Calendar size={14} />, count: bookings.length },
-              { id: 'orders', label: 'Orders', icon: <ShoppingBag size={14} />, count: orders.length },
-            ].map(tab => (
-              <button
-                key={tab.id}
-                onClick={() => setActiveTab(tab.id)}
-                style={{
-                  flex: 1, padding: '0.6rem', borderRadius: '11px', border: 'none',
-                  fontFamily: 'Plus Jakarta Sans', fontWeight: 800, fontSize: '0.84rem',
-                  cursor: 'pointer', transition: 'all 0.2s ease',
-                  background: activeTab === tab.id ? '#151822' : 'transparent',
-                  color: activeTab === tab.id ? '#ffffff' : '#64748b',
-                  boxShadow: activeTab === tab.id ? '0 2px 10px rgba(0,0,0,0.3)' : 'none',
-                  display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.35rem',
-                  minHeight: '44px',
-                  touchAction: 'manipulation',
-                  WebkitTapHighlightColor: 'transparent',
-                }}
-              >
-                {tab.icon}
-                {tab.label}
-                <span style={{
-                  background: activeTab === tab.id ? 'rgba(245,185,66,0.2)' : 'rgba(255,255,255,0.08)',
-                  color: activeTab === tab.id ? '#f5b942' : '#64748b',
-                  borderRadius: '50px', padding: '0 0.4rem', fontSize: '0.7rem', fontWeight: 900,
-                }}>
-                  {tab.count}
-                </span>
-              </button>
-            ))}
-          </div>
-
-          {/* ── APPOINTMENTS TAB ── */}
-          {activeTab === 'bookings' && (
-            <div>
-              {loading ? (
-                <StyleCornerLoader
-                  size="sm"
-                  label="StyleCorner"
-                  sublabel="Loading bookings"
-                  showBar={true}
-                  minHeight="28vh"
-                />
-              ) : bookings.length === 0 ? (
-                <div style={{ textAlign: 'center', padding: '2.5rem 1rem' }}>
-                  <Calendar size={40} color="#e5e7eb" style={{ marginBottom: '0.75rem' }} />
-                  <h4 style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '1rem', fontWeight: 800, color: 'var(--color-text-primary, #ffffff)', marginBottom: '0.4rem' }}>
-                    No Bookings Yet
-                  </h4>
-                  <p style={{ color: '#9ca3af', fontSize: '0.82rem', marginBottom: '1.25rem' }}>
-                    Book your first visit — hair cuts, braids, or nails.
-                  </p>
-                  <button onClick={() => { setShowHistorySheet(false); navigate('/booking'); }} className="app-btn app-btn-primary"
-                    style={{ maxWidth: '160px', margin: '0 auto', minHeight: '44px', fontSize: '0.84rem', touchAction: 'manipulation' }}>
-                    Book Now
-                  </button>
-                </div>
-              ) : (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-                  {bookings.map((b) => (
-                    <div key={b._id} style={{
-                      border: '1px solid var(--color-border, rgba(255,255,255,0.08))', borderRadius: '16px',
-                      padding: '0.9rem', background: 'var(--color-card-surface, #151822)', overflow: 'hidden',
-                    }}>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '0.55rem', gap: '0.4rem', flexWrap: 'wrap' }}>
-                        <div style={{ flex: '1 1 0%', minWidth: 0 }}>
-                          <h4 style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '0.92rem', fontWeight: 800, color: 'var(--color-text-primary, #ffffff)', margin: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                            {b.service}
-                          </h4>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', marginTop: '0.25rem', fontSize: '0.74rem', color: '#64748b' }}>
-                            <Avatar
-                              src={
-                                b.stylistAvatar ||
-                                b.stylistId?.avatarUrl ||
-                                localExperts.find(
-                                  (e) =>
-                                    (b.stylistId && String(e.id) === String(b.stylistId)) ||
-                                    (b.stylist && e.name.toLowerCase() === b.stylist.toLowerCase())
-                                )?.avatar ||
-                                ''
-                              }
-                              name={b.stylist || 'Specialist'}
-                              size={20}
-                              borderRadius="50%"
-                            />
-                            <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                              Specialist: <strong style={{ color: 'var(--color-text-primary, #ffffff)' }}>{b.stylist}</strong>
-                            </span>
-                          </div>
-                        </div>
-                        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '0.25rem', flexShrink: 0 }}>
-                          <StatusBadge status={b.status} />
-                          {/* Payment status pill */}
-                          {b.status === 'completed' ? (
-                            <span style={{
-                              display: 'inline-flex', alignItems: 'center', gap: '0.25rem',
-                              background: 'rgba(16,185,129,0.12)', border: '1px solid rgba(16,185,129,0.3)',
-                              color: '#10b981', borderRadius: '6px', padding: '0.12rem 0.45rem',
-                              fontSize: '0.64rem', fontFamily: 'Plus Jakarta Sans', fontWeight: 800,
-                            }}>
-                              🛡️ ESCROW RELEASED
-                            </span>
-                          ) : b.status === 'cancelled' || b.status === 'rejected' ? (
-                            <span style={{
-                              display: 'inline-flex', alignItems: 'center', gap: '0.25rem',
-                              background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.25)',
-                              color: '#f87171', borderRadius: '6px', padding: '0.12rem 0.45rem',
-                              fontSize: '0.64rem', fontFamily: 'Plus Jakarta Sans', fontWeight: 800,
-                            }}>
-                              ↩️ ESCROW REFUNDED
-                            </span>
-                          ) : b.paymentStatus && b.paymentStatus !== 'unpaid' && b.paymentStatus !== 'pending_payment' ? (
-                            <span style={{
-                              display: 'inline-flex', alignItems: 'center', gap: '0.25rem',
-                              background: 'rgba(16,185,129,0.12)', border: '1px solid rgba(16,185,129,0.3)',
-                              color: '#10b981', borderRadius: '6px', padding: '0.12rem 0.45rem',
-                              fontSize: '0.64rem', fontFamily: 'Plus Jakarta Sans', fontWeight: 800,
-                            }}>
-                              🛡️ ESCROW HELD
-                            </span>
-                          ) : b.paymentStatus === 'pending_payment' || (!b.paymentStatus && b.status !== 'rejected' && b.status !== 'cancelled') ? (
-                            <span style={{
-                              display: 'inline-flex', alignItems: 'center', gap: '0.25rem',
-                              background: 'rgba(245,185,66,0.1)', border: '1px solid rgba(245,185,66,0.25)',
-                              color: '#f5b942', borderRadius: '6px', padding: '0.12rem 0.45rem',
-                              fontSize: '0.64rem', fontFamily: 'Plus Jakarta Sans', fontWeight: 800,
-                            }}>
-                              ⏳ AWAITING PAY
-                            </span>
-                          ) : null}
-                          <span style={{ fontFamily: 'Plus Jakarta Sans', fontWeight: 900, fontSize: '0.92rem', color: '#b5952f', whiteSpace: 'nowrap' }}>
-                            ₦{Number(b.price).toLocaleString()}
-                          </span>
-                        </div>
-                      </div>
-
-                      <div style={{
-                        display: 'flex', alignItems: 'center', gap: '0.35rem',
-                        background: 'rgba(245,185,66,0.08)', border: '1px solid rgba(245,185,66,0.18)',
-                        borderRadius: '10px', padding: '0.45rem 0.65rem', marginBottom: '0.55rem',
-                        fontSize: '0.75rem', color: 'var(--color-text-primary, #ffffff)', fontWeight: 700, overflow: 'hidden',
-                      }}>
-                        <Clock size={12} color="#d4af37" style={{ flexShrink: 0 }} />
-                        <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{b.date} at {b.time}</span>
-                      </div>
-
-                      {b.status === 'accepted' && (
-                        <div style={{ padding: '0.4rem 0.65rem', background: 'rgba(16,185,129,0.12)', border: '1px solid rgba(16,185,129,0.25)', borderRadius: '10px', fontSize: '0.72rem', color: '#10b981', fontWeight: 700, marginBottom: '0.45rem' }}>
-                          ✓ Accepted by {b.stylist}
-                        </div>
-                      )}
-                      {b.status === 'completed' && (
-                        <div style={{ padding: '0.4rem 0.65rem', background: 'rgba(16,185,129,0.12)', border: '1px solid rgba(16,185,129,0.25)', borderRadius: '10px', fontSize: '0.72rem', color: '#10b981', fontWeight: 700, marginBottom: '0.45rem' }}>
-                          ✓ Service rendered successfully
-                        </div>
-                      )}
-
-                      {b.status !== 'rejected' && (
-                        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.5rem', flexWrap: 'wrap' }}>
-                          {b.status === 'completed' && (
-                            <button
-                              onClick={() => {
-                                setReviewModalBooking(b);
-                                setReviewRating(5);
-                                setReviewComment('');
-                              }}
-                              style={{
-                                background: 'rgba(212,175,55,0.15)',
-                                border: '1px solid rgba(212,175,55,0.4)',
-                                color: '#b5952f',
-                                minHeight: '44px', width: 'auto', fontSize: '0.78rem', padding: '0.45rem 0.95rem', borderRadius: '12px',
-                                fontFamily: 'Plus Jakarta Sans', fontWeight: 800, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '0.35rem',
-                                touchAction: 'manipulation', WebkitTapHighlightColor: 'transparent',
-                              }}
-                            >
-                              <Star size={13} fill="#b5952f" /> Rate Specialist
-                            </button>
-                          )}
-                          {(b.status === 'accepted' || b.status === 'completed') && String(b.paymentStatus || '').startsWith('paid') && (
-                            <button
-                              onClick={() => { setShowHistorySheet(false); setChatBooking(b); }}
-                              style={{
-                                background: 'linear-gradient(135deg, rgba(167,139,250,0.15), rgba(124,58,237,0.15))',
-                                border: '1px solid rgba(167,139,250,0.35)',
-                                color: '#c4b5fd',
-                                minHeight: '44px', width: 'auto', fontSize: '0.78rem', padding: '0.45rem 0.95rem', borderRadius: '12px',
-                                fontFamily: 'Plus Jakarta Sans', fontWeight: 800, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '0.35rem',
-                                touchAction: 'manipulation', WebkitTapHighlightColor: 'transparent',
-                              }}
-                            >
-                              <MessageSquare size={13} /> Chat Expert
-                            </button>
-                          )}
-                          <button
-                            onClick={() => { setShowHistorySheet(false); setPassBooking(b); }}
-                            style={{
-                              background: 'rgba(245,185,66,0.12)',
-                              border: '1px solid rgba(245,185,66,0.35)',
-                              color: '#f5b942',
-                              minHeight: '44px', width: 'auto', fontSize: '0.78rem', padding: '0.45rem 0.95rem', borderRadius: '12px',
-                              fontFamily: 'Plus Jakarta Sans', fontWeight: 800, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '0.35rem',
-                              touchAction: 'manipulation', WebkitTapHighlightColor: 'transparent',
-                            }}
-                          >
-                            <QrCode size={13} /> Pass & Calendar
-                          </button>
-                          {/* Complete Payment — shown for unpaid bookings */}
-                          {(b.paymentStatus === 'pending_payment' || !b.paymentStatus) && b.status !== 'cancelled' && b.status !== 'rejected' && (
-                            <button
-                              onClick={() => {
-                                setShowHistorySheet(false);
-                                navigate('/payment', {
-                                  state: {
-                                    bookingId: b._id,
-                                    title: `Booking: ${b.service || 'Atelier Service'}`,
-                                    description: `With ${b.stylist || 'Specialist'} on ${b.date}`,
-                                    amount: Number(b.price || 0),
-                                  }
-                                });
-                              }}
-                              style={{
-                                background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)',
-                                border: 'none',
-                                color: '#fff',
-                                minHeight: '44px', width: 'auto', fontSize: '0.78rem', padding: '0.45rem 0.95rem', borderRadius: '12px',
-                                fontFamily: 'Plus Jakarta Sans', fontWeight: 800, cursor: 'pointer',
-                                display: 'inline-flex', alignItems: 'center', gap: '0.35rem',
-                                touchAction: 'manipulation', WebkitTapHighlightColor: 'transparent',
-                              }}
-                            >
-                              💳 Complete Payment
-                            </button>
-                          )}
-                          <button
-                            onClick={() => { setShowHistorySheet(false); navigate(`/booking?stylist=${encodeURIComponent(b.stylist)}&service=${encodeURIComponent(b.service)}`); }}
-                            className="app-btn app-btn-outline"
-                            style={{ minHeight: '44px', width: 'auto', fontSize: '0.78rem', padding: '0.45rem 0.95rem', borderRadius: '12px', touchAction: 'manipulation', WebkitTapHighlightColor: 'transparent' }}
-                          >
-                            <RefreshCw size={13} /> Rebook
-                          </button>
-                        </div>
-                      )}
-
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* ── ORDERS TAB ── */}
-          {activeTab === 'orders' && (
-            <div>
-              {loading ? (
-                <StyleCornerLoader
-                  size="sm"
-                  label="StyleCorner"
-                  sublabel="Loading orders"
-                  showBar={true}
-                  minHeight="28vh"
-                />
-              ) : orders.length === 0 ? (
-                <div style={{ textAlign: 'center', padding: '2.5rem 1rem' }}>
-                  <ShoppingBag size={40} color="#e5e7eb" style={{ marginBottom: '0.75rem' }} />
-                  <h4 style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '1rem', fontWeight: 800, color: 'var(--color-text-primary, #ffffff)', marginBottom: '0.4rem' }}>
-                    No Orders Yet
-                  </h4>
-                  <p style={{ color: '#9ca3af', fontSize: '0.82rem', marginBottom: '1.25rem' }}>
-                    Shop hair products, beard kits, and more.
-                  </p>
-                  <button onClick={() => { setShowHistorySheet(false); navigate('/store'); }} className="app-btn app-btn-accent"
-                    style={{ maxWidth: '160px', margin: '0 auto', minHeight: '44px', fontSize: '0.84rem', touchAction: 'manipulation' }}>
-                    Browse Store
-                  </button>
-                </div>
-              ) : (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-                  {orders.map((o) => (
-                    <div key={o._id} style={{
-                      border: '1px solid var(--color-border, rgba(255,255,255,0.08))', borderRadius: '16px',
-                      padding: '0.9rem', background: 'var(--color-card-surface, #151822)', overflow: 'hidden',
-                    }}>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '0.55rem', gap: '0.4rem', flexWrap: 'wrap' }}>
-                        <div style={{ flex: '1 1 0%', minWidth: 0 }}>
-                          <h4 style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '0.92rem', fontWeight: 800, color: 'var(--color-text-primary, #ffffff)', margin: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                            {o.item || 'Grooming Product'}
-                          </h4>
-                          <p style={{ color: '#64748b', fontSize: '0.7rem', margin: '0.15rem 0 0' }}>
-                            Order #{String(o._id).slice(-6).toUpperCase()}
-                          </p>
-                          {o.address && (
-                            <p style={{ color: '#6b7280', fontSize: '0.7rem', marginTop: '0.15rem', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                              📍 {o.address}
-                            </p>
-                          )}
-                        </div>
-                        <div style={{ textAlign: 'right', flexShrink: 0 }}>
-                          <StatusBadge status={o.trackingStatus || o.status || 'processing'} />
-                          <div style={{ fontFamily: 'Plus Jakarta Sans', fontWeight: 900, fontSize: '0.95rem', color: '#f5b942', marginTop: '0.25rem', whiteSpace: 'nowrap' }}>
-                            ₦{Number(o.totalPrice || o.price || 0).toLocaleString()}
-                          </div>
-                        </div>
-                      </div>
-                      <div style={{ borderTop: '1px solid rgba(255,255,255,0.08)', paddingTop: '0.55rem', display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
-                        <button
-                          onClick={() => { setShowHistorySheet(false); navigate(`/order-tracking/${o._id || o.id}`); }}
-                          className="app-btn app-btn-accent"
-                          style={{ flex: 1, minHeight: '44px', fontSize: '0.8rem', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '0.4rem', touchAction: 'manipulation', WebkitTapHighlightColor: 'transparent' }}
-                        >
-                          <Truck size={14} /> Track Delivery
-                        </button>
-                        <button
-                          onClick={() => handleDeleteOrder(o._id, o.trackingStatus || o.status)}
-                          style={{
-                            background: 'rgba(239,68,68,0.08)',
-                            border: '1px solid rgba(239,68,68,0.25)',
-                            color: '#ef4444',
-                            borderRadius: '10px',
-                            minHeight: '44px',
-                            minWidth: '44px',
-                            padding: '0 0.75rem',
-                            cursor: 'pointer',
-                            display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-                            transition: 'all 0.2s ease',
-                            touchAction: 'manipulation',
-                            WebkitTapHighlightColor: 'transparent',
-                          }}
-                          title="Delete order"
-                        >
-                          <Trash2 size={16} />
-                        </button>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          )}
-
-        </div>
-      </BottomSheet>
-
-      {/* Profile Edit Sheet */}
-      <BottomSheet isOpen={showProfileSheet} onClose={() => setShowProfileSheet(false)} title="Edit Profile">
-        <form onSubmit={handleProfileSubmit} noValidate>
-          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', marginBottom: '1.25rem', gap: '0.75rem' }}>
-            <label htmlFor="customer-avatar-upload" style={{ cursor: uploadingPhoto ? 'wait' : 'pointer', position: 'relative', display: 'inline-block' }}>
-              <div style={{
-                width: '94px', height: '94px', borderRadius: '50%',
-                background: profileForm.avatarUrl ? `url(${profileForm.avatarUrl}) center/cover no-repeat` : 'linear-gradient(135deg, #d4af37, #b5952f)',
-                border: '3px solid #d4af37', display: 'flex', alignItems: 'center', justifyContent: 'center',
-                fontSize: '2.2rem', fontFamily: 'Plus Jakarta Sans', fontWeight: 900, color: '#fff',
-                boxShadow: '0 6px 20px rgba(212,175,55,0.3)', position: 'relative', overflow: 'hidden',
-              }}>
-                {!profileForm.avatarUrl && (profileForm.firstname?.[0]?.toUpperCase() || 'C')}
-                {uploadingPhoto ? (
-                  <div style={{ position: 'absolute', inset: 0, background: 'rgba(0,0,0,0.65)', backdropFilter: 'blur(2px)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '0.2rem' }}>
-                    <RefreshCw size={18} color="#d4af37" style={{ animation: 'spin 1s linear infinite' }} />
-                    <span style={{ color: '#d4af37', fontSize: '0.65rem', fontFamily: 'Plus Jakarta Sans', fontWeight: 800 }}>Saving...</span>
-                  </div>
-                ) : (
-                  <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0, background: 'rgba(0,0,0,0.45)', padding: '2px 0', display: 'flex', justifyContent: 'center' }}>
-                    <Edit size={12} color="#fff" />
-                  </div>
-                )}
-              </div>
-            </label>
-            <label htmlFor="customer-avatar-upload" style={{
-              cursor: uploadingPhoto ? 'not-allowed' : 'pointer',
-              background: uploadingPhoto ? 'rgba(212,175,55,0.3)' : 'rgba(212,175,55,0.15)',
-              border: '1px solid rgba(212,175,55,0.4)', color: '#d4af37',
-              padding: '0.45rem 1.1rem', borderRadius: '50px',
-              fontSize: '0.8rem', fontFamily: 'Plus Jakarta Sans', fontWeight: 800,
-              display: 'inline-flex', alignItems: 'center', gap: '0.4rem',
-            }}>
-              <Edit size={13} />
-              {uploadingPhoto ? 'Uploading...' : profileForm.avatarUrl ? 'Change Photo' : 'Upload Photo'}
-            </label>
-            <input id="customer-avatar-upload" type="file" accept="image/*" style={{ display: 'none' }} disabled={uploadingPhoto} onChange={handlePhotoChange} />
-          </div>
-
-          <div className="app-input-group">
-            <label className="app-label">First Name *</label>
-            <input type="text" value={profileForm.firstname} onChange={(e) => setProfileForm({ ...profileForm, firstname: e.target.value })} className="app-input" style={{ fontSize: '16px' }} required />
-          </div>
-          <div className="app-input-group">
-            <label className="app-label">Last Name</label>
-            <input type="text" value={profileForm.lastname} onChange={(e) => setProfileForm({ ...profileForm, lastname: e.target.value })} className="app-input" style={{ fontSize: '16px' }} />
-          </div>
-          <div className="app-input-group">
-            <label className="app-label">Phone Number</label>
-            <input type="tel" value={profileForm.phone} onChange={(e) => setProfileForm({ ...profileForm, phone: e.target.value })} className="app-input" style={{ fontSize: '16px' }} />
-          </div>
-
-          {/* Delivery Location Section */}
-          <div style={{ background: isDark ? 'rgba(245, 185, 66, 0.06)' : '#faf9f5', borderRadius: '16px', padding: '0.85rem', border: '1px solid rgba(212,175,55,0.3)', marginBottom: '1rem' }}>
-            <label className="app-label" style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', color: isDark ? '#ffffff' : '#171717', fontWeight: 800, marginBottom: '0.65rem' }}>
-              Default Delivery Location
-            </label>
-            <LocationSelector location={location} onChange={setLocation} requireStreet={false} />
-          </div>
-
-          <button type="submit" disabled={savingProfile} className="app-btn app-btn-primary" style={{ marginTop: '0.5rem', minHeight: '48px', touchAction: 'manipulation' }}>
-            {savingProfile ? 'Saving Profile & Location...' : 'Save Profile & Location'}
-          </button>
-        </form>
-      </BottomSheet>
-
       {/* Delete Confirmation Modal */}
       <PopupModal isOpen={showDeleteModal} onClose={() => setShowDeleteModal(false)} title="Delete Account?">
         <div style={{ textAlign: 'center', padding: '0.5rem 0' }}>
           <div style={{ width: '54px', height: '54px', borderRadius: '50%', background: 'rgba(239,68,68,0.12)', color: '#ef4444', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 1rem' }}>
             <AlertTriangle size={28} />
           </div>
-          <h4 style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '1.1rem', fontWeight: 800, color: '#171717', marginBottom: '0.5rem' }}>
+          <h4 style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '1.1rem', fontWeight: 800, color: 'var(--color-text-primary)', marginBottom: '0.5rem' }}>
             Permanent Account Deletion
           </h4>
-          <p style={{ color: '#6b7280', fontSize: '0.85rem', lineHeight: 1.5, marginBottom: '1.5rem' }}>
+          <p style={{ color: 'var(--color-text-secondary)', fontSize: '0.85rem', lineHeight: 1.5, marginBottom: '1.5rem' }}>
             This will permanently erase your account and all data. This cannot be undone.
           </p>
           <div style={{ display: 'flex', gap: '0.65rem' }}>
@@ -1805,10 +1179,6 @@ export const CustomerDashboard = () => {
           </div>
         </div>
       </PopupModal>
-
-
-      {/* Avatar Full Size */}
-      <ImagePreviewModal isOpen={showEnlargedAvatar} onClose={() => setShowEnlargedAvatar(false)} imageUrl={user?.avatarUrl} title={`${user?.firstname || 'User'}'s Profile Picture`} />
 
       {/* Rate & Review Specialist Sheet */}
       <BottomSheet
@@ -1825,10 +1195,10 @@ export const CustomerDashboard = () => {
               <span style={{ fontSize: '0.78rem', fontFamily: 'Plus Jakarta Sans', fontWeight: 800, color: '#d4af37', textTransform: 'uppercase' }}>
                 {reviewModalBooking.service}
               </span>
-              <h3 style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '1.15rem', fontWeight: 900, color: '#171717', margin: '0.2rem 0' }}>
+              <h3 style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '1.15rem', fontWeight: 900, color: 'var(--color-text-primary)', margin: '0.2rem 0' }}>
                 How was your session with {reviewModalBooking.stylist}?
               </h3>
-              <p style={{ color: '#6b7280', fontSize: '0.8rem', margin: 0 }}>
+              <p style={{ color: 'var(--color-text-secondary)', fontSize: '0.8rem', margin: 0 }}>
                 Your feedback helps us maintain verified luxury standards.
               </p>
             </div>

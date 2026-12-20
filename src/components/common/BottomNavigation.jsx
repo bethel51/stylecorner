@@ -26,7 +26,12 @@ export const BottomNavigation = () => {
   const isExpertsPath = location.pathname.startsWith('/experts');
 
   const navItems = [
-    { label: 'Home', path: '/', icon: Home },
+    {
+      label: 'Home',
+      path: isAuthenticated ? (role === 'staff' ? '/expert-dashboard' : role === 'admin' ? '/admin' : '/customer-dashboard') : '/',
+      matchPaths: ['/', '/customer-dashboard', '/expert-dashboard'],
+      icon: Home,
+    },
     { label: 'Services', path: '/services', icon: Scissors },
     { label: 'Book', path: '/booking', icon: Plus, isCTA: true, onClick: handleBookClick },
     {
@@ -45,9 +50,10 @@ export const BottomNavigation = () => {
     <nav className="bottom-nav" role="navigation" aria-label="Bottom Navigation">
       {navItems.map((item) => {
         const Icon = item.icon;
-        const isActive =
-          location.pathname === item.path ||
-          (item.path !== '/' && location.pathname.startsWith(item.path));
+        const isActive = item.matchPaths
+          ? item.matchPaths.includes(location.pathname)
+          : location.pathname === item.path ||
+            (item.path !== '/' && location.pathname.startsWith(item.path));
 
         const handlePrefetch = () => preloadRoute(item.path);
 
