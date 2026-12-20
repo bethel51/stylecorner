@@ -34,6 +34,7 @@ import { useTheme } from '../context/ThemeContext';
 import { api } from '../services/api';
 import { uploadToCloudinary } from '../services/cloudinary';
 import { normalizeExpertServices, parsePriceNumber } from '../utils/serviceCategories';
+import { preloadRoute } from '../App';
 
 const normalizeServices = (rawServices, fallbackSpecialties = []) => {
   return normalizeExpertServices(rawServices, fallbackSpecialties);

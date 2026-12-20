@@ -3203,7 +3203,7 @@ function renderCommercialFrame(ctx, W, H, ad, progress) {
     ctx.strokeStyle = 'rgba(245,185,66,0.25)';
     ctx.lineWidth = 1;
     ctx.beginPath();
-    ctx.roundRect(boxX, boxY, boxW, boxH, 18);
+    ctx.roundRect(boxX, perksY, boxW, boxH, 18);
     ctx.fill();
     ctx.stroke();
 
