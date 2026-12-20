@@ -286,8 +286,8 @@ export const ExpertChatPage = () => {
           style={{
             display: 'grid',
             gridTemplateColumns: window.innerWidth < 768 ? '1fr' : '340px 1fr',
-            height: 'calc(100vh - 180px)',
-            minHeight: '560px',
+            height: 'calc(100dvh - 175px)',
+            minHeight: '520px',
             background: cardBg,
             border: `1px solid ${cardBorder}`,
             borderRadius: '20px',
@@ -658,7 +658,7 @@ export const ExpertChatPage = () => {
                             wordBreak: 'break-word',
                           }}
                         >
-                          <p style={{ margin: 0 }}>{msg.text}</p>
+                          <p style={{ margin: 0, color: 'inherit' }}>{msg.text}</p>
                           <div
                             style={{
                               display: 'flex',
@@ -740,7 +740,7 @@ export const ExpertChatPage = () => {
                       background: isDark ? '#0d1017' : '#f8fafc',
                       border: `1px solid ${cardBorder}`,
                       color: textPrimary,
-                      fontSize: '0.86rem',
+                      fontSize: '16px',
                       fontFamily: 'Inter, sans-serif',
                       outline: 'none',
                     }}

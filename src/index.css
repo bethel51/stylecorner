@@ -1690,7 +1690,7 @@ button:active, .dashboard-quick-actions button:active {
 }
 
 [data-theme="light"] input:not([type="submit"]):not([type="button"]):not([type="checkbox"]):not([type="radio"]):not(.search-pill-input),
-[data-theme="light"] textarea,
+[data-theme="light"] textarea:not(.bcs-composer-input),
 [data-theme="light"] select {
   color: var(--color-text-primary, #0a0f1d) !important;
   background-color: var(--color-surface, #ffffff) !important;

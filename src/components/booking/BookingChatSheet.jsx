@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { createPortal } from 'react-dom';
 import {
-  X,
+  ArrowLeft,
   Send,
   MessageSquare,
   Calendar,
@@ -8,10 +9,13 @@ import {
   MapPin,
   Scissors,
   Loader2,
-  User,
   ChevronDown,
+  Check,
+  ShieldCheck,
+  RefreshCw,
 } from 'lucide-react';
 import { api } from '../../services/api';
+import { useTheme } from '../../context/ThemeContext';
 import { Avatar } from '../common/Avatar';
 import { StyleCornerLoader } from '../common/StyleCornerLoader';
 
@@ -48,33 +52,56 @@ const groupMessagesByDate = (messages) => {
   return groups;
 };
 
-// ─── BookingChatSheet ─────────────────────────────────────────────────────────
+const CUSTOMER_QUICK_REPLIES = [
+  'Hello! Looking forward to my session ✨',
+  "I'm on my way 📍",
+  'Running about 10 mins late ⏳',
+  "I'm outside / arrived ✅",
+];
+
+const SPECIALIST_QUICK_REPLIES = [
+  'Hello! Looking forward to hosting you ✨',
+  'Studio is ready for you ✅',
+  'On my way to your address 📍',
+  'Please have your SC pass code handy 🎫',
+];
+
+// ─── Full-Screen Booking Chat Panel ───────────────────────────────────────────
 
 /**
- * BookingChatSheet
- * @param {object}   booking          — booking object with _id, service, date, time, stylist, clientName, location, clientEmail
- * @param {string}   currentUserEmail — logged-in user email
- * @param {string}   viewerRole       — 'customer' | 'specialist'
- * @param {boolean}  isOpen           — visibility flag
- * @param {function} onClose          — close handler
+ * BookingChatSheet — Full-screen real-time chat panel between customer & specialist
+ * Smoothly adapts to light mode & dark mode via useTheme().
  */
 export const BookingChatSheet = ({ booking, currentUserEmail, viewerRole, isOpen, onClose }) => {
-  const [messages, setMessages]   = useState([]);
+  const { isDark } = useTheme();
+  const [messages, setMessages] = useState([]);
   const [inputText, setInputText] = useState('');
-  const [sending, setSending]     = useState(false);
-  const [loading, setLoading]     = useState(true);
-  const [error, setError]         = useState(null);
+  const [sending, setSending] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [error, setError] = useState(null);
   const [showScrollBtn, setShowScrollBtn] = useState(false);
+  const [showBookingDetails, setShowBookingDetails] = useState(false);
 
-  const messagesEndRef       = useRef(null);
+  const messagesEndRef = useRef(null);
   const messagesContainerRef = useRef(null);
-  const inputRef             = useRef(null);
-  const pollingRef           = useRef(null);
-  const prevMsgCount         = useRef(0);
+  const inputRef = useRef(null);
+  const pollingRef = useRef(null);
+  const prevMsgCount = useRef(0);
 
   const scrollToBottom = useCallback((smooth = true) => {
     messagesEndRef.current?.scrollIntoView({ behavior: smooth ? 'smooth' : 'auto' });
   }, []);
+
+  // Lock background page scroll while full-screen chat panel is open
+  useEffect(() => {
+    if (!isOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [isOpen]);
 
   // ── Fetch ───────────────────────────────────────────────────────────────────
   const fetchMessages = useCallback(async (silent = false) => {
@@ -91,17 +118,18 @@ export const BookingChatSheet = ({ booking, currentUserEmail, viewerRole, isOpen
     }
   }, [booking?._id]);
 
-  // ── Lifecycle ───────────────────────────────────────────────────────────────
+  // ── Lifecycle & Polling ─────────────────────────────────────────────────────
   useEffect(() => {
     if (!isOpen || !booking?._id) return;
     setMessages([]);
     setInputText('');
     setError(null);
     setLoading(true);
+    setShowBookingDetails(false);
     prevMsgCount.current = 0;
 
     fetchMessages(false).then(() => {
-      setTimeout(() => scrollToBottom(false), 120);
+      setTimeout(() => scrollToBottom(false), 100);
     });
 
     pollingRef.current = setInterval(() => {
@@ -117,27 +145,35 @@ export const BookingChatSheet = ({ booking, currentUserEmail, viewerRole, isOpen
       const container = messagesContainerRef.current;
       if (container) {
         const distFromBottom = container.scrollHeight - container.scrollTop - container.clientHeight;
-        if (distFromBottom < 140) scrollToBottom();
+        if (distFromBottom < 160 || prevMsgCount.current === 0) {
+          scrollToBottom(prevMsgCount.current > 0);
+        }
       }
     }
     prevMsgCount.current = messages.length;
   }, [messages, scrollToBottom]);
 
+  const handleManualRefresh = async () => {
+    if (refreshing) return;
+    setRefreshing(true);
+    await fetchMessages(true);
+    setRefreshing(false);
+  };
+
   // ── Scroll button visibility ────────────────────────────────────────────────
   const handleScroll = () => {
     const c = messagesContainerRef.current;
     if (!c) return;
-    setShowScrollBtn(c.scrollHeight - c.scrollTop - c.clientHeight > 150);
+    setShowScrollBtn(c.scrollHeight - c.scrollTop - c.clientHeight > 140);
   };
 
   // ── Send ────────────────────────────────────────────────────────────────────
-  const handleSend = async () => {
-    const text = inputText.trim();
+  const handleSend = async (customText) => {
+    const text = (typeof customText === 'string' ? customText : inputText).trim();
     if (!text || sending) return;
     setSending(true);
-    setInputText('');
+    if (typeof customText !== 'string') setInputText('');
 
-    // Optimistic insert for instant UI feedback
     const tempId = `temp-${Date.now()}`;
     const optimisticMsg = {
       _id: tempId,
@@ -153,9 +189,9 @@ export const BookingChatSheet = ({ booking, currentUserEmail, viewerRole, isOpen
       const data = await api.sendBookingMessage(booking._id, text);
       setMessages(data.messages || []);
       setTimeout(() => scrollToBottom(), 80);
-    } catch (err) {
+    } catch {
       setMessages((prev) => prev.filter((m) => m._id !== tempId));
-      setInputText(text);
+      if (typeof customText !== 'string') setInputText(text);
       setError('Failed to send message. Please try again.');
     } finally {
       setSending(false);
@@ -172,126 +208,301 @@ export const BookingChatSheet = ({ booking, currentUserEmail, viewerRole, isOpen
 
   if (!isOpen || !booking) return null;
 
-  const userEmail  = (currentUserEmail || '').trim().toLowerCase();
+  const userEmail = (currentUserEmail || '').trim().toLowerCase();
   const clientEmail = (booking.clientEmail || '').trim().toLowerCase();
-  const isCustomer  = viewerRole === 'customer' || userEmail === clientEmail;
-  const otherParty  = isCustomer ? (booking.stylist || 'Your Specialist') : (booking.clientName || 'Client');
-
+  const isCustomer = viewerRole === 'customer' || userEmail === clientEmail;
+  const otherParty = isCustomer ? (booking.stylist || 'Your Specialist') : (booking.clientName || 'Client');
+  const quickReplies = isCustomer ? CUSTOMER_QUICK_REPLIES : SPECIALIST_QUICK_REPLIES;
+  const isPaid = String(booking.paymentStatus || '').startsWith('paid');
   const groupedItems = groupMessagesByDate(messages);
 
-  return (
-    <>
-      {/* Backdrop */}
-      <div
-        onClick={onClose}
-        style={{
-          position: 'fixed', inset: 0,
-          background: 'rgba(0,0,0,0.65)',
-          backdropFilter: 'blur(5px)',
-          zIndex: 9000,
-          animation: 'bcsFadeIn 0.2s ease',
-        }}
-      />
+  // Adaptive Theme Palette (Light & Dark)
+  const palette = isDark
+    ? {
+        backdrop: '#07080c',
+        panelBg: '#0b0d13',
+        headerBg: '#121520',
+        threadBg: '#0b0d13',
+        composerBg: '#121520',
+        surfaceMuted: '#191d2b',
+        bubbleReceivedBg: '#181c29',
+        bubbleReceivedBorder: 'rgba(255, 255, 255, 0.08)',
+        bubbleSentBg: 'linear-gradient(135deg, #f5b942 0%, #d4af37 100%)',
+        bubbleSentText: '#0c0e14',
+        bubbleSentMeta: 'rgba(12, 14, 20, 0.72)',
+        border: 'rgba(255, 255, 255, 0.08)',
+        textPrimary: '#f8fafc',
+        textSecondary: '#94a3b8',
+        textMuted: '#64748b',
+        accent: '#f5b942',
+        accentSoft: 'rgba(245, 185, 66, 0.12)',
+        accentBorder: 'rgba(245, 185, 66, 0.28)',
+        systemBg: 'rgba(245, 185, 66, 0.08)',
+        systemBorder: 'rgba(245, 185, 66, 0.22)',
+        systemText: '#fcd34d',
+        inputBg: '#1a1e2c',
+        chipBg: '#191d2b',
+      }
+    : {
+        backdrop: '#f1f5f9',
+        panelBg: '#ffffff',
+        headerBg: '#ffffff',
+        threadBg: '#f6f7fb',
+        composerBg: '#ffffff',
+        surfaceMuted: '#f1f5f9',
+        bubbleReceivedBg: '#ffffff',
+        bubbleReceivedBorder: 'rgba(15, 23, 42, 0.08)',
+        bubbleSentBg: 'linear-gradient(135deg, #d4af37 0%, #b88b1e 100%)',
+        bubbleSentText: '#ffffff',
+        bubbleSentMeta: 'rgba(255, 255, 255, 0.85)',
+        border: 'rgba(15, 23, 42, 0.08)',
+        textPrimary: '#0f172a',
+        textSecondary: '#475569',
+        textMuted: '#64748b',
+        accent: '#b47806',
+        accentSoft: 'rgba(212, 175, 55, 0.1)',
+        accentBorder: 'rgba(212, 175, 55, 0.28)',
+        systemBg: '#fef9ec',
+        systemBorder: 'rgba(212, 175, 55, 0.28)',
+        systemText: '#92600a',
+        inputBg: '#f3f5f9',
+        chipBg: '#f8fafc',
+      };
 
-      {/* Sheet */}
+  const panelContent = (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label={`Chat with ${otherParty}`}
+      style={{
+        position: 'fixed',
+        inset: 0,
+        zIndex: 99999,
+        background: palette.backdrop,
+        display: 'flex',
+        justifyContent: 'center',
+        alignItems: 'stretch',
+        animation: 'bcsPanelEnter 0.2s cubic-bezier(0.22, 1, 0.36, 1)',
+      }}
+    >
+      {/* Centered responsive shell (edge-to-edge on mobile, wide sleek atelier panel on desktop) */}
       <div
         style={{
-          position: 'fixed',
-          bottom: 0, left: 0, right: 0,
-          height: '92vh',
-          maxWidth: '680px',
-          margin: '0 auto',
-          background: 'var(--color-card, #0d0f18)',
-          borderRadius: '24px 24px 0 0',
+          width: '100%',
+          maxWidth: '820px',
+          height: '100dvh',
+          maxHeight: '100dvh',
+          background: palette.panelBg,
           display: 'flex',
           flexDirection: 'column',
-          zIndex: 9001,
-          animation: 'bcsSlideUp 0.32s cubic-bezier(0.16,1,0.3,1)',
-          boxShadow: '0 -8px 60px rgba(0,0,0,0.6), 0 -1px 0 rgba(255,255,255,0.06)',
           overflow: 'hidden',
+          position: 'relative',
+          borderLeft: `1px solid ${palette.border}`,
+          borderRight: `1px solid ${palette.border}`,
+          boxShadow: isDark ? '0 24px 60px rgba(0, 0, 0, 0.65)' : '0 24px 60px rgba(15, 23, 42, 0.1)',
         }}
       >
-        {/* ── Header ─────────────────────────────────────────────────────────── */}
-        <div style={{ padding: '0.9rem 1.1rem 0.7rem', borderBottom: '1px solid var(--color-border, rgba(255,255,255,0.07))', flexShrink: 0 }}>
-          {/* Drag handle */}
-          <div style={{ width: 40, height: 4, borderRadius: 9, background: 'rgba(255,255,255,0.12)', margin: '0 auto 0.85rem' }} />
+        {/* ── FULL-SCREEN TOP HEADER ── */}
+        <header
+          style={{
+            background: palette.headerBg,
+            borderBottom: `1px solid ${palette.border}`,
+            padding: '0.75rem 1rem',
+            paddingTop: 'max(0.75rem, env(safe-area-inset-top))',
+            flexShrink: 0,
+            zIndex: 3,
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.65rem' }}>
+            {/* Back Button + Recipient Identity */}
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', minWidth: 0, flex: 1 }}>
+              <button
+                type="button"
+                onClick={onClose}
+                aria-label="Back to dashboard"
+                style={{
+                  width: '38px',
+                  height: '38px',
+                  borderRadius: '12px',
+                  background: palette.surfaceMuted,
+                  border: `1px solid ${palette.border}`,
+                  color: palette.textPrimary,
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  cursor: 'pointer',
+                  flexShrink: 0,
+                  touchAction: 'manipulation',
+                }}
+              >
+                <ArrowLeft size={18} />
+              </button>
 
-          {/* Title + close */}
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.7rem' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
-              <Avatar
-                src={isCustomer ? (booking.stylistAvatar || booking.stylistId?.avatarUrl || '') : (booking.clientAvatar || '')}
-                name={otherParty}
-                size={38}
-                borderRadius="50%"
-              />
-              <div>
-                <div style={{ fontFamily: 'Plus Jakarta Sans, sans-serif', fontWeight: 800, fontSize: '0.98rem', color: 'var(--color-text-primary, #f1f5f9)', lineHeight: 1.15 }}>
-                  Booking Chat
+              <div style={{ position: 'relative', flexShrink: 0 }}>
+                <Avatar
+                  src={isCustomer ? (booking.stylistAvatar || booking.stylistId?.avatarUrl || '') : (booking.clientAvatar || '')}
+                  name={otherParty}
+                  size={40}
+                  borderRadius="50%"
+                />
+                <span
+                  style={{
+                    position: 'absolute',
+                    bottom: 0,
+                    right: 0,
+                    width: '10px',
+                    height: '10px',
+                    borderRadius: '50%',
+                    background: '#10b981',
+                    border: `2px solid ${palette.headerBg}`,
+                  }}
+                />
+              </div>
+
+              <div style={{ minWidth: 0, flex: 1 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+                  <h2
+                    style={{
+                      fontFamily: 'var(--font-heading, Plus Jakarta Sans)',
+                      fontWeight: 800,
+                      fontSize: '0.98rem',
+                      color: palette.textPrimary,
+                      margin: 0,
+                      overflow: 'hidden',
+                      textOverflow: 'ellipsis',
+                      whiteSpace: 'nowrap',
+                    }}
+                  >
+                    {otherParty}
+                  </h2>
+                  {isPaid && <ShieldCheck size={14} color="#10b981" style={{ flexShrink: 0 }} />}
                 </div>
-                <div style={{ fontFamily: 'Plus Jakarta Sans, sans-serif', fontSize: '0.72rem', color: 'var(--color-text-secondary, #94a3b8)' }}>
-                  with {otherParty}
+                <div
+                  style={{
+                    fontFamily: 'var(--font-body, Inter)',
+                    fontSize: '0.73rem',
+                    color: palette.textSecondary,
+                    overflow: 'hidden',
+                    textOverflow: 'ellipsis',
+                    whiteSpace: 'nowrap',
+                  }}
+                >
+                  {booking.service || 'Atelier Appointment'} {booking.date ? `· ${booking.date}` : ''}
                 </div>
               </div>
             </div>
-            <button
-              onClick={onClose}
+
+            {/* Right Actions: Booking Info Toggle & Manual Refresh */}
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexShrink: 0 }}>
+              <button
+                type="button"
+                onClick={() => setShowBookingDetails((prev) => !prev)}
+                style={{
+                  background: showBookingDetails ? palette.accentSoft : palette.surfaceMuted,
+                  border: `1px solid ${showBookingDetails ? palette.accentBorder : palette.border}`,
+                  borderRadius: '999px',
+                  padding: '0.38rem 0.72rem',
+                  fontSize: '0.72rem',
+                  fontWeight: 700,
+                  fontFamily: 'var(--font-heading, Plus Jakarta Sans)',
+                  color: showBookingDetails ? palette.accent : palette.textSecondary,
+                  cursor: 'pointer',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '0.28rem',
+                }}
+              >
+                <Scissors size={12} />
+                <span>Details</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={handleManualRefresh}
+                aria-label="Refresh messages"
+                style={{
+                  width: '36px',
+                  height: '36px',
+                  borderRadius: '12px',
+                  background: palette.surfaceMuted,
+                  border: `1px solid ${palette.border}`,
+                  color: palette.textSecondary,
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  cursor: 'pointer',
+                }}
+              >
+                <RefreshCw size={15} style={{ animation: refreshing ? 'bcsSpin 0.8s linear infinite' : 'none' }} />
+              </button>
+            </div>
+          </div>
+
+          {/* Collapsible Appointment Summary Strip */}
+          {showBookingDetails && (
+            <div
               style={{
-                background: 'rgba(255,255,255,0.06)',
-                border: '1px solid rgba(255,255,255,0.09)',
-                borderRadius: '50%',
-                width: 36, height: 36,
-                display: 'flex', alignItems: 'center', justifyContent: 'center',
-                cursor: 'pointer', color: 'var(--color-text-secondary, #94a3b8)',
+                marginTop: '0.7rem',
+                background: palette.accentSoft,
+                border: `1px solid ${palette.accentBorder}`,
+                borderRadius: '14px',
+                padding: '0.65rem 0.85rem',
+                display: 'flex',
+                flexWrap: 'wrap',
+                gap: '0.45rem 0.9rem',
+                alignItems: 'center',
               }}
             >
-              <X size={18} />
-            </button>
-          </div>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem', color: palette.textPrimary, fontSize: '0.76rem', fontWeight: 700 }}>
+                <Scissors size={13} color={palette.accent} /> {booking.service || 'Service'}
+              </span>
+              {booking.date && (
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem', color: palette.textSecondary, fontSize: '0.74rem' }}>
+                  <Calendar size={12} color={palette.accent} /> {booking.date}
+                </span>
+              )}
+              {booking.time && (
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem', color: palette.textSecondary, fontSize: '0.74rem' }}>
+                  <Clock size={12} color={palette.accent} /> {booking.time}
+                </span>
+              )}
+              {booking.location && (
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem', color: palette.textSecondary, fontSize: '0.74rem' }}>
+                  <MapPin size={12} color={palette.accent} /> {booking.location}
+                </span>
+              )}
+              <span
+                style={{
+                  marginLeft: 'auto',
+                  background: isPaid ? 'rgba(16, 185, 129, 0.14)' : 'rgba(245, 185, 66, 0.14)',
+                  border: `1px solid ${isPaid ? 'rgba(16, 185, 129, 0.3)' : 'rgba(245, 185, 66, 0.35)'}`,
+                  borderRadius: '999px',
+                  padding: '0.14rem 0.55rem',
+                  fontSize: '0.67rem',
+                  fontWeight: 800,
+                  color: isPaid ? '#10b981' : palette.accent,
+                }}
+              >
+                {isPaid ? '✓ PAID ESCROW' : '⏳ PENDING'}
+              </span>
+            </div>
+          )}
+        </header>
 
-          {/* Booking summary card */}
-          <div style={{
-            background: 'rgba(167,139,250,0.07)',
-            border: '1px solid rgba(167,139,250,0.18)',
-            borderRadius: '14px',
-            padding: '0.6rem 0.9rem',
-            display: 'flex', flexWrap: 'wrap', gap: '0.45rem 0.9rem', alignItems: 'center',
-          }}>
-            <span style={{ display: 'flex', alignItems: 'center', gap: '0.28rem', color: '#c4b5fd', fontSize: '0.75rem', fontWeight: 700, fontFamily: 'Plus Jakarta Sans, sans-serif' }}>
-              <Scissors size={12} /> {booking.service || 'Service'}
-            </span>
-            {booking.date && (
-              <span style={{ display: 'flex', alignItems: 'center', gap: '0.28rem', color: 'var(--color-text-secondary, #94a3b8)', fontSize: '0.73rem', fontFamily: 'Plus Jakarta Sans, sans-serif' }}>
-                <Calendar size={12} color="#a78bfa" /> {booking.date}
-              </span>
-            )}
-            {booking.time && (
-              <span style={{ display: 'flex', alignItems: 'center', gap: '0.28rem', color: 'var(--color-text-secondary, #94a3b8)', fontSize: '0.73rem', fontFamily: 'Plus Jakarta Sans, sans-serif' }}>
-                <Clock size={12} color="#a78bfa" /> {booking.time}
-              </span>
-            )}
-            {booking.location && (
-              <span style={{ display: 'flex', alignItems: 'center', gap: '0.28rem', color: 'var(--color-text-secondary, #94a3b8)', fontSize: '0.73rem', fontFamily: 'Plus Jakarta Sans, sans-serif' }}>
-                <MapPin size={12} color="#a78bfa" /> {booking.location}
-              </span>
-            )}
-            {String(booking.paymentStatus || '').startsWith('paid') ? (
-              <span style={{ marginLeft: 'auto', background: 'rgba(16,185,129,0.12)', border: '1px solid rgba(16,185,129,0.28)', borderRadius: 20, padding: '0.12rem 0.5rem', fontSize: '0.67rem', fontWeight: 800, color: '#34d399', fontFamily: 'Plus Jakarta Sans, sans-serif' }}>
-                ✓ PAID
-              </span>
-            ) : (
-              <span style={{ marginLeft: 'auto', background: 'rgba(245,185,66,0.12)', border: '1px solid rgba(245,185,66,0.28)', borderRadius: 20, padding: '0.12rem 0.5rem', fontSize: '0.67rem', fontWeight: 800, color: '#f5b942', fontFamily: 'Plus Jakarta Sans, sans-serif' }}>
-                ⏳ PENDING
-              </span>
-            )}
-          </div>
-        </div>
-
-        {/* ── Messages ────────────────────────────────────────────────────────── */}
+        {/* ── MESSAGE THREAD AREA ── */}
         <div
           ref={messagesContainerRef}
           onScroll={handleScroll}
-          style={{ flex: 1, overflowY: 'auto', padding: '0.9rem 1rem', display: 'flex', flexDirection: 'column', gap: '0.3rem' }}
+          style={{
+            flex: 1,
+            overflowY: 'auto',
+            WebkitOverflowScrolling: 'touch',
+            background: palette.threadBg,
+            padding: '1rem 1rem 0.75rem',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '0.35rem',
+          }}
         >
           {loading ? (
             <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
@@ -304,21 +515,47 @@ export const BookingChatSheet = ({ booking, currentUserEmail, viewerRole, isOpen
               />
             </div>
           ) : error ? (
-            <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '0.55rem', color: '#f87171', textAlign: 'center', padding: '2rem' }}>
-              <span style={{ fontSize: '1.6rem' }}>⚠️</span>
-              <span style={{ fontSize: '0.82rem', fontFamily: 'Plus Jakarta Sans, sans-serif', maxWidth: 260, lineHeight: 1.5 }}>{error}</span>
+            <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '0.65rem', color: '#ef4444', textAlign: 'center', padding: '2rem' }}>
+              <span style={{ fontSize: '0.86rem', fontWeight: 600, maxWidth: 280, lineHeight: 1.5 }}>{error}</span>
+              <button
+                type="button"
+                onClick={() => fetchMessages(false)}
+                style={{
+                  background: palette.surfaceMuted,
+                  border: `1px solid ${palette.border}`,
+                  color: palette.textPrimary,
+                  borderRadius: '999px',
+                  padding: '0.45rem 1rem',
+                  fontSize: '0.78rem',
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                }}
+              >
+                Retry
+              </button>
             </div>
           ) : messages.length === 0 ? (
-            <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '0.8rem', textAlign: 'center', padding: '2.5rem 1.5rem' }}>
-              <div style={{ width: 64, height: 64, borderRadius: '50%', background: 'rgba(167,139,250,0.08)', border: '2px solid rgba(167,139,250,0.18)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                <MessageSquare size={28} color="#a78bfa" />
+            <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '0.85rem', textAlign: 'center', padding: '2rem 1.25rem' }}>
+              <div
+                style={{
+                  width: 62,
+                  height: 62,
+                  borderRadius: '20px',
+                  background: palette.accentSoft,
+                  border: `1.5px solid ${palette.accentBorder}`,
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
+              >
+                <MessageSquare size={26} color={palette.accent} />
               </div>
               <div>
-                <div style={{ fontFamily: 'Plus Jakarta Sans, sans-serif', fontWeight: 800, fontSize: '0.92rem', color: 'var(--color-text-primary, #f1f5f9)', marginBottom: '0.4rem' }}>
-                  Start the conversation
+                <div style={{ fontFamily: 'var(--font-heading, Plus Jakarta Sans)', fontWeight: 800, fontSize: '1rem', color: palette.textPrimary, marginBottom: '0.35rem' }}>
+                  Message {otherParty}
                 </div>
-                <div style={{ fontFamily: 'Plus Jakarta Sans, sans-serif', fontSize: '0.78rem', color: 'var(--color-text-secondary, #64748b)', lineHeight: 1.6, maxWidth: 260 }}>
-                  Send a message to your {isCustomer ? 'specialist' : 'client'} about this {booking.service} appointment.
+                <div style={{ fontFamily: 'var(--font-body, Inter)', fontSize: '0.8rem', color: palette.textSecondary, lineHeight: 1.55, maxWidth: 290 }}>
+                  Coordinate timing, studio directions, or prep notes for your {booking.service || 'appointment'}.
                 </div>
               </div>
             </div>
@@ -326,29 +563,46 @@ export const BookingChatSheet = ({ booking, currentUserEmail, viewerRole, isOpen
             groupedItems.map((item, idx) => {
               if (item.type === 'date-divider') {
                 return (
-                  <div key={`div-${idx}`} style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', margin: '0.55rem 0' }}>
-                    <div style={{ flex: 1, height: 1, background: 'var(--color-border, rgba(255,255,255,0.07))' }} />
-                    <span style={{ fontSize: '0.67rem', fontWeight: 700, color: 'var(--color-text-secondary, #64748b)', fontFamily: 'Plus Jakarta Sans, sans-serif', whiteSpace: 'nowrap', letterSpacing: '0.04em' }}>
+                  <div key={`div-${idx}`} style={{ display: 'flex', justifyContent: 'center', margin: '0.75rem 0 0.5rem' }}>
+                    <span
+                      style={{
+                        background: palette.surfaceMuted,
+                        border: `1px solid ${palette.border}`,
+                        borderRadius: '999px',
+                        padding: '0.2rem 0.7rem',
+                        fontSize: '0.67rem',
+                        fontWeight: 700,
+                        color: palette.textSecondary,
+                        fontFamily: 'var(--font-heading, Plus Jakarta Sans)',
+                      }}
+                    >
                       {item.label}
                     </span>
-                    <div style={{ flex: 1, height: 1, background: 'var(--color-border, rgba(255,255,255,0.07))' }} />
                   </div>
                 );
               }
 
-              const msg       = item;
-              const isSystem  = msg.senderRole === 'system';
-              const isSelf    = (isCustomer && msg.senderRole === 'customer') || (!isCustomer && msg.senderRole === 'specialist');
+              const msg = item;
+              const isSystem = msg.senderRole === 'system';
+              const isSelf = (isCustomer && msg.senderRole === 'customer') || (!isCustomer && msg.senderRole === 'specialist');
 
               if (isSystem) {
                 return (
-                  <div key={msg._id || idx} style={{ display: 'flex', justifyContent: 'center', margin: '0.35rem 0' }}>
-                    <div style={{
-                      background: 'rgba(167,139,250,0.07)', border: '1px solid rgba(167,139,250,0.15)',
-                      borderRadius: 12, padding: '0.45rem 0.75rem', maxWidth: '88%',
-                      fontSize: '0.72rem', color: '#c4b5fd', fontFamily: 'Plus Jakarta Sans, sans-serif',
-                      textAlign: 'center', lineHeight: 1.55,
-                    }}>
+                  <div key={msg._id || idx} style={{ display: 'flex', justifyContent: 'center', margin: '0.4rem 0' }}>
+                    <div
+                      style={{
+                        background: palette.systemBg,
+                        border: `1px solid ${palette.systemBorder}`,
+                        borderRadius: '12px',
+                        padding: '0.45rem 0.8rem',
+                        maxWidth: '88%',
+                        fontSize: '0.74rem',
+                        color: palette.systemText,
+                        fontWeight: 600,
+                        textAlign: 'center',
+                        lineHeight: 1.5,
+                      }}
+                    >
                       {msg.text}
                     </div>
                   </div>
@@ -356,36 +610,66 @@ export const BookingChatSheet = ({ booking, currentUserEmail, viewerRole, isOpen
               }
 
               return (
-                <div key={msg._id || idx} style={{ display: 'flex', flexDirection: 'column', alignItems: isSelf ? 'flex-end' : 'flex-start', marginBottom: '0.12rem' }}>
+                <div
+                  key={msg._id || idx}
+                  style={{
+                    display: 'flex',
+                    flexDirection: 'column',
+                    alignItems: isSelf ? 'flex-end' : 'flex-start',
+                    marginBottom: '0.3rem',
+                  }}
+                >
                   {!isSelf && (
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.28rem', marginBottom: '0.18rem', marginLeft: '0.15rem' }}>
-                      <div style={{ width: 18, height: 18, borderRadius: '50%', background: 'rgba(167,139,250,0.12)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                        <User size={10} color="#a78bfa" />
-                      </div>
-                      <span style={{ fontSize: '0.67rem', fontWeight: 700, color: 'var(--color-text-secondary, #64748b)', fontFamily: 'Plus Jakarta Sans, sans-serif' }}>
-                        {msg.sender}
-                      </span>
-                    </div>
+                    <span
+                      style={{
+                        fontSize: '0.68rem',
+                        fontWeight: 700,
+                        color: palette.textMuted,
+                        marginBottom: '0.2rem',
+                        marginLeft: '0.35rem',
+                        fontFamily: 'var(--font-heading, Plus Jakarta Sans)',
+                      }}
+                    >
+                      {msg.sender || otherParty}
+                    </span>
                   )}
-                  <div style={{
-                    maxWidth: '78%',
-                    padding: '0.6rem 0.9rem',
-                    borderRadius: isSelf ? '18px 18px 4px 18px' : '18px 18px 18px 4px',
-                    background: isSelf
-                      ? 'linear-gradient(135deg, #7c3aed 0%, #6d28d9 100%)'
-                      : 'var(--color-surface, rgba(255,255,255,0.06))',
-                    border: isSelf ? 'none' : '1px solid var(--color-border, rgba(255,255,255,0.08))',
-                    color: isSelf ? '#fff' : 'var(--color-text-primary, #f1f5f9)',
-                    fontSize: '0.86rem',
-                    fontFamily: "'Plus Jakarta Sans', sans-serif",
-                    lineHeight: 1.55,
-                    wordBreak: 'break-word',
-                    boxShadow: isSelf ? '0 4px 14px rgba(109,40,217,0.3)' : 'none',
-                  }}>
-                    {msg.text}
-                  </div>
-                  <div style={{ fontSize: '0.63rem', color: 'var(--color-text-secondary, #475569)', fontFamily: 'Plus Jakarta Sans, sans-serif', marginTop: '0.18rem', [isSelf ? 'marginRight' : 'marginLeft']: '0.18rem' }}>
-                    {formatTime(msg.createdAt)}
+
+                  <div
+                    className={!isDark && isSelf ? 'keep-white' : undefined}
+                    style={{
+                      maxWidth: '78%',
+                      padding: '0.65rem 0.9rem',
+                      borderRadius: isSelf ? '18px 18px 4px 18px' : '18px 18px 18px 4px',
+                      background: isSelf ? palette.bubbleSentBg : palette.bubbleReceivedBg,
+                      border: isSelf ? 'none' : `1px solid ${palette.bubbleReceivedBorder}`,
+                      color: isSelf ? palette.bubbleSentText : palette.textPrimary,
+                      fontSize: '0.88rem',
+                      fontFamily: 'var(--font-body, Inter)',
+                      lineHeight: 1.48,
+                      wordBreak: 'break-word',
+                      boxShadow: isSelf
+                        ? '0 4px 14px rgba(212, 175, 55, 0.25)'
+                        : isDark
+                        ? '0 2px 8px rgba(0, 0, 0, 0.25)'
+                        : '0 2px 8px rgba(15, 23, 42, 0.05)',
+                    }}
+                  >
+                    <div>{msg.text}</div>
+                    <div
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'flex-end',
+                        gap: '0.25rem',
+                        marginTop: '0.25rem',
+                        fontSize: '0.63rem',
+                        fontWeight: 600,
+                        color: isSelf ? palette.bubbleSentMeta : palette.textMuted,
+                      }}
+                    >
+                      <span>{formatTime(msg.createdAt)}</span>
+                      {isSelf && <Check size={11} strokeWidth={2.8} />}
+                    </div>
                   </div>
                 </div>
               );
@@ -394,35 +678,85 @@ export const BookingChatSheet = ({ booking, currentUserEmail, viewerRole, isOpen
           <div ref={messagesEndRef} />
         </div>
 
-        {/* ── Scroll-to-bottom FAB ─────────────────────────────────────────────── */}
+        {/* ── Scroll-to-bottom FAB ── */}
         {showScrollBtn && (
           <button
+            type="button"
+            className={!isDark ? 'keep-white' : undefined}
             onClick={() => scrollToBottom()}
+            aria-label="Scroll to latest message"
             style={{
-              position: 'absolute', bottom: 80, right: 16,
-              width: 36, height: 36, borderRadius: '50%',
-              background: 'linear-gradient(135deg, #7c3aed, #6d28d9)',
-              border: 'none', color: '#fff', cursor: 'pointer',
-              display: 'flex', alignItems: 'center', justifyContent: 'center',
-              boxShadow: '0 4px 14px rgba(109,40,217,0.45)',
-              animation: 'bcsFadeIn 0.2s ease',
+              position: 'absolute',
+              bottom: 122,
+              right: 16,
+              width: 38,
+              height: 38,
+              borderRadius: '50%',
+              background: palette.bubbleSentBg,
+              border: 'none',
+              color: palette.bubbleSentText,
+              cursor: 'pointer',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              boxShadow: '0 6px 18px rgba(212, 175, 55, 0.35)',
+              zIndex: 4,
             }}
           >
             <ChevronDown size={18} />
           </button>
         )}
 
-        {/* ── Input bar ───────────────────────────────────────────────────────── */}
-        <div style={{
-          padding: '0.7rem 1rem',
-          borderTop: '1px solid var(--color-border, rgba(255,255,255,0.07))',
-          background: 'var(--color-card, #0d0f18)',
-          flexShrink: 0,
-          paddingBottom: 'max(0.7rem, env(safe-area-inset-bottom))',
-        }}>
-          <div style={{ display: 'flex', alignItems: 'flex-end', gap: '0.55rem' }}>
+        {/* ── QUICK REPLIES + INPUT DOCK ── */}
+        <div
+          style={{
+            borderTop: `1px solid ${palette.border}`,
+            background: palette.composerBg,
+            flexShrink: 0,
+            paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom))',
+          }}
+        >
+          {/* Quick Suggestion Chips */}
+          <div
+            style={{
+              display: 'flex',
+              gap: '0.45rem',
+              overflowX: 'auto',
+              scrollbarWidth: 'none',
+              padding: '0.55rem 0.9rem 0.35rem',
+              WebkitOverflowScrolling: 'touch',
+            }}
+          >
+            {quickReplies.map((reply) => (
+              <button
+                key={reply}
+                type="button"
+                onClick={() => handleSend(reply)}
+                disabled={sending || loading}
+                style={{
+                  background: palette.chipBg,
+                  border: `1px solid ${palette.border}`,
+                  borderRadius: '999px',
+                  padding: '0.32rem 0.72rem',
+                  fontSize: '0.72rem',
+                  fontWeight: 600,
+                  color: palette.textSecondary,
+                  whiteSpace: 'nowrap',
+                  cursor: sending || loading ? 'not-allowed' : 'pointer',
+                  flexShrink: 0,
+                  touchAction: 'manipulation',
+                }}
+              >
+                {reply}
+              </button>
+            ))}
+          </div>
+
+          {/* Input Row */}
+          <div style={{ display: 'flex', alignItems: 'flex-end', gap: '0.55rem', padding: '0.35rem 0.9rem 0' }}>
             <textarea
               ref={inputRef}
+              className="bcs-composer-input"
               value={inputText}
               onChange={(e) => setInputText(e.target.value)}
               onKeyDown={handleKeyDown}
@@ -431,60 +765,57 @@ export const BookingChatSheet = ({ booking, currentUserEmail, viewerRole, isOpen
               disabled={sending || loading}
               style={{
                 flex: 1,
-                background: 'var(--color-surface, rgba(255,255,255,0.05))',
-                border: '1.5px solid var(--color-border, rgba(255,255,255,0.09))',
-                borderRadius: '16px',
-                padding: '0.65rem 1rem',
-                color: 'var(--color-text-primary, #f1f5f9)',
-                fontSize: '0.87rem',
-                fontFamily: "'Plus Jakarta Sans', sans-serif",
+                background: palette.inputBg,
+                border: `1.5px solid ${palette.border}`,
+                borderRadius: '20px',
+                padding: '0.68rem 1rem',
+                color: palette.textPrimary,
+                fontSize: '16px',
+                fontFamily: 'var(--font-body, Inter)',
                 outline: 'none',
                 resize: 'none',
-                maxHeight: '100px',
+                maxHeight: '110px',
                 overflowY: 'auto',
-                lineHeight: 1.5,
-                transition: 'border-color 0.2s',
+                lineHeight: 1.4,
               }}
-              onFocus={(e) => { e.target.style.borderColor = 'rgba(167,139,250,0.55)'; }}
-              onBlur={(e) => { e.target.style.borderColor = 'var(--color-border, rgba(255,255,255,0.09))'; }}
+              onFocus={(e) => { e.target.style.borderColor = palette.accentBorder; }}
+              onBlur={(e) => { e.target.style.borderColor = palette.border; }}
             />
             <button
-              onClick={handleSend}
+              type="button"
+              className={!isDark && inputText.trim() && !sending ? 'keep-white' : undefined}
+              onClick={() => handleSend()}
               disabled={!inputText.trim() || sending || loading}
+              aria-label="Send message"
               style={{
-                width: 44, height: 44, borderRadius: '50%',
-                background: inputText.trim() && !sending
-                  ? 'linear-gradient(135deg, #7c3aed, #6d28d9)'
-                  : 'rgba(255,255,255,0.05)',
-                border: 'none',
-                color: inputText.trim() && !sending ? '#fff' : 'var(--color-text-secondary, #475569)',
+                width: 44,
+                height: 44,
+                borderRadius: '50%',
+                background: inputText.trim() && !sending ? palette.bubbleSentBg : palette.surfaceMuted,
+                border: inputText.trim() && !sending ? 'none' : `1px solid ${palette.border}`,
+                color: inputText.trim() && !sending ? palette.bubbleSentText : palette.textMuted,
                 cursor: inputText.trim() && !sending ? 'pointer' : 'not-allowed',
-                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
                 flexShrink: 0,
-                transition: 'background 0.2s, box-shadow 0.2s, transform 0.12s',
-                boxShadow: inputText.trim() && !sending ? '0 4px 14px rgba(109,40,217,0.4)' : 'none',
+                boxShadow: inputText.trim() && !sending ? '0 4px 14px rgba(212, 175, 55, 0.35)' : 'none',
+                transition: 'transform 0.12s ease',
               }}
-              onMouseDown={(e) => { if (inputText.trim()) e.currentTarget.style.transform = 'scale(0.88)'; }}
-              onMouseUp={(e) => { e.currentTarget.style.transform = ''; }}
-              onMouseLeave={(e) => { e.currentTarget.style.transform = ''; }}
             >
-              {sending
-                ? <Loader2 size={18} style={{ animation: 'bcsSpin 1s linear infinite' }} />
-                : <Send size={18} />
-              }
+              {sending ? <Loader2 size={18} style={{ animation: 'bcsSpin 1s linear infinite' }} /> : <Send size={18} />}
             </button>
-          </div>
-          <div style={{ textAlign: 'center', fontSize: '0.62rem', color: 'var(--color-text-secondary, #475569)', marginTop: '0.35rem', fontFamily: 'Plus Jakarta Sans, sans-serif' }}>
-            Enter to send · Shift+Enter for new line
           </div>
         </div>
       </div>
 
       <style>{`
-        @keyframes bcsSlideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
-        @keyframes bcsFadeIn  { from { opacity: 0; } to { opacity: 1; } }
-        @keyframes bcsSpin    { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+        @keyframes bcsPanelEnter { from { opacity: 0; transform: translate3d(0, 14px, 0); } to { opacity: 1; transform: none; } }
+        @keyframes bcsSpin       { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
       `}</style>
-    </>
+    </div>
   );
+
+  if (typeof document === 'undefined') return panelContent;
+  return createPortal(panelContent, document.body);
 };
