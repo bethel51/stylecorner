@@ -39,7 +39,6 @@ export const CustomerDashboard = () => {
   const [loadingExperts, setLoadingExperts] = useState(false);
   const [chatBooking, setChatBooking] = useState(null); // booking opened in chat sheet
   const [passBooking, setPassBooking] = useState(null); // booking opened in pass & calendar modal
-  const [overviewRange, setOverviewRange] = useState('month'); // 'month' | 'quarter' | 'all'
 
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [deletingAccount, setDeletingAccount] = useState(false);
@@ -160,28 +159,7 @@ export const CustomerDashboard = () => {
 
   useEffect(() => { fetchData(); fetchLocalExperts(); }, []);
 
-  // Timeframe-filtered Overview stats (This month | Last 3 months | All time)
-  const isWithinOverviewRange = (item) => {
-    if (overviewRange === 'all') return true;
-    const rawDate = item?.createdAt || item?.date;
-    if (!rawDate) return true;
-    const parsed = new Date(rawDate);
-    if (Number.isNaN(parsed.getTime())) return true;
-    const now = new Date();
-    if (overviewRange === 'month') {
-      const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
-      return parsed >= startOfMonth;
-    }
-    if (overviewRange === 'quarter') {
-      const ninetyDaysAgo = new Date(now.getTime() - 90 * 24 * 60 * 60 * 1000);
-      return parsed >= ninetyDaysAgo;
-    }
-    return true;
-  };
-
-  const overviewBookings = bookings.filter(isWithinOverviewRange);
-  const overviewOrders = orders.filter(isWithinOverviewRange);
-  const overviewCompletedCount = overviewBookings.filter((b) => b.status === 'completed').length;
+  const completedCount = bookings.filter((b) => b.status === 'completed').length;
 
   // Section label style helper
   const sectionLabel = {
@@ -667,47 +645,22 @@ export const CustomerDashboard = () => {
             SECTION 2 — OVERVIEW STATS TILES
         ══════════════════════════════════════════════ */}
         <div style={{ marginBottom: '1.35rem' }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.8rem' }}>
-            <h3 style={{
-              fontFamily: 'var(--font-heading)',
-              fontSize: '1.08rem',
-              fontWeight: 800,
-              color: 'var(--color-text-primary)',
-              margin: 0,
-              letterSpacing: '-0.02em',
-            }}>
-              Overview
-            </h3>
-
-            <select
-              aria-label="Filter overview period"
-              value={overviewRange}
-              onChange={(e) => setOverviewRange(e.target.value)}
-              style={{
-                background: 'var(--color-surface)',
-                border: '1px solid var(--color-border)',
-                borderRadius: '12px',
-                padding: '0.38rem 0.72rem',
-                fontFamily: 'var(--font-heading)',
-                fontSize: '0.76rem',
-                fontWeight: 600,
-                color: 'var(--color-text-secondary)',
-                cursor: 'pointer',
-                outline: 'none',
-                boxShadow: 'var(--shadow-sm)',
-              }}
-            >
-              <option value="month">This month</option>
-              <option value="quarter">Last 3 months</option>
-              <option value="all">All time</option>
-            </select>
-          </div>
+          <h3 style={{
+            fontFamily: 'var(--font-heading)',
+            fontSize: '1.08rem',
+            fontWeight: 800,
+            color: 'var(--color-text-primary)',
+            margin: '0 0 0.8rem',
+            letterSpacing: '-0.02em',
+          }}>
+            Overview
+          </h3>
 
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: '0.6rem' }}>
             {[
               {
                 label: 'Bookings',
-                value: overviewBookings.length,
+                value: bookings.length,
                 bg: isDark ? 'rgba(245, 185, 66, 0.08)' : '#fcf5ea',
                 border: isDark ? 'rgba(245, 185, 66, 0.18)' : 'rgba(217, 154, 30, 0.14)',
                 iconBg: isDark ? 'rgba(245, 185, 66, 0.16)' : '#f8ead2',
@@ -718,7 +671,7 @@ export const CustomerDashboard = () => {
               },
               {
                 label: 'Orders',
-                value: overviewOrders.length,
+                value: orders.length,
                 bg: isDark ? 'rgba(56, 189, 248, 0.08)' : '#eef5fc',
                 border: isDark ? 'rgba(56, 189, 248, 0.18)' : 'rgba(56, 189, 248, 0.16)',
                 iconBg: isDark ? 'rgba(56, 189, 248, 0.16)' : '#dbeafe',
@@ -737,7 +690,7 @@ export const CustomerDashboard = () => {
               },
               {
                 label: 'Completed',
-                value: overviewCompletedCount,
+                value: completedCount,
                 bg: isDark ? 'rgba(16, 185, 129, 0.09)' : '#eaf8ef',
                 border: isDark ? 'rgba(16, 185, 129, 0.22)' : 'rgba(16, 185, 129, 0.16)',
                 iconBg: isDark ? 'rgba(16, 185, 129, 0.18)' : '#d1fae5',
