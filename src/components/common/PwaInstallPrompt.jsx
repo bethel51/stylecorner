@@ -1,7 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { Download, X, Smartphone, Sparkles, Check } from 'lucide-react';
+import { useAuth } from '../../context/AuthContext';
 
 export const PwaInstallPrompt = () => {
+  const { isAuthenticated } = useAuth();
   const [deferredPrompt, setDeferredPrompt] = useState(null);
   const [showPrompt, setShowPrompt] = useState(false);
   const [installed, setInstalled] = useState(false);
@@ -60,7 +62,7 @@ export const PwaInstallPrompt = () => {
       className="keep-white"
       style={{
         position: 'fixed',
-        bottom: 'calc(65px + env(safe-area-inset-bottom))',
+        bottom: isAuthenticated ? 'calc(72px + env(safe-area-inset-bottom))' : 'max(16px, env(safe-area-inset-bottom))',
         left: '50%',
         transform: 'translateX(-50%)',
         width: 'calc(100% - 2rem)',

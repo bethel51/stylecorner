@@ -413,6 +413,11 @@ p {
     padding-bottom: calc(var(--bottom-nav-height, 70px) + env(safe-area-inset-bottom, 20px) + 2.5rem) !important;
   }
 
+  .no-bottom-nav .page-content,
+  .no-bottom-nav .page-scroll-container {
+    padding-bottom: max(1.25rem, env(safe-area-inset-bottom, 16px)) !important;
+  }
+
   /* Prevent any inline-wide divs from causing horizontal scroll */
   .page-content > * {
     max-width: 100%;

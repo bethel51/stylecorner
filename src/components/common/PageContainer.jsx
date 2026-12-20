@@ -21,7 +21,7 @@ export const PageContainer = ({
   const showBottomNav = !hideNav && isAuthenticated;
 
   return (
-    <div className="app-viewport desktop-expanded">
+    <div className={`app-viewport desktop-expanded${!showBottomNav ? ' no-bottom-nav' : ''}`}>
       {!hideHeader && (
         <AppHeader
           title={title}

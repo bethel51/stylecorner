@@ -57,8 +57,8 @@ export const DesktopFooter = () => {
               <MapPin size={20} color="var(--color-accent)" />
             </div>
             <div>
-              <div className="footer-strip-title">Lagos & Ibadan Hubs</div>
-              <div className="footer-strip-desc">Top-rated local salons & home services</div>
+              <div className="footer-strip-title">Studio &amp; Home Service</div>
+              <div className="footer-strip-desc">Verified studios &amp; mobile visits near your address</div>
             </div>
           </div>
 
