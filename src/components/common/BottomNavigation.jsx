@@ -10,6 +10,9 @@ export const BottomNavigation = () => {
   const location = useLocation();
   const { isAuthenticated, role, showToast } = useAuth();
 
+  // Only render the mobile bottom navigation bar after the user is logged in
+  if (!isAuthenticated) return null;
+
   const handleBookClick = () => {
     if (isAuthenticated && (role === 'staff' || role === 'admin')) {
       if (role === 'admin') {
