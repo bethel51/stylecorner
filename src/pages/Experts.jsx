@@ -318,6 +318,7 @@ export const Experts = () => {
                     style={{ width: '100%', height: '100%' }}
                   />
                   <button
+                    className="keep-white"
                     onClick={(e) => toggleFavorite(stylist.id, e)}
                     style={{
                       position: 'absolute',

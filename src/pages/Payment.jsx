@@ -461,7 +461,7 @@ export const Payment = () => {
             </div>
 
             <button
-              type="button" onClick={handlePaystackCheckout} disabled={submitting}
+              type="button" className="keep-white" onClick={handlePaystackCheckout} disabled={submitting}
               style={{
                 width: '100%', padding: '1rem', borderRadius: '16px', fontSize: '0.95rem', fontWeight: 800,
                 display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem',
@@ -504,6 +504,7 @@ export const Payment = () => {
                   />
                   <button
                     type="button"
+                    className="keep-white"
                     onClick={() => handleVerifyBookingReference()}
                     disabled={submitting || !bookingRefInput.trim()}
                     style={{
@@ -555,7 +556,7 @@ export const Payment = () => {
             </div>
 
             <button
-              type="button" onClick={handlePaystackCheckout} disabled={submitting}
+              type="button" className="keep-white" onClick={handlePaystackCheckout} disabled={submitting}
               style={{
                 width: '100%', padding: '1rem', borderRadius: '16px', fontSize: '0.95rem', fontWeight: 800,
                 display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem',
@@ -598,6 +599,7 @@ export const Payment = () => {
                   />
                   <button
                     type="button"
+                    className="keep-white"
                     onClick={() => handleVerifyBookingReference()}
                     disabled={submitting || !bookingRefInput.trim()}
                     style={{
@@ -649,9 +651,9 @@ export const Payment = () => {
                     onClick={() => setTopupAmount(String(chip))}
                     style={{
                       flex: 1, minWidth: '70px', padding: '0.5rem 0.3rem', borderRadius: '10px',
-                      border: topupAmount === String(chip) ? '1.5px solid #F5B942' : '1px solid rgba(255,255,255,0.1)',
-                      background: topupAmount === String(chip) ? '#F5B942' : 'rgba(255,255,255,0.04)',
-                      color: topupAmount === String(chip) ? '#0C0E14' : '#FFFFFF',
+                      border: topupAmount === String(chip) ? '1.5px solid #F5B942' : '1px solid var(--color-border, rgba(255,255,255,0.1))',
+                      background: topupAmount === String(chip) ? '#F5B942' : 'var(--color-card-surface, rgba(255,255,255,0.04))',
+                      color: topupAmount === String(chip) ? '#0C0E14' : 'var(--color-text-primary, #FFFFFF)',
                       fontFamily: 'Plus Jakarta Sans', fontWeight: 800, fontSize: '0.78rem', cursor: 'pointer'
                     }}
                   >

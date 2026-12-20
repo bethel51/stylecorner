@@ -255,6 +255,7 @@ export const Store = () => {
           <Search size={17} color="#64748b" style={{ flexShrink: 0 }} />
           <input
             type="text"
+            className="search-pill-input"
             style={{
               flex: 1,
               background: 'transparent',
@@ -396,6 +397,7 @@ export const Store = () => {
               Verified premium beauty essentials for radiant skin and healthy hair.
             </p>
             <button
+              className="keep-white"
               onClick={() => {
                 setActiveCategory('All');
                 setSearchQuery('');
@@ -544,6 +546,7 @@ export const Store = () => {
                   )}
 
                   <button
+                    className="keep-white"
                     onClick={(e) => toggleFavorite(p.id, e)}
                     style={{
                       position: 'absolute',

@@ -1,4 +1,4 @@
-import React, { Suspense, lazy, useRef } from 'react';
+import React, { Suspense, lazy, useEffect, useRef } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import { CartProvider } from './context/CartContext';
@@ -171,6 +171,14 @@ const PageTransition = ({ children }) => {
 PageTransition._lastIdx = undefined;
 
 export const App = () => {
+  // Warm core tab chunks in background after initial paint so navigation feels instant
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      ['/customer-dashboard', '/services', '/store', '/booking', '/profile', '/experts', '/my-bookings'].forEach(preloadRoute);
+    }, 1200);
+    return () => clearTimeout(timer);
+  }, []);
+
   return (
     <ThemeProvider>
       <AuthProvider>

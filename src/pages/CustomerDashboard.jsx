@@ -367,6 +367,7 @@ export const CustomerDashboard = () => {
                     {/* Complete Payment button — shown when payment not yet done */}
                     {!String(upcoming.paymentStatus || '').startsWith('paid') && upcoming.status !== 'cancelled' && upcoming.status !== 'rejected' && (
                       <button
+                        className="keep-white"
                         onClick={() => navigate('/payment', {
                           state: {
                             bookingId: upcoming._id,
@@ -522,6 +523,7 @@ export const CustomerDashboard = () => {
             </p>
             <button
               type="button"
+              className="keep-white"
               onClick={(e) => {
                 e.stopPropagation();
                 navigate('/booking');
@@ -559,6 +561,7 @@ export const CustomerDashboard = () => {
             <img
               src="/images/hero-beauty-service.jpg"
               alt="Book a Beauty Service"
+              decoding="async"
               style={{
                 width: '100%',
                 height: '100%',
@@ -649,6 +652,7 @@ export const CustomerDashboard = () => {
             <img
               src="/images/store-beauty-banner.jpg"
               alt="Beauty Store Collection"
+              decoding="async"
               style={{
                 width: '100%',
                 height: '100%',
@@ -917,6 +921,7 @@ export const CustomerDashboard = () => {
                   <img
                     src={cat.image}
                     alt={cat.label}
+                    decoding="async"
                     style={{
                       width: '100%',
                       height: '100%',

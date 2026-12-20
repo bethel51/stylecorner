@@ -338,6 +338,7 @@ export const ProductDetail = () => {
 
           {/* Wishlist Button */}
           <button
+            className="keep-white"
             onClick={() => {
               const next = toggleFavorite(id);
               setIsWishlisted(next);
@@ -573,6 +574,7 @@ export const ProductDetail = () => {
             </button>
 
             <button
+              className="keep-white"
               onClick={handleBuyNow}
               style={{
                 width: '100%',

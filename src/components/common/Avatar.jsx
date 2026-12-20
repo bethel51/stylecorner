@@ -65,6 +65,7 @@ export const Avatar = ({
           alt={name}
           crossOrigin="anonymous"
           referrerPolicy="no-referrer"
+          decoding="async"
           onError={() => setImgError(true)}
           style={{
             width: '100%',
