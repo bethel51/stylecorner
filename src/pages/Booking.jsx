@@ -966,6 +966,7 @@ export const Booking = () => {
                     <img
                       src={s.image}
                       alt={s.title}
+                      decoding="async"
                       style={{
                         width: '56px',
                         height: '56px',

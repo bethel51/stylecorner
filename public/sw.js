@@ -1,11 +1,25 @@
-const CACHE_NAME = 'style-corner-v73';
+const CACHE_NAME = 'style-corner-v74';
 const PRECACHE_ASSETS = [
   '/',
   '/index.html',
   '/offline.html',
   '/manifest.json',
   '/pwa-icon-192.png',
-  '/pwa-icon-512.png'
+  '/pwa-icon-512.png',
+  '/images/hero-beauty-service.jpg',
+  '/images/store-beauty-banner.jpg',
+  '/images/categories/barber.jpg',
+  '/images/categories/hair.jpg',
+  '/images/categories/nails.jpg',
+  '/images/categories/lashes.jpg',
+  '/images/categories/makeup.jpg',
+  '/images/categories/wigs.jpg',
+  '/images/crafts/barber.jpg',
+  '/images/crafts/hair_braider.jpg',
+  '/images/crafts/lash_tech.jpg',
+  '/images/crafts/makeup_artist.jpg',
+  '/images/crafts/nail_tech.jpg',
+  '/images/crafts/wig_installer.jpg'
 ];
 
 // 1. Install Event — Pre-cache critical app shell and skip waiting immediately
@@ -81,7 +95,32 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Static Assets (Hashed JS/CSS, images, fonts)
+  // Image requests (local /images/ and CDN images from Cloudinary/Unsplash) — Cache-First for instant paint
+  const isImageRequest =
+    event.request.destination === 'image' ||
+    url.pathname.startsWith('/images/') ||
+    url.hostname.includes('res.cloudinary.com') ||
+    url.hostname.includes('images.unsplash.com');
+
+  if (isImageRequest) {
+    event.respondWith(
+      caches.match(event.request).then((cachedResponse) => {
+        if (cachedResponse) {
+          return cachedResponse;
+        }
+        return fetch(event.request).then((networkResponse) => {
+          if (networkResponse && (networkResponse.status === 200 || networkResponse.type === 'opaque')) {
+            const resClone = networkResponse.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, resClone));
+          }
+          return networkResponse;
+        });
+      })
+    );
+    return;
+  }
+
+  // Static Assets (Hashed JS/CSS, fonts)
   event.respondWith(
     caches.match(event.request).then((cachedResponse) => {
       const fetchPromise = fetch(event.request).then((networkResponse) => {

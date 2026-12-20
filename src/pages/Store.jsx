@@ -430,6 +430,8 @@ export const Store = () => {
             <OptimizedImage
               src="https://images.unsplash.com/photo-1620916566398-39f1143ab7be?auto=format&fit=crop&w=300&q=80"
               alt="Promo Cosmetics"
+              loading="eager"
+              optimizeWidth={320}
               style={{ width: '100%', height: '100%', objectFit: 'cover' }}
             />
           </div>
@@ -488,7 +490,7 @@ export const Store = () => {
               gap: '0.85rem',
             }}
           >
-            {filteredProducts.map((p) => (
+            {filteredProducts.map((p, idx) => (
               <div
                 key={p.id}
                 onClick={() => navigate(`/product/${p.id}`)}
@@ -521,6 +523,8 @@ export const Store = () => {
                   <OptimizedImage
                     src={p.image}
                     alt={p.title}
+                    loading={idx < 4 ? 'eager' : 'lazy'}
+                    optimizeWidth={420}
                     style={{ width: '100%', height: '100%', objectFit: 'cover' }}
                   />
 

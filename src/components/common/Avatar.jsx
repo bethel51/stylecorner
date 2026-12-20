@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { optimizeImageUrl } from '../../utils/imageOptimizer';
 
 /**
  * Luxury Initials & Profile Avatar Component
@@ -35,8 +36,9 @@ export const Avatar = ({
   const initials = getInitials(name);
   const calculatedFontSize = fontSize || `${Math.max(12, Math.round(size * 0.38))}px`;
 
-  // Safely extract URL if src is a string or an object with url/secure_url
+  // Safely extract URL and serve crisp sized thumbnail via CDN transforms
   const rawUrl = typeof src === 'string' ? src.trim() : (src?.url || src?.secure_url || '');
+  const optimizedUrl = optimizeImageUrl(rawUrl, Math.max(140, size * 2));
 
   // If a valid image URL is supplied and hasn't errored
   const hasValidImage = Boolean(rawUrl && rawUrl.length > 0 && !imgError && !rawUrl.includes('photo-1534528741775-53994a69daeb'));
@@ -61,7 +63,7 @@ export const Avatar = ({
         }}
       >
         <img
-          src={rawUrl}
+          src={optimizedUrl}
           alt={name}
           crossOrigin="anonymous"
           referrerPolicy="no-referrer"

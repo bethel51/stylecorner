@@ -34,6 +34,7 @@ import { useTheme } from '../context/ThemeContext';
 import { api } from '../services/api';
 import { uploadToCloudinary } from '../services/cloudinary';
 import { normalizeExpertServices, parsePriceNumber } from '../utils/serviceCategories';
+import { optimizeImageUrl } from '../utils/imageOptimizer';
 import { preloadRoute } from '../App';
 
 const normalizeServices = (rawServices, fallbackSpecialties = []) => {
@@ -963,10 +964,11 @@ export const ExpertProfile = () => {
                           }}
                         >
                           <img
-                            src={imgUrl}
+                            src={optimizeImageUrl(imgUrl, 420)}
                             alt={title}
                             style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
                             loading="lazy"
+                            decoding="async"
                           />
 
                           {/* Service Tag */}
@@ -1224,8 +1226,9 @@ export const ExpertProfile = () => {
               }}
             >
               <img
-                src={activePortfolioModal.imageUrl || activePortfolioModal.url}
+                src={optimizeImageUrl(activePortfolioModal.imageUrl || activePortfolioModal.url, 900)}
                 alt={activePortfolioModal.title || 'Lookbook sample'}
+                decoding="async"
                 style={{ width: '100%', height: '100%', maxHeight: '320px', objectFit: 'contain', display: 'block' }}
               />
             </div>

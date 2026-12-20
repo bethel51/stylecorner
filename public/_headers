@@ -2,6 +2,10 @@
 /assets/*
   Cache-Control: public, max-age=31536000, immutable
 
+## Cache static UI & category images for fast loads
+/images/*
+  Cache-Control: public, max-age=604800, stale-while-revalidate=86400
+
 ## Never cache index.html — always serve fresh so new chunk names load correctly
 /index.html
   Cache-Control: no-cache, no-store, must-revalidate

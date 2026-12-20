@@ -25,6 +25,7 @@ import { getFavorites, toggleFavorite as toggleFavUtil, subscribeToFavorites } f
 import { StyleCornerLoader } from '../components/common/StyleCornerLoader';
 import { Avatar } from '../components/common/Avatar';
 import { useTheme } from '../context/ThemeContext';
+import { optimizeImageUrl } from '../utils/imageOptimizer';
 
 export const Gallery = () => {
   const navigate = useNavigate();
@@ -538,7 +539,7 @@ export const Gallery = () => {
               boxSizing: 'border-box',
             }}
           >
-            {filteredItems.map((item) => {
+            {filteredItems.map((item, idx) => {
               const isLiked = Boolean(favorites[item.id]);
 
               return (
@@ -567,9 +568,10 @@ export const Gallery = () => {
                     }}
                   >
                     <img
-                      src={item.image}
+                      src={optimizeImageUrl(item.image, 560)}
                       alt={item.title}
-                      loading="lazy"
+                      loading={idx < 4 ? 'eager' : 'lazy'}
+                      decoding="async"
                       style={{
                         width: '100%',
                         height: '100%',

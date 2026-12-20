@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
+import { optimizeImageUrl } from '../../utils/imageOptimizer';
 
 export const OptimizedImage = ({
   src,
@@ -9,11 +10,25 @@ export const OptimizedImage = ({
   onMouseEnter,
   onMouseLeave,
   loading = 'lazy',
+  fetchPriority,
+  optimizeWidth = 600,
   fallbackSrc,
-  aspectRatio,
 }) => {
+  const optimizedSrc = optimizeImageUrl(src, optimizeWidth);
+  const imgRef = useRef(null);
   const [isLoaded, setIsLoaded] = useState(false);
   const [hasError, setHasError] = useState(false);
+
+  // Immediately mark cached images as loaded with zero skeleton/opacity delay
+  useEffect(() => {
+    setHasError(false);
+    const el = imgRef.current;
+    if (el && el.complete && el.naturalWidth > 0) {
+      setIsLoaded(true);
+    } else {
+      setIsLoaded(false);
+    }
+  }, [optimizedSrc]);
 
   const handleLoad = () => {
     setIsLoaded(true);
@@ -27,9 +42,6 @@ export const OptimizedImage = ({
   const defaultStyle = {
     position: 'relative',
     overflow: 'hidden',
-    willChange: 'opacity',
-    transform: 'translateZ(0)',
-    backfaceVisibility: 'hidden',
     ...style,
   };
 
@@ -37,7 +49,7 @@ export const OptimizedImage = ({
 
   const displaySrc = hasError
     ? (fallbackSrc || DEFAULT_FALLBACK)
-    : src;
+    : optimizedSrc;
 
   return (
     <div
@@ -49,9 +61,11 @@ export const OptimizedImage = ({
     >
       {!isLoaded && <div className="image-skeleton-shimmer" />}
       <img
+        ref={imgRef}
         src={displaySrc}
         alt={alt}
         loading={loading}
+        fetchPriority={fetchPriority}
         decoding="async"
         onLoad={handleLoad}
         onError={handleError}
@@ -60,9 +74,8 @@ export const OptimizedImage = ({
           height: '100%',
           objectFit: style.objectFit || 'cover',
           opacity: isLoaded ? 1 : 0,
-          transition: 'opacity 0.25s cubic-bezier(0.16, 1, 0.3, 1), transform 0.25s cubic-bezier(0.16, 1, 0.3, 1)',
+          transition: isLoaded ? 'opacity 0.16s ease-out' : 'none',
           display: 'block',
-          transform: 'translateZ(0)',
         }}
       />
     </div>
