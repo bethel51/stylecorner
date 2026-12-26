@@ -128,8 +128,9 @@ export const CustomerDashboard = () => {
         const mapExpert = (s) => ({
           id: s._id,
           name: `${s.firstname || ''} ${s.lastname || ''}`.trim() || 'Verified Specialist',
+          businessName: s.businessName || '',
           title: s.title || (s.services?.[0]?.name) || (s.specialties?.[0]) || 'Specialist',
-          avatar: s.avatarUrl || '',
+          avatar: s.avatarUrl || s.profileImage || s.avatar || '',
           location: formatUserAddress(s) || 'Verified Studio',
           rating: s.rating || 5.0,
         });
@@ -180,33 +181,56 @@ export const CustomerDashboard = () => {
       <div className="customer-dashboard-container">
 
         {/* ── Greeting Header ── */}
-        <div style={{ marginBottom: '1.15rem' }}>
-          <h1 style={{
-            fontFamily: 'var(--font-heading)',
-            fontSize: 'clamp(1.42rem, 5vw, 1.72rem)',
-            fontWeight: 800,
-            color: 'var(--color-text-primary)',
-            margin: '0 0 0.25rem',
-            letterSpacing: '-0.03em',
-            lineHeight: 1.2,
-          }}>
-            {(() => {
-              const hour = new Date().getHours();
-              const greeting = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
-              const name = user?.firstname || user?.email?.split('@')[0] || 'there';
-              return `${greeting}, ${name} 👋`;
-            })()}
-          </h1>
-          <p style={{
-            fontFamily: 'var(--font-body)',
-            color: 'var(--color-text-secondary)',
-            fontSize: '0.86rem',
-            margin: 0,
-            fontWeight: 400,
-            lineHeight: 1.45,
-          }}>
-            Here's what's happening with your StyleCorner.
-          </p>
+        <div style={{ marginBottom: '1.15rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.85rem' }}>
+          <div style={{ minWidth: 0, flex: 1 }}>
+            <h1 style={{
+              fontFamily: 'var(--font-heading)',
+              fontSize: 'clamp(1.42rem, 5vw, 1.72rem)',
+              fontWeight: 800,
+              color: 'var(--color-text-primary)',
+              margin: '0 0 0.25rem',
+              letterSpacing: '-0.03em',
+              lineHeight: 1.2,
+            }}>
+              {(() => {
+                const hour = new Date().getHours();
+                const greeting = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
+                const name = user?.firstname || user?.email?.split('@')[0] || 'there';
+                return `${greeting}, ${name} 👋`;
+              })()}
+            </h1>
+            <p style={{
+              fontFamily: 'var(--font-body)',
+              color: 'var(--color-text-secondary)',
+              fontSize: '0.86rem',
+              margin: 0,
+              fontWeight: 400,
+              lineHeight: 1.45,
+            }}>
+              Here's what's happening with your StyleCorner.
+            </p>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => navigate('/profile')}
+            aria-label="My Profile"
+            style={{
+              background: 'none',
+              border: 'none',
+              padding: 0,
+              cursor: 'pointer',
+              flexShrink: 0,
+              borderRadius: '50%',
+            }}
+          >
+            <Avatar
+              src={user?.avatarUrl || user?.profileImage || ''}
+              name={`${user?.firstname || ''} ${user?.lastname || ''}`.trim() || user?.email || 'Member'}
+              size={46}
+              borderRadius="50%"
+            />
+          </button>
         </div>
 
 
@@ -422,11 +446,19 @@ export const CustomerDashboard = () => {
                       upcoming.stylistAvatar ||
                       upcoming.stylistImage ||
                       upcoming.stylistId?.avatarUrl ||
-                      localExperts.find(
-                        (e) =>
-                          (upcoming.stylistId && String(e.id) === String(upcoming.stylistId)) ||
-                          (upcoming.stylist && e.name.toLowerCase() === upcoming.stylist.toLowerCase())
-                      )?.avatar ||
+                      localExperts.find((e) => {
+                        const upcomingSid =
+                          upcoming.stylistId && typeof upcoming.stylistId === 'object'
+                            ? upcoming.stylistId._id
+                            : upcoming.stylistId;
+                        const targetStylist = (upcoming.stylist || '').trim().toLowerCase();
+                        return (
+                          (upcomingSid && String(e.id) === String(upcomingSid)) ||
+                          (targetStylist &&
+                            (e.name.toLowerCase() === targetStylist ||
+                              (e.businessName || '').trim().toLowerCase() === targetStylist))
+                        );
+                      })?.avatar ||
                       ''
                     }
                     name={upcoming.stylist || 'Stylist'}
@@ -1051,7 +1083,7 @@ export const CustomerDashboard = () => {
                   </div>
                   {/* Name */}
                   <span style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '0.8rem', fontWeight: 700, color: 'var(--color-text-primary)', lineHeight: 1.2, wordBreak: 'break-word' }}>
-                    {expert.name.split(' ')[0]}
+                    {expert.businessName || expert.name}
                   </span>
                   {/* Title */}
                   <span style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '0.68rem', color: 'var(--color-text-muted)', lineHeight: 1.3, wordBreak: 'break-word' }}>

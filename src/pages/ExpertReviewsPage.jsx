@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { PageContainer } from '../components/common/PageContainer';
 import { StyleCornerLoader } from '../components/common/StyleCornerLoader';
+import { Avatar } from '../components/common/Avatar';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import { api } from '../services/api';
@@ -431,25 +432,12 @@ export const ExpertReviewsPage = () => {
                   {/* Top row: Client info & Star Rating */}
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.75rem', gap: '0.5rem' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-                      <div
-                        style={{
-                          width: '42px',
-                          height: '42px',
-                          borderRadius: '12px',
-                          background: 'linear-gradient(135deg, rgba(245, 185, 66, 0.25) 0%, rgba(245, 185, 66, 0.08) 100%)',
-                          border: '1px solid rgba(245, 185, 66, 0.35)',
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          color: '#f5b942',
-                          fontFamily: 'Plus Jakarta Sans',
-                          fontWeight: 800,
-                          fontSize: '0.88rem',
-                          flexShrink: 0,
-                        }}
-                      >
-                        {clientInitials}
-                      </div>
+                      <Avatar
+                        src={r.customerAvatar || ''}
+                        name={r.customerName || 'Verified Client'}
+                        size={42}
+                        borderRadius="12px"
+                      />
                       <div>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexWrap: 'wrap' }}>
                           <span style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '0.98rem', fontWeight: 800, color: isDark ? '#ffffff' : '#0F172A' }}>

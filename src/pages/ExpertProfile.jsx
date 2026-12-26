@@ -143,20 +143,26 @@ export const ExpertProfile = () => {
             matched = pool.find((s) => s._id && String(s._id) === queryId);
           }
           if (!matched && searchLower) {
-            // 1. Exact full name match
+            // 1. Exact full name, businessName, or _id match
             matched = pool.find((s) => {
               const fullName = `${s.firstname || ''} ${s.lastname || ''}`.trim().toLowerCase();
-              return fullName === searchLower || (s._id && String(s._id).toLowerCase() === searchLower);
+              const bizName = (s.businessName || '').trim().toLowerCase();
+              return (
+                fullName === searchLower ||
+                bizName === searchLower ||
+                (s._id && String(s._id).toLowerCase() === searchLower)
+              );
             });
             // 2. Exact first name match
             if (!matched) {
               matched = pool.find((s) => s.firstname && s.firstname.trim().toLowerCase() === searchLower);
             }
-            // 3. Fallback prefix match on full name
+            // 3. Fallback prefix match on full name or businessName
             if (!matched) {
               matched = pool.find((s) => {
                 const fullName = `${s.firstname || ''} ${s.lastname || ''}`.trim().toLowerCase();
-                return fullName.startsWith(searchLower);
+                const bizName = (s.businessName || '').trim().toLowerCase();
+                return fullName.startsWith(searchLower) || bizName.startsWith(searchLower);
               });
             }
           }
@@ -192,7 +198,7 @@ export const ExpertProfile = () => {
                 const merged = {
                   ...dynamicProfile,
                   ...parsed,
-                  avatar: matched?.avatarUrl || user?.avatarUrl || parsed.avatar || dynamicProfile.avatar || '',
+                  avatar: matched?.avatarUrl || matched?.profileImage || (isViewingMyself ? user?.avatarUrl : '') || parsed.avatar || dynamicProfile.avatar || '',
                   businessName: matched?.businessName || dynamicProfile.businessName || parsed.businessName || '',
                   services: normalizeServices(
                     Array.isArray(matched.services) && matched.services.length > 0 ? matched.services : parsed.services,
@@ -584,25 +590,27 @@ export const ExpertProfile = () => {
               fontSize="1.65rem"
             />
             {isViewingMyself && (
-              <input type="file" accept="image/*" onChange={handleUploadAvatar} style={{ display: 'none' }} />
+              <>
+                <input type="file" accept="image/*" onChange={handleUploadAvatar} style={{ display: 'none' }} />
+                <div style={{
+                  position: 'absolute',
+                  bottom: 0,
+                  right: 0,
+                  width: '24px',
+                  height: '24px',
+                  borderRadius: '50%',
+                  background: '#f5b942',
+                  color: '#0c0e14',
+                  border: isDark ? '2px solid #151822' : '2px solid #ffffff',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  boxShadow: '0 2px 6px rgba(0,0,0,0.4)'
+                }}>
+                  <Upload size={10} />
+                </div>
+              </>
             )}
-            <div style={{
-              position: 'absolute',
-              bottom: 0,
-              right: 0,
-              width: '24px',
-              height: '24px',
-              borderRadius: '50%',
-              background: '#f5b942',
-              color: '#0c0e14',
-              border: isDark ? '2px solid #151822' : '2px solid #ffffff',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              boxShadow: '0 2px 6px rgba(0,0,0,0.4)'
-            }}>
-              <Upload size={10} />
-            </div>
           </label>
         </div>
 
@@ -1053,10 +1061,18 @@ export const ExpertProfile = () => {
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
                 {reviewsList.map((rev) => (
                   <div key={rev._id} style={{ background: isDark ? '#10131b' : '#f8fafc', border: isDark ? '1px solid rgba(255,255,255,0.06)' : '1px solid rgba(0,0,0,0.06)', borderRadius: '14px', padding: '0.75rem 0.85rem' }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.3rem' }}>
-                      <span style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '0.82rem', fontWeight: 800, color: isDark ? '#ffffff' : '#0F172A' }}>
-                        {rev.customerName}
-                      </span>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.4rem', gap: '0.5rem' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', minWidth: 0 }}>
+                        <Avatar
+                          src={rev.customerAvatar || ''}
+                          name={rev.customerName || 'Client'}
+                          size={28}
+                          borderRadius="50%"
+                        />
+                        <span style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '0.82rem', fontWeight: 800, color: isDark ? '#ffffff' : '#0F172A', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                          {rev.customerName}
+                        </span>
+                      </div>
                       <div style={{ display: 'flex', gap: '2px' }}>
                         {[1, 2, 3, 4, 5].map((s) => (
                           <Star key={s} size={11} fill={s <= rev.rating ? '#f5b942' : 'none'} color={s <= rev.rating ? '#f5b942' : '#475569'} />

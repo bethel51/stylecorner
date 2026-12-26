@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { PageContainer } from '../components/common/PageContainer';
 import { StyleCornerLoader } from '../components/common/StyleCornerLoader';
+import { Avatar } from '../components/common/Avatar';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import { api } from '../services/api';
@@ -516,28 +517,35 @@ export const ExpertCheckInPage = () => {
                     flexWrap: 'wrap',
                   }}
                 >
-                  <div style={{ minWidth: 0, flex: 1 }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap', marginBottom: '0.2rem' }}>
-                      <User size={13} color={goldText} />
-                      <strong style={{ fontSize: '0.88rem', color: textPrimary, fontFamily: 'Plus Jakarta Sans' }}>
-                        {b.clientName || 'Confirmed Client'}
-                      </strong>
-                      {b.paymentStatus === 'paid' && (
-                        <span style={{ fontSize: '0.62rem', fontWeight: 800, color: '#10b981', background: 'rgba(16, 185, 129, 0.12)', padding: '0.1rem 0.45rem', borderRadius: '50px' }}>
-                          PAID
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', minWidth: 0, flex: 1 }}>
+                    <Avatar
+                      src={b.clientAvatar || ''}
+                      name={b.clientName || 'Confirmed Client'}
+                      size={40}
+                      borderRadius="12px"
+                    />
+                    <div style={{ minWidth: 0, flex: 1 }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap', marginBottom: '0.2rem' }}>
+                        <strong style={{ fontSize: '0.88rem', color: textPrimary, fontFamily: 'Plus Jakarta Sans' }}>
+                          {b.clientName || 'Confirmed Client'}
+                        </strong>
+                        {b.paymentStatus === 'paid' && (
+                          <span style={{ fontSize: '0.62rem', fontWeight: 800, color: '#10b981', background: 'rgba(16, 185, 129, 0.12)', padding: '0.1rem 0.45rem', borderRadius: '50px' }}>
+                            PAID
+                          </span>
+                        )}
+                      </div>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', fontSize: '0.74rem', color: textSecondary, flexWrap: 'wrap' }}>
+                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.25rem' }}>
+                          <Scissors size={11} color={goldText} /> {b.service}
                         </span>
-                      )}
-                    </div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', fontSize: '0.74rem', color: textSecondary, flexWrap: 'wrap' }}>
-                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.25rem' }}>
-                        <Scissors size={11} color={goldText} /> {b.service}
-                      </span>
-                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.25rem' }}>
-                        <Calendar size={11} /> {b.date}
-                      </span>
-                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.25rem' }}>
-                        <Clock size={11} /> {b.time}
-                      </span>
+                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.25rem' }}>
+                          <Calendar size={11} /> {b.date}
+                        </span>
+                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.25rem' }}>
+                          <Clock size={11} /> {b.time}
+                        </span>
+                      </div>
                     </div>
                   </div>
 

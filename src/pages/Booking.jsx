@@ -343,7 +343,7 @@ export const Booking = () => {
               role: s.title || s.roleTitle || primaryCategory,
               title: s.title || '',
               rating: s.rating || 5.0,
-              image: s.avatarUrl || s.profileImage || '',
+              image: s.avatarUrl || s.profileImage || s.avatar || '',
               state: s.state || '',
               lga: s.lga || '',
               address: s.businessAddress || s.address || s.location || '',
@@ -379,8 +379,12 @@ export const Booking = () => {
           }
           if (!target && queryStylist) {
             const qLower = queryStylist.trim().toLowerCase();
-            // 1. Exact full name match
-            target = sorted.find((m) => m.name.toLowerCase() === qLower);
+            // 1. Exact full name or businessName match
+            target = sorted.find(
+              (m) =>
+                m.name.toLowerCase() === qLower ||
+                (m.businessName && m.businessName.trim().toLowerCase() === qLower)
+            );
             // 2. Exact first name match if unambiguous
             if (!target) {
               target = sorted.find((m) => m.name.toLowerCase().split(' ')[0] === qLower);
@@ -388,7 +392,7 @@ export const Booking = () => {
             // 3. Fallback word match
             if (!target) {
               target = sorted.find((m) => {
-                const words = m.name.toLowerCase().split(/\s+/);
+                const words = `${m.name} ${m.businessName || ''}`.toLowerCase().split(/\s+/);
                 return words.includes(qLower);
               });
             }

@@ -254,9 +254,11 @@ async function createPaidBookingRecord(rawBookingData, reqUser, paymentStatus) {
     const stylistSearchQueries = [];
     if (isValidStylistId) stylistSearchQueries.push({ _id: stylistId });
     if (stylist) {
-      const firstName = stylist.trim().split(' ')[0];
+      const cleanStylist = stylist.trim();
+      const firstName = cleanStylist.split(' ')[0];
+      stylistSearchQueries.push({ businessName: new RegExp('^' + escapeRegex(cleanStylist) + '$', 'i') });
       stylistSearchQueries.push({ firstname: new RegExp('^' + escapeRegex(firstName) + '$', 'i') });
-      stylistSearchQueries.push({ firstname: new RegExp(escapeRegex(stylist.trim()), 'i') });
+      stylistSearchQueries.push({ firstname: new RegExp(escapeRegex(cleanStylist), 'i') });
     }
     if (stylistSearchQueries.length > 0) {
       const matchedSpecialist = await User.findOne({
@@ -266,6 +268,9 @@ async function createPaidBookingRecord(rawBookingData, reqUser, paymentStatus) {
       if (matchedSpecialist) {
         if (!resolvedStylistEmail) resolvedStylistEmail = matchedSpecialist.email;
         if (!resolvedStylistId) resolvedStylistId = matchedSpecialist._id;
+        if (!rawBookingData.stylistAvatar && matchedSpecialist.avatarUrl) {
+          rawBookingData.stylistAvatar = matchedSpecialist.avatarUrl;
+        }
       }
     }
   }
@@ -946,8 +951,13 @@ app.put('/api/users/profile', authenticateToken, async (req, res) => {
       }
 
       if ((updatedUser.role === 'staff' || updatedUser.role === 'expert') && avatarUrl !== undefined) {
+        const stylistOr = [{ stylistId: updatedUser._id }, { stylistEmail: emailRegex }];
+        if (fullName) stylistOr.push({ stylist: new RegExp('^' + escapeRegex(fullName) + '$', 'i') });
+        if (updatedUser.businessName) {
+          stylistOr.push({ stylist: new RegExp('^' + escapeRegex(updatedUser.businessName.trim()) + '$', 'i') });
+        }
         await Booking.updateMany(
-          { $or: [{ stylistId: updatedUser._id }, { stylistEmail: emailRegex }] },
+          { $or: stylistOr },
           { $set: { stylistAvatar: updatedUser.avatarUrl || '' } }
         ).catch(() => {});
       }
@@ -1649,9 +1659,9 @@ app.get('/api/bookings', authenticateToken, async (req, res) => {
       query = paidFilter;
     }
 
-    const bookings = await Booking.find(query).populate('stylistId', 'avatarUrl firstname lastname').sort({ createdAt: -1 });
+    const bookings = await Booking.find(query).populate('stylistId', 'avatarUrl firstname lastname businessName').sort({ createdAt: -1 });
 
-    // Batch-fetch live client user records so updated phone numbers, names, and avatars always appear on bookings
+    // Batch-fetch live client & specialist user records so updated names, phones, and avatars always appear on bookings
     const uniqueClientEmails = [...new Set(
       bookings
         .map((b) => (b.clientEmail || '').trim().toLowerCase())
@@ -1667,6 +1677,18 @@ app.get('/api/bookings', authenticateToken, async (req, res) => {
       });
     }
 
+    const staffDocs = await User.find({ role: { $in: ['staff', 'expert'] } })
+      .select('email firstname lastname businessName avatarUrl')
+      .lean();
+    const staffByEmail = new Map();
+    const staffByName = new Map();
+    staffDocs.forEach((st) => {
+      if (st.email) staffByEmail.set(st.email.trim().toLowerCase(), st);
+      const full = `${st.firstname || ''} ${st.lastname || ''}`.trim().toLowerCase();
+      if (full) staffByName.set(full, st);
+      if (st.businessName) staffByName.set(st.businessName.trim().toLowerCase(), st);
+    });
+
     // Backfill any missing checkInCode and resolve live specialist & client details
     const enriched = await Promise.all(bookings.map(async (b) => {
       if (!b.checkInCode) {
@@ -1677,6 +1699,13 @@ app.get('/api/bookings', authenticateToken, async (req, res) => {
       const bObj = b.toObject ? b.toObject() : { ...b };
       if (bObj.stylistId && typeof bObj.stylistId === 'object' && bObj.stylistId.avatarUrl) {
         bObj.stylistAvatar = bObj.stylistId.avatarUrl;
+      } else {
+        const matchedStaff =
+          (bObj.stylistEmail && staffByEmail.get(String(bObj.stylistEmail).trim().toLowerCase())) ||
+          (bObj.stylist && staffByName.get(String(bObj.stylist).trim().toLowerCase()));
+        if (matchedStaff?.avatarUrl) {
+          bObj.stylistAvatar = matchedStaff.avatarUrl;
+        }
       }
       const clientUser = clientUsersMap.get((bObj.clientEmail || '').trim().toLowerCase());
       if (clientUser) {
@@ -2942,10 +2971,39 @@ app.post('/api/reviews', authenticateToken, async (req, res) => {
 // Get reviews for a specific specialist
 app.get('/api/reviews/specialist/:name', async (req, res) => {
   try {
-    const reviews = await Review.find({
-      stylistName: new RegExp('^' + req.params.name.trim() + '$', 'i')
-    }).sort({ createdAt: -1 }).lean();
-    res.status(200).json(reviews);
+    const rawParam = (req.params.name || '').trim();
+    const nameMatchQueries = [{ stylistName: new RegExp('^' + escapeRegex(rawParam) + '$', 'i') }];
+    const matchedStaff = await User.findOne({
+      role: { $in: ['staff', 'expert'] },
+      $or: [
+        { businessName: new RegExp('^' + escapeRegex(rawParam) + '$', 'i') },
+        { firstname: new RegExp('^' + escapeRegex(rawParam.split(' ')[0] || '') + '$', 'i') },
+      ],
+    }).select('firstname lastname businessName').lean();
+    if (matchedStaff) {
+      const fullName = `${matchedStaff.firstname || ''} ${matchedStaff.lastname || ''}`.trim();
+      if (fullName) nameMatchQueries.push({ stylistName: new RegExp('^' + escapeRegex(fullName) + '$', 'i') });
+      if (matchedStaff.businessName) {
+        nameMatchQueries.push({ stylistName: new RegExp('^' + escapeRegex(matchedStaff.businessName.trim()) + '$', 'i') });
+      }
+    }
+
+    const reviews = await Review.find({ $or: nameMatchQueries }).sort({ createdAt: -1 }).lean();
+    const reviewerEmails = [...new Set(reviews.map((r) => (r.customerEmail || '').trim().toLowerCase()).filter(Boolean))];
+    const avatarByEmail = new Map();
+    if (reviewerEmails.length > 0) {
+      const reviewerDocs = await User.find({
+        email: { $in: reviewerEmails.map((em) => new RegExp('^' + escapeRegex(em) + '$', 'i')) }
+      }).select('email avatarUrl').lean();
+      reviewerDocs.forEach((u) => {
+        if (u?.email && u?.avatarUrl) avatarByEmail.set(u.email.trim().toLowerCase(), u.avatarUrl);
+      });
+    }
+    const enrichedReviews = reviews.map((r) => ({
+      ...r,
+      customerAvatar: avatarByEmail.get((r.customerEmail || '').trim().toLowerCase()) || '',
+    }));
+    res.status(200).json(enrichedReviews);
   } catch (error) {
     console.error('Fetch specialist reviews error:', error);
     res.status(500).json({ error: 'Failed to fetch reviews' });

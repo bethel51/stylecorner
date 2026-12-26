@@ -37,7 +37,10 @@ export const Avatar = ({
   const calculatedFontSize = fontSize || `${Math.max(12, Math.round(size * 0.38))}px`;
 
   // Safely extract URL and serve crisp sized thumbnail via CDN transforms
-  const rawUrl = typeof src === 'string' ? src.trim() : (src?.url || src?.secure_url || '');
+  const rawUrl =
+    typeof src === 'string'
+      ? src.trim()
+      : (src?.avatarUrl || src?.avatar || src?.profileImage || src?.url || src?.secure_url || '');
   const optimizedUrl = optimizeImageUrl(rawUrl, Math.max(140, size * 2));
 
   // If a valid image URL is supplied and hasn't errored
@@ -65,7 +68,6 @@ export const Avatar = ({
         <img
           src={optimizedUrl}
           alt={name}
-          crossOrigin="anonymous"
           referrerPolicy="no-referrer"
           decoding="async"
           onError={() => setImgError(true)}
@@ -73,6 +75,7 @@ export const Avatar = ({
             width: '100%',
             height: '100%',
             objectFit: 'cover',
+            objectPosition: 'center 20%',
             display: 'block',
           }}
           loading="lazy"

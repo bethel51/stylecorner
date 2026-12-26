@@ -1495,14 +1495,21 @@ export const AdminDashboard = () => {
                     }}
                   >
                     <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: '0.65rem', flexWrap: 'wrap', gap: '0.5rem' }}>
-                      <div>
-                        <div style={{ fontSize: '0.98rem', fontWeight: 700, color: '#0f172a', fontFamily: 'Plus Jakarta Sans' }}>
-                          {b.serviceName || b.service || 'Grooming Service'}
-                        </div>
-                        <div style={{ fontSize: '0.76rem', color: '#9a6404', fontWeight: 600, marginTop: '0.15rem', display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '0.4rem' }}>
-                          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
-                            <Users size={12} /> {b.clientName || b.user?.firstname || 'Guest'} {b.phone || b.clientPhone ? `· ${b.phone || b.clientPhone}` : ''}
-                          </span>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', minWidth: 0 }}>
+                        <Avatar
+                          src={b.clientAvatar || b.user?.avatarUrl || ''}
+                          name={b.clientName || b.user?.firstname || 'Guest'}
+                          size={42}
+                          borderRadius="50%"
+                        />
+                        <div style={{ minWidth: 0 }}>
+                          <div style={{ fontSize: '0.98rem', fontWeight: 700, color: '#0f172a', fontFamily: 'Plus Jakarta Sans' }}>
+                            {b.serviceName || b.service || 'Grooming Service'}
+                          </div>
+                          <div style={{ fontSize: '0.76rem', color: '#9a6404', fontWeight: 600, marginTop: '0.15rem', display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '0.4rem' }}>
+                            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
+                              <Users size={12} /> {b.clientName || b.user?.firstname || 'Guest'} {b.phone || b.clientPhone ? `· ${b.phone || b.clientPhone}` : ''}
+                            </span>
                           {(b.phone || b.clientPhone) && (
                             <span style={{ display: 'inline-flex', gap: '0.3rem' }}>
                               <button
@@ -1524,13 +1531,22 @@ export const AdminDashboard = () => {
                             </span>
                           )}
                         </div>
+                        </div>
                       </div>
                       <StatusBadge status={b.status || 'pending'} />
                     </div>
 
-                    <div style={{ display: 'flex', gap: '1rem', fontSize: '0.76rem', color: '#475569', marginBottom: '0.85rem', flexWrap: 'wrap' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', fontSize: '0.76rem', color: '#475569', marginBottom: '0.85rem', flexWrap: 'wrap' }}>
                       <span><Clock size={12} style={{ verticalAlign: 'middle', marginRight: '3px', color: '#b47806' }} />{b.date || 'TBD'} at {b.time || 'TBD'}</span>
-                      <span><Sparkles size={12} style={{ verticalAlign: 'middle', marginRight: '3px', color: '#b47806' }} />Stylist: {b.stylist || 'Any'}</span>
+                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
+                        <Avatar
+                          src={b.stylistAvatar || b.stylistId?.avatarUrl || ''}
+                          name={b.stylist || 'Stylist'}
+                          size={22}
+                          borderRadius="50%"
+                        />
+                        <span>Stylist: {b.stylist || 'Any'}</span>
+                      </span>
                     </div>
 
                     <div style={{ display: 'flex', gap: '0.45rem', flexWrap: 'wrap', paddingTop: '0.65rem', borderTop: '1px solid rgba(15, 23, 42, 0.08)' }}>
@@ -2566,10 +2582,32 @@ export const AdminDashboard = () => {
 
             <div style={{ display: 'grid', gap: '0.5rem', fontSize: '0.83rem', color: '#334155', marginBottom: '1rem', backgroundColor: '#f8fafc', padding: '0.85rem', borderRadius: '12px', border: '1px solid rgba(15, 23, 42, 0.08)' }}>
               <div><span style={{ color: '#64748b', fontSize: '0.72rem', fontWeight: 600, textTransform: 'uppercase' }}>Service</span><br /><strong style={{ color: '#0f172a' }}>{selectedBooking.serviceName || selectedBooking.service}</strong></div>
-              <div><span style={{ color: '#64748b', fontSize: '0.72rem', fontWeight: 600, textTransform: 'uppercase' }}>Client</span><br />{selectedBooking.clientName || selectedBooking.user?.firstname || 'Guest'}</div>
+              <div>
+                <span style={{ color: '#64748b', fontSize: '0.72rem', fontWeight: 600, textTransform: 'uppercase' }}>Client</span>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', marginTop: '0.2rem' }}>
+                  <Avatar
+                    src={selectedBooking.clientAvatar || selectedBooking.user?.avatarUrl || ''}
+                    name={selectedBooking.clientName || selectedBooking.user?.firstname || 'Guest'}
+                    size={26}
+                    borderRadius="50%"
+                  />
+                  <span>{selectedBooking.clientName || selectedBooking.user?.firstname || 'Guest'}</span>
+                </div>
+              </div>
               <div><span style={{ color: '#64748b', fontSize: '0.72rem', fontWeight: 600, textTransform: 'uppercase' }}>Email</span><br />{selectedBooking.clientEmail || selectedBooking.email || 'N/A'}</div>
               <div><span style={{ color: '#64748b', fontSize: '0.72rem', fontWeight: 600, textTransform: 'uppercase' }}>Phone</span><br />{selectedBooking.phone || selectedBooking.clientPhone || 'N/A'}</div>
-              <div><span style={{ color: '#64748b', fontSize: '0.72rem', fontWeight: 600, textTransform: 'uppercase' }}>Stylist</span><br /><span style={{ color: '#9a6404', fontWeight: 700 }}>{selectedBooking.stylist || 'Verified Specialist'}</span></div>
+              <div>
+                <span style={{ color: '#64748b', fontSize: '0.72rem', fontWeight: 600, textTransform: 'uppercase' }}>Stylist</span>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', marginTop: '0.2rem' }}>
+                  <Avatar
+                    src={selectedBooking.stylistAvatar || selectedBooking.stylistId?.avatarUrl || ''}
+                    name={selectedBooking.stylist || 'Verified Specialist'}
+                    size={26}
+                    borderRadius="50%"
+                  />
+                  <span style={{ color: '#9a6404', fontWeight: 700 }}>{selectedBooking.stylist || 'Verified Specialist'}</span>
+                </div>
+              </div>
               <div><span style={{ color: '#64748b', fontSize: '0.72rem', fontWeight: 600, textTransform: 'uppercase' }}>Date & Time</span><br />{selectedBooking.date || 'TBD'} at {selectedBooking.time || 'TBD'}</div>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}><span style={{ color: '#64748b', fontSize: '0.72rem', fontWeight: 600, textTransform: 'uppercase' }}>Status: </span><StatusBadge status={selectedBooking.status || 'pending'} /></div>
             </div>

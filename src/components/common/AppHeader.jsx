@@ -7,7 +7,7 @@ import { useTheme } from '../../context/ThemeContext';
 import { api } from '../../services/api';
 import { ImagePreviewModal } from './ImagePreviewModal';
 import { NotificationSheet } from './NotificationSheet';
-import { OptimizedImage } from './OptimizedImage';
+import { Avatar } from './Avatar';
 import { preloadRoute } from '../../App';
 
 let cachedUnreadState = { count: 0, fetchedAt: 0, userId: null };
@@ -230,29 +230,15 @@ export const AppHeader = ({ title, showBack, onOpenAiMatcher, onOpenCart }) => {
             aria-label="User Profile"
             title={isAuthenticated ? "View Profile" : "Sign In"}
           >
-            {user?.avatarUrl ? (
-              <OptimizedImage
-                src={user.avatarUrl}
-                alt={user?.firstname || 'User Profile'}
-                style={{
-                  width: '100%',
-                  height: '100%',
-                  objectFit: 'cover',
-                  borderRadius: '50%',
-                }}
+            {isAuthenticated ? (
+              <Avatar
+                src={user?.avatarUrl || user?.profileImage || ''}
+                name={`${user?.firstname || ''} ${user?.lastname || ''}`.trim() || user?.email || 'User'}
+                size={38}
+                borderRadius="50%"
+                border="none"
+                style={{ width: '100%', height: '100%' }}
               />
-            ) : (user?.firstname && typeof user.firstname === 'string') ? (
-              <span
-                style={{
-                  fontFamily: 'Plus Jakarta Sans',
-                  fontWeight: 800,
-                  fontSize: '0.82rem',
-                  color: '#f5b942',
-                  textTransform: 'uppercase',
-                }}
-              >
-                {user.firstname.charAt(0)}
-              </span>
             ) : (
               <User size={17} color="#f5b942" />
             )}

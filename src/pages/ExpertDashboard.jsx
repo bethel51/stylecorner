@@ -1930,21 +1930,29 @@ export const ExpertDashboard = () => {
                       }}
                     >
                       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.55rem', flexWrap: 'wrap', gap: '0.5rem' }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
-                          <span style={{
-                            background: goldColor,
-                            color: '#0c0e14',
-                            borderRadius: '50px',
-                            padding: '0.15rem 0.55rem',
-                            fontSize: '0.68rem',
-                            fontWeight: 800,
-                            fontFamily: 'Plus Jakarta Sans',
-                          }}>
-                            Action Required
-                          </span>
-                          <span style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '0.92rem', fontWeight: 800, color: textPrimary }}>
-                            {pendingBookings[0].clientName || 'New Client Booking'}
-                          </span>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', minWidth: 0 }}>
+                          <Avatar
+                            src={pendingBookings[0].clientAvatar || ''}
+                            name={pendingBookings[0].clientName || 'New Client Booking'}
+                            size={36}
+                            borderRadius="50%"
+                          />
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexWrap: 'wrap', minWidth: 0 }}>
+                            <span style={{
+                              background: goldColor,
+                              color: '#0c0e14',
+                              borderRadius: '50px',
+                              padding: '0.15rem 0.55rem',
+                              fontSize: '0.68rem',
+                              fontWeight: 800,
+                              fontFamily: 'Plus Jakarta Sans',
+                            }}>
+                              Action Required
+                            </span>
+                            <span style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '0.92rem', fontWeight: 800, color: textPrimary }}>
+                              {pendingBookings[0].clientName || 'New Client Booking'}
+                            </span>
+                          </div>
                         </div>
                         <span style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '1rem', fontWeight: 900, color: goldTextColor }}>
                           ₦{Number(pendingBookings[0].price || 0).toLocaleString()}
@@ -2023,20 +2031,28 @@ export const ExpertDashboard = () => {
                         gap: '0.75rem',
                       }}
                     >
-                      <div>
-                        <span style={{ fontSize: '0.66rem', fontWeight: 800, color: '#10b981', textTransform: 'uppercase', letterSpacing: '0.06em', fontFamily: 'Plus Jakarta Sans' }}>
-                          Next Upcoming Client
-                        </span>
-                        <h4 style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '0.98rem', fontWeight: 800, color: textPrimary, margin: '0.18rem 0 0.22rem' }}>
-                          {acceptedBookings[0].clientName || 'Confirmed Client'}
-                        </h4>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', fontSize: '0.75rem', color: textSecondary, flexWrap: 'wrap' }}>
-                          <span>{acceptedBookings[0].service}</span>
-                          <span>•</span>
-                          <span>{acceptedBookings[0].date} at {acceptedBookings[0].time}</span>
-                          {acceptedBookings[0].checkInCode && (
-                            <span style={{ color: goldTextColor, fontWeight: 800, fontFamily: 'monospace' }}>Pass: {acceptedBookings[0].checkInCode}</span>
-                          )}
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.7rem', minWidth: 0 }}>
+                        <Avatar
+                          src={acceptedBookings[0].clientAvatar || ''}
+                          name={acceptedBookings[0].clientName || 'Confirmed Client'}
+                          size={42}
+                          borderRadius="50%"
+                        />
+                        <div style={{ minWidth: 0 }}>
+                          <span style={{ fontSize: '0.66rem', fontWeight: 800, color: '#10b981', textTransform: 'uppercase', letterSpacing: '0.06em', fontFamily: 'Plus Jakarta Sans' }}>
+                            Next Upcoming Client
+                          </span>
+                          <h4 style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '0.98rem', fontWeight: 800, color: textPrimary, margin: '0.18rem 0 0.22rem' }}>
+                            {acceptedBookings[0].clientName || 'Confirmed Client'}
+                          </h4>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', fontSize: '0.75rem', color: textSecondary, flexWrap: 'wrap' }}>
+                            <span>{acceptedBookings[0].service}</span>
+                            <span>•</span>
+                            <span>{acceptedBookings[0].date} at {acceptedBookings[0].time}</span>
+                            {acceptedBookings[0].checkInCode && (
+                              <span style={{ color: goldTextColor, fontWeight: 800, fontFamily: 'monospace' }}>Pass: {acceptedBookings[0].checkInCode}</span>
+                            )}
+                          </div>
                         </div>
                       </div>
 

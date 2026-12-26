@@ -155,6 +155,8 @@ export const api = {
     });
     const data = await safeJson(res);
     if (!res.ok) throw new Error(data?.error || 'Failed to update profile');
+    cache.specialists = null;
+    cacheTime.specialists = 0;
     return data;
   },
 
@@ -176,6 +178,8 @@ export const api = {
     });
     const data = await safeJson(res);
     if (!res.ok) throw new Error(data?.error || 'Failed to add portfolio sample');
+    cache.specialists = null;
+    cacheTime.specialists = 0;
     return data;
   },
 
@@ -186,6 +190,8 @@ export const api = {
     });
     const data = await safeJson(res);
     if (!res.ok) throw new Error(data?.error || 'Failed to delete portfolio sample');
+    cache.specialists = null;
+    cacheTime.specialists = 0;
     return data;
   },
 
@@ -270,6 +276,7 @@ export const api = {
                   id: p._id ? p._id.toString() : `${spec._id}-${idx}`,
                   expertId: spec._id,
                   stylist: specName,
+                  expertAvatar: spec.avatarUrl || spec.profileImage || '',
                   studio: spec.businessAddress || `${specName}'s Studio`,
                   location: loc,
                   category: p.service || 'General',

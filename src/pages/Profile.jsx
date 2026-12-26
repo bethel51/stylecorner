@@ -33,7 +33,7 @@ import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import { PageContainer } from '../components/common/PageContainer';
 import { uploadToCloudinary } from '../services/cloudinary';
-import { OptimizedImage } from '../components/common/OptimizedImage';
+import { Avatar } from '../components/common/Avatar';
 import { PopupModal } from '../components/common/PopupModal';
 import { api } from '../services/api';
 import { getFavoritesCount, subscribeToFavorites } from '../utils/favorites';
@@ -335,11 +335,15 @@ export const Profile = () => {
                 boxShadow: '0 8px 24px rgba(0, 0, 0, 0.4)',
               }}
             >
-              {user?.avatarUrl ? (
-                <OptimizedImage
-                  src={user.avatarUrl}
-                  alt={user?.firstname || 'Profile'}
-                  style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+              {profileForm.avatarUrl || user?.avatarUrl ? (
+                <Avatar
+                  src={profileForm.avatarUrl || user?.avatarUrl || ''}
+                  name={`${user?.firstname || ''} ${user?.lastname || ''}`.trim() || 'User'}
+                  size={86}
+                  borderRadius="50%"
+                  border="none"
+                  fontSize="2.2rem"
+                  style={{ width: '100%', height: '100%' }}
                 />
               ) : (
                 <span style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '2.2rem', fontWeight: 900, color: '#f5b942' }}>
