@@ -341,10 +341,12 @@ async function notifyPaidOrderAlerts(savedOrder) {
     const emailPayload = {
       orderId: orderDoc._id || orderDoc.id,
       clientName: orderDoc.name || orderDoc.customerInfo?.name || 'Valued Customer',
+      email: orderDoc.email || '',
       items: orderItems,
       totalPrice: orderTotal,
       deliveryAddress: orderDoc.address || orderDoc.customerInfo?.address || orderDoc.street || '',
       phone: orderDoc.phone || orderDoc.customerInfo?.phone || '',
+      paymentMethod: orderDoc.paymentMethod || '',
     };
 
     await sendNotificationSafe(
