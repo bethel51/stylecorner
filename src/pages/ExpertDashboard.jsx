@@ -461,6 +461,10 @@ export const ExpertDashboard = () => {
 
   // Status Transitions
   const handleUpdateStatus = async (id, newStatus) => {
+    if (newStatus === 'accepted' && !isActivated) {
+      showToast('Please complete your ₦3,000 specialist account activation before accepting bookings.', 'error');
+      return;
+    }
     setUpdatingId(id);
     try {
       await api.updateBookingStatus(id, { status: newStatus });

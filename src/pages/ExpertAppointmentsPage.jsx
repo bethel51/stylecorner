@@ -83,6 +83,10 @@ export const ExpertAppointmentsPage = () => {
 
   // Update Status Handler (Accept, Reject, Complete)
   const handleUpdateStatus = async (bookingId, newStatus) => {
+    if (newStatus === 'accepted' && user?.role !== 'admin' && (!user?.isActivated || !user?.isVerified)) {
+      showToast('Please complete your ₦3,000 specialist account activation before accepting bookings.', 'error');
+      return;
+    }
     setUpdatingId(bookingId);
     try {
       await api.updateBookingStatus(bookingId, newStatus);

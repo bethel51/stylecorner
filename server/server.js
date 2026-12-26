@@ -266,6 +266,18 @@ async function createPaidBookingRecord(rawBookingData, reqUser, paymentStatus) {
         role: { $in: ['staff', 'expert'] }
       });
       if (matchedSpecialist) {
+        const specActivationPaidEnough =
+          matchedSpecialist.isActivated === true &&
+          matchedSpecialist.isVerified === true &&
+          (matchedSpecialist.activationAmount === undefined ||
+            matchedSpecialist.activationAmount === null ||
+            Number(matchedSpecialist.activationAmount) === 0 ||
+            Number(matchedSpecialist.activationAmount) >= 3000);
+        if (!specActivationPaidEnough) {
+          const err = new Error('This specialist has not completed their ₦3,000 account activation and cannot accept bookings yet.');
+          err.statusCode = 403;
+          throw err;
+        }
         if (!resolvedStylistEmail) resolvedStylistEmail = matchedSpecialist.email;
         if (!resolvedStylistId) resolvedStylistId = matchedSpecialist._id;
         if (!rawBookingData.stylistAvatar && matchedSpecialist.avatarUrl) {
@@ -275,12 +287,33 @@ async function createPaidBookingRecord(rawBookingData, reqUser, paymentStatus) {
     }
   }
 
+  // Enforce ₦3,000 activation check even when stylistId / stylistEmail were passed directly
   let resolvedStylistAvatar = rawBookingData.stylistAvatar || '';
-  if (!resolvedStylistAvatar && resolvedStylistId) {
+  if (resolvedStylistId || resolvedStylistEmail) {
     try {
-      const specUser = await User.findById(resolvedStylistId).select('avatarUrl');
-      if (specUser?.avatarUrl) resolvedStylistAvatar = specUser.avatarUrl;
-    } catch (_) {}
+      const targetSpec = resolvedStylistId
+        ? await User.findById(resolvedStylistId).select('role isActivated isVerified activationAmount avatarUrl')
+        : await User.findOne({ email: resolvedStylistEmail.toLowerCase(), role: { $in: ['staff', 'expert'] } }).select('role isActivated isVerified activationAmount avatarUrl');
+      if (targetSpec && (targetSpec.role === 'staff' || targetSpec.role === 'expert')) {
+        const paidActivation =
+          targetSpec.isActivated === true &&
+          targetSpec.isVerified === true &&
+          (targetSpec.activationAmount === undefined ||
+            targetSpec.activationAmount === null ||
+            Number(targetSpec.activationAmount) === 0 ||
+            Number(targetSpec.activationAmount) >= 3000);
+        if (!paidActivation) {
+          const err = new Error('This specialist has not completed their ₦3,000 account activation and cannot accept bookings yet.');
+          err.statusCode = 403;
+          throw err;
+        }
+        if (!resolvedStylistAvatar && targetSpec.avatarUrl) {
+          resolvedStylistAvatar = targetSpec.avatarUrl;
+        }
+      }
+    } catch (specErr) {
+      if (specErr.statusCode === 403) throw specErr;
+    }
   }
 
   const liveClientName = `${reqUser.firstname || ''} ${reqUser.lastname || ''}`.trim();
@@ -1240,10 +1273,18 @@ app.get('/api/specialists/:id', async (req, res) => {
   }
 });
 
-// Resolve specialist display address prioritizing manually typed studio/street address
+// Resolve specialist display address prioritizing manually typed studio/street address + state
 const formatSpecialistAddress = (doc, fallback = 'Verified Studio') => {
   if (!doc) return fallback;
-  return doc.businessAddress || doc.address || doc.location || [doc.lga, doc.state].filter(Boolean).join(', ') || fallback;
+  const baseAddr = doc.businessAddress || doc.address || doc.location || '';
+  const stateStr = (doc.state || '').trim();
+  if (baseAddr) {
+    if (stateStr && !baseAddr.toLowerCase().includes(stateStr.toLowerCase())) {
+      return `${baseAddr}, ${stateStr}`;
+    }
+    return baseAddr;
+  }
+  return [doc.lga, stateStr].filter(Boolean).join(', ') || fallback;
 };
 
 // Public Lookbook / Gallery — returns authentic pictures uploaded by verified & ₦3,000-activated experts ONLY
@@ -1419,13 +1460,26 @@ app.post('/api/experts/activate', authenticateToken, async (req, res) => {
 // AI Specialist Matcher Route — strictly matches verified & ₦3,000-activated experts by their registered craft
 app.post('/api/ai/match-specialist', async (req, res) => {
   try {
-    const { requestText = '', primaryService = '', secondaryService = '', location: userLocation = '', address: userAddress = '' } = req.body;
+    const {
+      requestText = '',
+      primaryService = '',
+      secondaryService = '',
+      state: userState = '',
+      location: userLocation = '',
+      address: userAddress = ''
+    } = req.body;
 
-    // Query exclusively verified & ₦3,000-activated experts (strictly no customers)
+    // Query exclusively verified & ₦3,000-activated experts (strictly no customers or unpaid experts)
     const staffMembers = await User.find({
       role: { $in: ['staff', 'expert'] },
       isVerified: true,
-      isActivated: true
+      isActivated: true,
+      $or: [
+        { activationAmount: { $gte: 3000 } },
+        { activationAmount: { $exists: false } },
+        { activationAmount: 0 },
+        { activationAmount: null }
+      ]
     }).select('-password').lean();
 
     if (!staffMembers || staffMembers.length === 0) {
@@ -1439,7 +1493,8 @@ app.post('/api/ai/match-specialist', async (req, res) => {
     }
 
     const query = (requestText + ' ' + primaryService + ' ' + secondaryService).toLowerCase();
-    const locationQuery = [userAddress, userLocation, requestText].filter(Boolean).join(' ').toLowerCase();
+    const stateQuery = (userState || '').trim().toLowerCase();
+    const locationQuery = [userAddress, userLocation, userState, requestText].filter(Boolean).join(' ').toLowerCase();
 
     // Map query to the registered beauty craft
     function getTargetCraft(q) {
@@ -1491,7 +1546,7 @@ app.post('/api/ai/match-specialist', async (req, res) => {
 
     // Score eligible experts
     const scoredExperts = eligibleExperts.map(staff => {
-      let score = 86; // baseline score for verified & activated expert
+      let score = 84; // baseline score for verified & ₦3,000-activated expert
       const text = [
         staff.title || '',
         staff.service || '',
@@ -1500,10 +1555,20 @@ app.post('/api/ai/match-specialist', async (req, res) => {
         ...(Array.isArray(staff.specialties) ? staff.specialties : [])
       ].join(' ').toLowerCase();
 
-      // Location proximity across manually typed address/area tokens
+      // State + location proximity across manually typed state and address/area tokens
+      const staffState = (staff.state || '').trim().toLowerCase();
       const staffLoc = [staff.businessAddress, staff.address, staff.location, staff.lga, staff.state].filter(Boolean).join(' ').toLowerCase();
+      if (stateQuery) {
+        const stateTokens = stateQuery.split(/[\s,/()-]+/).filter(t => t.length >= 2 && t !== 'state' && t !== 'fct');
+        const matchesState =
+          (staffState && (staffState === stateQuery || staffState.includes(stateQuery) || stateQuery.includes(staffState))) ||
+          (stateTokens.length > 0 && stateTokens.some(t => staffState.includes(t) || staffLoc.includes(t)));
+        if (matchesState) {
+          score += 9;
+        }
+      }
       if (staffLoc && locationQuery) {
-        const stopTokens = new Set(['street', 'road', 'avenue', 'close', 'lane', 'estate', 'phase', 'suite', 'floor', 'block', 'nigeria', 'service', 'looking', 'booking', 'appointment', 'available']);
+        const stopTokens = new Set(['street', 'road', 'avenue', 'close', 'lane', 'estate', 'phase', 'suite', 'floor', 'block', 'nigeria', 'service', 'looking', 'booking', 'appointment', 'available', 'state']);
         const locationTokens = locationQuery
           .replace(/[^a-z0-9\s-]/g, ' ')
           .split(/\s+/)
@@ -1564,6 +1629,7 @@ app.post('/api/ai/match-specialist', async (req, res) => {
         reviewsCount: 0,
         avatarUrl: best.avatarUrl || '',
         phone: best.phone || '',
+        state: best.state || '',
         location: locationDisplay,
         businessAddress: best.businessAddress || best.address || locationDisplay,
         specialties: specsDisplay,
@@ -1585,6 +1651,7 @@ app.post('/api/ai/match-specialist', async (req, res) => {
         rating: 5.0,
         reviewsCount: 0,
         avatarUrl: staff.avatarUrl || '',
+        state: staff.state || '',
         location: formatSpecialistAddress(staff),
         specialties: Array.isArray(staff.specialties) ? staff.specialties.join(', ') : (staff.title || ''),
         services: Array.isArray(staff.services) ? staff.services : [],
@@ -1801,6 +1868,22 @@ app.put('/api/bookings/:id', authenticateToken, async (req, res) => {
     // Guard: Terminal statuses cannot transition again
     if (booking.status === 'cancelled' || booking.status === 'rejected') {
       return res.status(400).json({ error: `This appointment has already been ${booking.status}.` });
+    }
+
+    // Enforce strict ₦3,000 activation rule: unactivated experts CANNOT accept bookings
+    if (isStaff && !isAdmin && (rawStatus === 'accepted' || rawStatus === 'confirmed')) {
+      const hasPaidActivation =
+        req.user.isActivated === true &&
+        req.user.isVerified === true &&
+        (req.user.activationAmount === undefined ||
+          req.user.activationAmount === null ||
+          Number(req.user.activationAmount) === 0 ||
+          Number(req.user.activationAmount) >= 3000);
+      if (!hasPaidActivation) {
+        return res.status(403).json({
+          error: 'Account activation required: please pay the ₦3,000 activation fee before accepting bookings.'
+        });
+      }
     }
 
     const updateObj = {};

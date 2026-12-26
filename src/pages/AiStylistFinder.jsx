@@ -137,6 +137,7 @@ export const AiStylistFinder = () => {
   const [selectedService, setSelectedService] = useState(null);
   const [selectedLevel, setSelectedLevel] = useState(null);
   const [serviceMode, setServiceMode] = useState('salon');
+  const [selectedState, setSelectedState] = useState('');
   const [selectedLocation, setSelectedLocation] = useState('');
   const [customNote, setCustomNote] = useState(searchParams.get('q') || '');
 
@@ -208,18 +209,31 @@ export const AiStylistFinder = () => {
     setTimeout(() => setStage('q3'), 160);
   };
 
-  const scoreExpertForLevelAndLocation = (spec, svc, lvl, locText) => {
-    let score = 88;
+  const scoreExpertForLevelAndLocation = (spec, svc, lvl, locText, stateText = '') => {
+    let score = 84;
+    const staffState = (spec.state || '').toLowerCase();
     const staffLoc = [spec.lga, spec.state, spec.location, spec.businessAddress, spec.address]
       .filter(Boolean)
       .join(' ')
       .toLowerCase();
-    const locLower = (locText || '').toLowerCase();
+    const stateLower = (stateText || '').trim().toLowerCase();
+    const locLower = (locText || '').trim().toLowerCase();
+
+    if (stateLower) {
+      const stateTokens = stateLower.split(/[\s,/()-]+/).filter((t) => t.length >= 2 && t !== 'state' && t !== 'fct');
+      const matchesExactState =
+        (staffState && (staffState === stateLower || staffState.includes(stateLower) || stateLower.includes(staffState))) ||
+        (stateTokens.length > 0 && stateTokens.some((tok) => staffState.includes(tok) || staffLoc.includes(tok)));
+      if (matchesExactState) {
+        score += 8;
+      }
+    }
 
     if (locLower && !locLower.startsWith('any area')) {
-      const areaTokens = locLower.split(/[\s,/()]+/).filter((t) => t.length > 3);
-      if (areaTokens.some((tok) => staffLoc.includes(tok))) {
-        score += 7;
+      const areaTokens = locLower.split(/[\s,/()]+/).filter((t) => t.length >= 3);
+      const matchedAreaCount = areaTokens.filter((tok) => staffLoc.includes(tok)).length;
+      if (matchedAreaCount > 0) {
+        score += Math.min(8, matchedAreaCount * 5);
       }
     }
 
@@ -259,18 +273,25 @@ export const AiStylistFinder = () => {
     }, 410);
 
     try {
+      const cleanState = selectedState.trim();
+      const cleanArea = selectedLocation.trim();
       const queryPayload = [
         selectedService.craftName,
         `Level: ${selectedLevel.label} (${selectedLevel.subtitle})`,
         serviceMode === 'home' ? 'VIP Home Service' : 'In-Salon Visit',
-        selectedLocation.trim(),
+        cleanState ? `State: ${cleanState}` : '',
+        cleanArea,
         customNote.trim(),
       ]
         .filter(Boolean)
         .join(' · ');
 
       const [aiData, allUsers] = await Promise.all([
-        api.matchAiSpecialist(queryPayload, selectedService.craftName, selectedLevel.label).catch(() => null),
+        api.matchAiSpecialist(queryPayload, selectedService.craftName, selectedLevel.label, {
+          state: cleanState,
+          location: [cleanArea, cleanState].filter(Boolean).join(', '),
+          address: cleanArea,
+        }).catch(() => null),
         api.getSpecialists().catch(() => []),
       ]);
 
@@ -295,9 +316,12 @@ export const AiStylistFinder = () => {
       // Map + rank candidates accurately
       const ranked = craftMatchedExperts
         .map((spec) => {
-          const score = scoreExpertForLevelAndLocation(spec, selectedService, selectedLevel, selectedLocation);
+          const score = scoreExpertForLevelAndLocation(spec, selectedService, selectedLevel, selectedLocation, selectedState);
           const fullName = `${spec.firstname || ''} ${spec.lastname || ''}`.trim() || 'Verified Specialist';
-          const locDisplay = spec.businessAddress || spec.address || spec.location || [spec.lga, spec.state].filter(Boolean).join(', ') || 'Studio Address Provided';
+          const rawAddr = spec.businessAddress || spec.address || spec.location || '';
+          const locDisplay = rawAddr
+            ? (spec.state && !rawAddr.toLowerCase().includes(spec.state.toLowerCase()) ? `${rawAddr}, ${spec.state}` : rawAddr)
+            : ([spec.lga, spec.state].filter(Boolean).join(', ') || 'Studio Address Provided');
           const specsDisplay =
             Array.isArray(spec.specialties) && spec.specialties.length > 0
               ? spec.specialties.join(', ')
@@ -313,6 +337,7 @@ export const AiStylistFinder = () => {
             title: spec.title || selectedService.craftName,
             phone: spec.phone || '',
             avatarUrl: spec.avatarUrl || '',
+            state: spec.state || '',
             location: locDisplay,
             businessAddress: spec.businessAddress || locDisplay,
             services: Array.isArray(spec.services) ? spec.services : [],
@@ -323,7 +348,7 @@ export const AiStylistFinder = () => {
             matchScore: score,
             isActivated: true,
             isVerified: true,
-            rationale: `${spec.businessName || fullName} is a ${score}% precision match for ${selectedService.label} (${selectedLevel.label}). Confirmed ₦3,000 account activation and verified specialist in ${specsDisplay}.`,
+            rationale: `${spec.businessName || fullName} is a ${score}% precision match for ${selectedService.label} (${selectedLevel.label}). Confirmed ₦3,000 account activation and verified specialist in ${specsDisplay}${locDisplay ? ` (${locDisplay})` : ''}.`,
           };
         })
         .sort((a, b) => b.matchScore - a.matchScore);
@@ -362,13 +387,14 @@ export const AiStylistFinder = () => {
 
   const handleBookDirectly = (stylist) => {
     const rate = getSpecialistRate(stylist, selectedService?.craftName || '');
+    const combinedPreferredLoc = [selectedLocation.trim(), selectedState.trim()].filter(Boolean).join(', ');
     const params = new URLSearchParams({
       stylist: stylist.name,
       stylistId: stylist._id || stylist.id,
       service: selectedService?.craftName || '',
       location:
-        selectedLocation.trim()
-          ? `${selectedLocation.trim()} (${serviceMode === 'home' ? 'VIP Home Service' : 'In-Salon'})`
+        combinedPreferredLoc
+          ? `${combinedPreferredLoc} (${serviceMode === 'home' ? 'VIP Home Service' : 'In-Salon'})`
           : serviceMode === 'home'
             ? 'At-Home VIP Service'
             : 'In-Salon Studio',
@@ -806,32 +832,62 @@ export const AiStylistFinder = () => {
               </div>
             </div>
 
-            {/* Manual Area / Address Input */}
-            <div style={{ marginBottom: '1rem' }}>
-              <label style={{ display: 'block', fontSize: '0.74rem', fontWeight: 700, color: c.textSecondary, marginBottom: '0.45rem' }}>
-                Your Address / Area (Optional)
-              </label>
-              <div style={{ position: 'relative' }}>
-                <MapPin size={15} style={{ position: 'absolute', left: '0.9rem', top: '50%', transform: 'translateY(-50%)', color: c.gold, pointerEvents: 'none' }} />
-                <input
-                  type="text"
-                  value={selectedLocation}
-                  onChange={(e) => setSelectedLocation(e.target.value)}
-                  placeholder="Type your street, neighborhood, or city (e.g. Lekki, Allen Avenue)"
-                  style={{
-                    width: '100%',
-                    background: c.innerBg,
-                    border: `1.5px solid ${c.cardBorder}`,
-                    borderRadius: '14px',
-                    padding: '0.82rem 1rem 0.82rem 2.4rem',
-                    color: c.textPrimary,
-                    fontFamily: 'Plus Jakarta Sans',
-                    fontSize: '15px',
-                    fontWeight: 600,
-                    outline: 'none',
-                    boxSizing: 'border-box',
-                  }}
-                />
+            {/* Manual State & Area / Address Inputs */}
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '0.75rem', marginBottom: '1rem' }}>
+              <div>
+                <label style={{ display: 'block', fontSize: '0.74rem', fontWeight: 700, color: c.textSecondary, marginBottom: '0.45rem' }}>
+                  Your State (Optional)
+                </label>
+                <div style={{ position: 'relative' }}>
+                  <MapPin size={15} style={{ position: 'absolute', left: '0.9rem', top: '50%', transform: 'translateY(-50%)', color: c.gold, pointerEvents: 'none' }} />
+                  <input
+                    type="text"
+                    value={selectedState}
+                    onChange={(e) => setSelectedState(e.target.value)}
+                    placeholder="e.g. Lagos, Oyo, Abuja"
+                    style={{
+                      width: '100%',
+                      background: c.innerBg,
+                      border: `1.5px solid ${c.cardBorder}`,
+                      borderRadius: '14px',
+                      padding: '0.82rem 1rem 0.82rem 2.4rem',
+                      color: c.textPrimary,
+                      fontFamily: 'Plus Jakarta Sans',
+                      fontSize: '15px',
+                      fontWeight: 600,
+                      outline: 'none',
+                      boxSizing: 'border-box',
+                    }}
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label style={{ display: 'block', fontSize: '0.74rem', fontWeight: 700, color: c.textSecondary, marginBottom: '0.45rem' }}>
+                  Area / Street Address (Optional)
+                </label>
+                <div style={{ position: 'relative' }}>
+                  <MapPin size={15} style={{ position: 'absolute', left: '0.9rem', top: '50%', transform: 'translateY(-50%)', color: c.gold, pointerEvents: 'none' }} />
+                  <input
+                    type="text"
+                    value={selectedLocation}
+                    onChange={(e) => setSelectedLocation(e.target.value)}
+                    placeholder="e.g. Ikeja, Lekki, Allen Avenue"
+                    style={{
+                      width: '100%',
+                      background: c.innerBg,
+                      border: `1.5px solid ${c.cardBorder}`,
+                      borderRadius: '14px',
+                      padding: '0.82rem 1rem 0.82rem 2.4rem',
+                      color: c.textPrimary,
+                      fontFamily: 'Plus Jakarta Sans',
+                      fontSize: '15px',
+                      fontWeight: 600,
+                      outline: 'none',
+                      boxSizing: 'border-box',
+                    }}
+                  />
+                </div>
               </div>
             </div>
 

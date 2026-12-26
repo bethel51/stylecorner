@@ -196,7 +196,7 @@ export const Profile = () => {
         firstname: profileForm.firstname.trim(),
         lastname: (profileForm.lastname || '').trim(),
         phone: (profileForm.phone || '').trim(),
-        state: '',
+        state: user?.state || '',
         lga: '',
         address: cleanAddress,
         businessAddress: isStaff ? cleanAddress : undefined,

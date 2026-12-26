@@ -301,11 +301,18 @@ export const api = {
     }
   },
 
-  matchAiSpecialist: async (requestText, primaryService, secondaryService) => {
+  matchAiSpecialist: async (requestText, primaryService, secondaryService, locationDetails = {}) => {
     const res = await fetchWithTimeout(`${API_BASE}/ai/match-specialist`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ requestText, primaryService, secondaryService }),
+      body: JSON.stringify({
+        requestText,
+        primaryService,
+        secondaryService,
+        state: locationDetails?.state || '',
+        location: locationDetails?.location || '',
+        address: locationDetails?.address || '',
+      }),
     });
     const data = await safeJson(res);
     if (!res.ok) throw new Error(data?.error || 'AI Matcher failed');

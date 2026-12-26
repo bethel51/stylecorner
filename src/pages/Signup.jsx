@@ -92,6 +92,7 @@ export const Signup = () => {
 
   const [showPassword, setShowPassword] = useState(false);
   const [selectedServices, setSelectedServices] = useState([]);
+  const [stateName, setStateName] = useState('');
   const [businessAddress, setBusinessAddress] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
@@ -139,6 +140,11 @@ export const Signup = () => {
       return;
     }
 
+    if (accountRole === 'staff' && !stateName.trim()) {
+      showToast('Please enter the state where your salon or studio is located.', 'error');
+      return;
+    }
+
     if (!businessAddress.trim()) {
       showToast(
         accountRole === 'staff'
@@ -156,7 +162,9 @@ export const Signup = () => {
       }
     }
 
+    const typedState = accountRole === 'staff' ? stateName.trim() : '';
     const typedAddress = businessAddress.trim();
+    const combinedLocation = [typedAddress, typedState].filter(Boolean).join(', ');
     const startMs = Date.now();
     setSubmitting(true);
     try {
@@ -170,12 +178,12 @@ export const Signup = () => {
         services: accountRole === 'staff' ? selectedServices : [],
         service: accountRole === 'staff' ? selectedServices[0] : '',
         title: accountRole === 'staff' ? selectedServices[0] : '',
-        state: '',
+        state: typedState,
         lga: '',
         street: typedAddress,
         address: typedAddress,
         businessAddress: typedAddress,
-        location: typedAddress,
+        location: combinedLocation || typedAddress,
         referralCode: referralCode.trim(),
       });
       const remaining = Math.max(0, 1650 - (Date.now() - startMs));
@@ -518,14 +526,31 @@ export const Signup = () => {
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.35rem', gap: '0.5rem' }}>
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', color: textPrimary, fontWeight: 800, fontSize: '0.84rem', fontFamily: 'Plus Jakarta Sans' }}>
                   <MapPin size={14} color="#f5b942" />
-                  {accountRole === 'staff' ? 'Studio / Business Address *' : 'Your Address *'}
+                  {accountRole === 'staff' ? 'State & Studio Address *' : 'Your Address *'}
                 </span>
               </div>
               <p style={{ fontSize: '0.74rem', color: textSecondary, margin: '0 0 0.75rem', lineHeight: 1.4 }}>
                 {accountRole === 'staff'
-                  ? 'Type your full salon or studio address so clients can locate and book you.'
+                  ? 'Type your state and full salon or studio address so AI Matcher and clients can find you by location.'
                   : 'Type your street, city, or delivery address for bookings and store orders.'}
               </p>
+
+              {accountRole === 'staff' && (
+                <div style={{ marginBottom: '0.75rem' }}>
+                  <label style={labelStyle}>State *</label>
+                  <div style={{ position: 'relative' }}>
+                    <MapPin size={15} style={inputIconStyle} />
+                    <input
+                      type="text"
+                      value={stateName}
+                      onChange={(e) => setStateName(e.target.value)}
+                      placeholder="e.g. Lagos, Oyo, FCT Abuja"
+                      required
+                      style={inputBaseStyle}
+                    />
+                  </div>
+                </div>
+              )}
 
               <div>
                 <label style={labelStyle}>
@@ -539,7 +564,7 @@ export const Signup = () => {
                     onChange={(e) => setBusinessAddress(e.target.value)}
                     placeholder={
                       accountRole === 'staff'
-                        ? 'e.g. Suite 4B, 23 Allen Avenue, Ikeja, Lagos'
+                        ? 'e.g. Suite 4B, 23 Allen Avenue, Ikeja'
                         : 'e.g. 14 Admiralty Way, Lekki Phase 1, Lagos'
                     }
                     required

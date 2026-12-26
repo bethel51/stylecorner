@@ -35,6 +35,7 @@ export const ExpertProfileEditPage = () => {
     phone: user?.phone || '',
     title: user?.title || '',
     businessName: user?.businessName || '',
+    state: user?.state || '',
     businessAddress: user?.businessAddress || '',
     avatarUrl: user?.avatarUrl || '',
     coverImage: user?.coverImage || '',
@@ -56,6 +57,7 @@ export const ExpertProfileEditPage = () => {
         phone: user.phone || '',
         title: user.title || '',
         businessName: user.businessName || '',
+        state: user.state || '',
         businessAddress: initialAddress,
         avatarUrl: user.avatarUrl || '',
         coverImage: user.coverImage || '',
@@ -113,7 +115,9 @@ export const ExpertProfileEditPage = () => {
     }
     setSavingProfile(true);
     try {
+      const resolvedState = (expertProfileForm.state || '').trim();
       const resolvedAddress = expertProfileForm.businessAddress.trim();
+      const resolvedLocation = [resolvedAddress, resolvedState].filter(Boolean).join(', ');
       await updateProfile({
         firstname: expertProfileForm.firstname.trim(),
         lastname: (expertProfileForm.lastname || '').trim(),
@@ -123,13 +127,13 @@ export const ExpertProfileEditPage = () => {
         bio: (expertProfileForm.bio || '').trim(),
         avatarUrl: expertProfileForm.avatarUrl,
         coverImage: expertProfileForm.coverImage,
-        state: '',
+        state: resolvedState,
         lga: '',
         address: resolvedAddress,
         street: resolvedAddress,
         houseNumber: (expertLocation.houseNumber || '').trim(),
         businessAddress: resolvedAddress,
-        location: resolvedAddress,
+        location: resolvedLocation || resolvedAddress,
       });
       showToast('Specialist profile & location updated successfully!', 'success');
       navigate('/expert-dashboard');
@@ -428,8 +432,25 @@ export const ExpertProfileEditPage = () => {
               </h3>
             </div>
             <p style={{ color: isDark ? '#94a3b8' : '#64748b', fontSize: '0.8rem', margin: '0 0 0.5rem', lineHeight: 1.4 }}>
-              Type your full studio address manually so clients can locate and book you easily.
+              Type your state and full studio address manually so clients and AI Matcher can find and book you easily.
             </p>
+
+            <div className="app-input-group" style={{ marginBottom: 0 }}>
+              <label className="app-label">State</label>
+              <input
+                type="text"
+                value={expertProfileForm.state}
+                onChange={(e) => setExpertProfileForm((p) => ({ ...p, state: e.target.value }))}
+                className="app-input"
+                placeholder="e.g. Lagos, Oyo, FCT Abuja"
+                style={{
+                  fontSize: '16px',
+                  background: isDark ? '#0e111a' : '#f8fafc',
+                  border: isDark ? '1px solid rgba(255,255,255,0.1)' : '1px solid rgba(0,0,0,0.1)',
+                  color: isDark ? '#ffffff' : '#0F172A',
+                }}
+              />
+            </div>
 
             <div className="app-input-group" style={{ marginBottom: 0 }}>
               <label className="app-label">Full Studio / Business Address</label>
