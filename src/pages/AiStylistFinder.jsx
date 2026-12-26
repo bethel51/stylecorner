@@ -256,7 +256,7 @@ export const AiStylistFinder = () => {
     const simStartTime = Date.now();
     const stepInterval = setInterval(() => {
       setSimStep((prev) => (prev < simSteps.length - 1 ? prev + 1 : prev));
-    }, 360);
+    }, 410);
 
     try {
       const queryPayload = [
@@ -274,9 +274,9 @@ export const AiStylistFinder = () => {
         api.getSpecialists().catch(() => []),
       ]);
 
-      // Smooth 1.5-second (1500ms) simulation duration
+      // Smooth 1.7-second (1700ms) simulation duration (1.6s–2.0s window)
       const elapsed = Date.now() - simStartTime;
-      const remainingMs = Math.max(0, 1500 - elapsed);
+      const remainingMs = Math.max(0, 1700 - elapsed);
       if (remainingMs > 0) {
         await new Promise((r) => setTimeout(r, remainingMs));
       }
@@ -908,7 +908,7 @@ export const AiStylistFinder = () => {
               label="StyleCorner"
               sublabel={simSteps[simStep]}
               showBar={true}
-              durationMs={1500}
+              durationMs={1700}
               inline
             />
 

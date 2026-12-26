@@ -11,6 +11,7 @@ export const AuthProvider = ({ children }) => {
   const [toast, setToast] = useState(null);
   // Tracks if user was set directly (login/verifyOtp) so we skip redundant fetchUser
   const userSetDirectly = React.useRef(false);
+  const isInitialBoot = React.useRef(true);
 
   const showToast = (message, type = 'accent') => {
     setToast({ message, type });
@@ -21,6 +22,7 @@ export const AuthProvider = ({ children }) => {
 
   const fetchUser = async () => {
     if (!token) {
+      isInitialBoot.current = false;
       setUser(null);
       setLoading(false);
       return;
@@ -28,20 +30,56 @@ export const AuthProvider = ({ children }) => {
     // Skip fetch if user was set directly by login/verifyOtp to prevent race condition
     if (userSetDirectly.current) {
       userSetDirectly.current = false;
+      isInitialBoot.current = false;
       setLoading(false);
       return;
     }
+    const shouldPadBootSplash = isInitialBoot.current;
+    isInitialBoot.current = false;
+    const startMs = Date.now();
+    let capTimer = null;
+    let settled = false;
+
+    if (shouldPadBootSplash) {
+      capTimer = setTimeout(() => {
+        if (settled) return;
+        try {
+          const cachedRaw = localStorage.getItem('mockUser');
+          if (cachedRaw) {
+            const cachedUser = JSON.parse(cachedRaw);
+            if (cachedUser && cachedUser._id) {
+              if (localStorage.getItem(`sc_terms_accepted_${cachedUser._id}`) === 'true') {
+                cachedUser.hasAcceptedTerms = true;
+              }
+              setUser(cachedUser);
+              setLoading(false);
+            }
+          }
+        } catch (_) {}
+      }, 2000);
+    }
+
     try {
       const userData = await api.getMe();
+      settled = true;
+      if (capTimer) clearTimeout(capTimer);
       if (userData?._id && localStorage.getItem(`sc_terms_accepted_${userData._id}`) === 'true') {
         userData.hasAcceptedTerms = true;
+      }
+      if (shouldPadBootSplash) {
+        const remaining = Math.max(0, 1600 - (Date.now() - startMs));
+        if (remaining > 0) await new Promise((r) => setTimeout(r, remaining));
       }
       setUser(userData);
       localStorage.setItem('mockUser', JSON.stringify(userData));
     } catch (err) {
+      settled = true;
+      if (capTimer) clearTimeout(capTimer);
       console.warn('Auth token invalid or expired:', err.message);
       logout(true);
     } finally {
+      settled = true;
+      if (capTimer) clearTimeout(capTimer);
       setLoading(false);
     }
   };

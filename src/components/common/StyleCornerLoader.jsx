@@ -363,7 +363,7 @@ export const StyleCornerLoader = ({
                 background: isDark
                   ? 'linear-gradient(90deg, rgba(255,255,255,0.88) 0%, #f5b942 58%, #e0a32d 100%)'
                   : 'linear-gradient(90deg, #0f172a 0%, #c8930a 54%, #f5b942 100%)',
-                animation: 'scBarGlideSmooth 1.4s cubic-bezier(0.4, 0, 0.2, 1) infinite',
+                animation: 'scBarGlideSmooth 1.65s cubic-bezier(0.4, 0, 0.2, 1) infinite',
                 willChange: 'transform',
                 backfaceVisibility: 'hidden',
               }}

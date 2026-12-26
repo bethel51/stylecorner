@@ -23,6 +23,7 @@ export const SplashScreen = () => {
         label="StyleCorner"
         sublabel="Atelier Grooming & Styling"
         showBar={true}
+        durationMs={1650}
         inline={true}
       />
     </div>

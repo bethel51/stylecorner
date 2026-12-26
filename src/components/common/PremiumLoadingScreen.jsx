@@ -85,13 +85,13 @@ export const PremiumLoadingScreen = () => {
       return () => clearTimeout(timer);
     }
 
-    // Silky, unhurried choreography where each phase finishes smoothly before the next
-    const tScatter = setTimeout(() => setPhase('scatter'), 220);
-    const tReassemble = setTimeout(() => setPhase('reassemble'), 820);
-    const tReveal = setTimeout(() => setPhase('reveal'), 1340);
-    const tExit = setTimeout(() => setPhase('exit'), 1920);
-    const tComplete = setTimeout(handleComplete, 2320);
-    const tFailsafe = setTimeout(handleComplete, 2600);
+    // Smooth 1.6s–1.9s choreography (2.0s hard cap)
+    const tScatter = setTimeout(() => setPhase('scatter'), 150);
+    const tReassemble = setTimeout(() => setPhase('reassemble'), 600);
+    const tReveal = setTimeout(() => setPhase('reveal'), 1020);
+    const tExit = setTimeout(() => setPhase('exit'), 1560);
+    const tComplete = setTimeout(handleComplete, 1900);
+    const tFailsafe = setTimeout(handleComplete, 2000);
 
     return () => {
       clearTimeout(tScatter);
@@ -165,7 +165,7 @@ export const PremiumLoadingScreen = () => {
             opacity: phase === 'exit' ? 0 : 1,
             scale: phase === 'exit' ? 1.022 : 1,
           }}
-          transition={{ duration: 0.38, ease: SMOOTH_EASE }}
+          transition={{ duration: 0.34, ease: SMOOTH_EASE }}
           onAnimationComplete={() => {
             if (phase === 'exit') handleComplete();
           }}
