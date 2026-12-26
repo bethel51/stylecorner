@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
-import { Sparkles, Check, Wand2, User, Star, MapPin, ShieldCheck, RefreshCw, Calendar, ArrowRight } from 'lucide-react';
+import { Sparkles, Wand2, Star, MapPin, ShieldCheck, Calendar, ArrowRight } from 'lucide-react';
 import { BottomSheet } from '../common/BottomSheet';
-import { OptimizedImage } from '../common/OptimizedImage';
 import { Avatar } from '../common/Avatar';
+import { StyleCornerLoader } from '../common/StyleCornerLoader';
 import { api } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 
@@ -49,9 +49,12 @@ export const AISpecialistMatcherSheet = ({ isOpen, onClose, onApplyMatch }) => {
     const selectedService = activeCat ? activeCat.service : category;
     const queryPayload = `${category} - ${vibe} in ${preferredState}. ${requestText}`;
 
+    const startMs = Date.now();
     try {
       const data = await api.matchAiSpecialist(queryPayload, selectedService, '');
       const dynamicSpecs = await api.getSpecialists().catch(() => []);
+      const remaining = Math.max(0, 1650 - (Date.now() - startMs));
+      if (remaining > 0) await new Promise((r) => setTimeout(r, remaining));
       const matchedSpec = Array.isArray(dynamicSpecs) && dynamicSpecs.find(s => s.role === 'staff' || s.role === 'expert' || s.isVerified);
       
       const fallbackAvatar = matchedSpec?.avatarUrl || matchedSpec?.profileImage || matchedSpec?.image || '';
@@ -246,9 +249,7 @@ export const AISpecialistMatcherSheet = ({ isOpen, onClose, onApplyMatch }) => {
             style={{ minHeight: '46px', borderRadius: '14px', marginBottom: '1.25rem' }}
           >
             {loading ? (
-              <span style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-                <RefreshCw size={16} style={{ animation: 'spin 1s linear infinite' }} /> Matching Best Specialist...
-              </span>
+              <span>Matching Best Specialist...</span>
             ) : (
               <>
                 <Wand2 size={16} />
@@ -257,6 +258,19 @@ export const AISpecialistMatcherSheet = ({ isOpen, onClose, onApplyMatch }) => {
             )}
           </button>
         </form>
+
+        {loading && (
+          <div style={{ padding: '0.5rem 0 1rem' }}>
+            <StyleCornerLoader
+              size="md"
+              label="StyleCorner"
+              sublabel="Matching best specialist..."
+              showBar={true}
+              durationMs={1650}
+              inline
+            />
+          </div>
+        )}
 
         {/* ── AI MATCH RESULT CARD ── */}
         {matchResult && (

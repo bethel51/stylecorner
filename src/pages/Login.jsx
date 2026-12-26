@@ -95,7 +95,7 @@ export const Login = () => {
           >
             Welcome Back
           </h2>
-          <p style={{ color: '#9AA2B3', fontSize: '0.88rem', marginTop: '0.25rem' }}>
+          <p style={{ color: 'var(--color-text-secondary, #9AA2B3)', fontSize: '0.88rem', marginTop: '0.25rem' }}>
             Access your appointments, profile & grooming dashboard
           </p>
         </div>
@@ -103,13 +103,13 @@ export const Login = () => {
         {/* Role Segmented Controller */}
         <div
           style={{
-            background: '#151822',
+            background: 'var(--color-surface, #151822)',
             borderRadius: '16px',
             padding: '4px',
             display: 'flex',
             marginBottom: '1.25rem',
             gap: '4px',
-            border: '1px solid rgba(255,255,255,0.06)',
+            border: '1px solid var(--color-border, rgba(255,255,255,0.08))',
           }}
         >
           <button
@@ -125,7 +125,7 @@ export const Login = () => {
               fontSize: '0.85rem',
               cursor: 'pointer',
               background: activeRole === 'customer' ? '#F5B942' : 'transparent',
-              color: activeRole === 'customer' ? '#0C0E14' : '#9AA2B3',
+              color: activeRole === 'customer' ? '#0C0E14' : 'var(--color-text-secondary, #9AA2B3)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
@@ -152,7 +152,7 @@ export const Login = () => {
               fontSize: '0.85rem',
               cursor: 'pointer',
               background: activeRole === 'staff' ? '#F5B942' : 'transparent',
-              color: activeRole === 'staff' ? '#0C0E14' : '#9AA2B3',
+              color: activeRole === 'staff' ? '#0C0E14' : 'var(--color-text-secondary, #9AA2B3)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
