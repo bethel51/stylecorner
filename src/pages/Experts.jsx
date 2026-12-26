@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { SEOHead } from '../components/common/SEOHead';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Search, SlidersHorizontal, Star, Heart, Users, Sparkles } from 'lucide-react';
+import { Search, SlidersHorizontal, Star, Heart, Users, Sparkles, MapPin } from 'lucide-react';
 import { PageContainer } from '../components/common/PageContainer';
 import { Avatar } from '../components/common/Avatar';
 import { StyleCornerLoader } from '../components/common/StyleCornerLoader';
@@ -74,11 +74,20 @@ export const Experts = () => {
               (spec.role === 'staff' || spec.role === 'expert') &&
               spec.role !== 'customer' &&
               spec.isActivated === true &&
-              spec.isVerified === true
+              spec.isVerified === true &&
+              (spec.activationAmount === undefined ||
+                spec.activationAmount === null ||
+                Number(spec.activationAmount) === 0 ||
+                Number(spec.activationAmount) >= 3000)
           );
 
           const registeredTeam = verifiedStaff.map((spec) => {
             const fullName = `${spec.firstname || ''} ${spec.lastname || ''}`.trim() || 'Verified Specialist';
+            const baseAddr = (spec.businessAddress || spec.address || spec.location || '').trim();
+            const stateStr = (spec.state || '').trim();
+            const locationDisplay = baseAddr
+              ? (stateStr && !baseAddr.toLowerCase().includes(stateStr.toLowerCase()) ? `${baseAddr}, ${stateStr}` : baseAddr)
+              : ([spec.lga, stateStr].filter(Boolean).join(', ') || '');
             
             // Extract raw service strings
             const rawServices = Array.isArray(spec.services)
@@ -107,6 +116,8 @@ export const Experts = () => {
               id: spec._id,
               name: fullName,
               businessName: spec.businessName || '',
+              state: stateStr,
+              locationDisplay,
               categories: detectedCategories,
               specialty: spec.title || firstSpec,
               services: Array.isArray(spec.services) ? spec.services : [],
@@ -150,12 +161,15 @@ export const Experts = () => {
       const matchesCategory =
         activeCategory === 'All' ||
         (Array.isArray(s.categories) && s.categories.includes(activeCategory));
+      const q = searchQuery.toLowerCase().trim();
       const matchesSearch =
-        !searchQuery.trim() ||
-        s.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        (s.businessName && s.businessName.toLowerCase().includes(searchQuery.toLowerCase())) ||
-        s.specialty.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        (Array.isArray(s.categories) && s.categories.some((c) => c.toLowerCase().includes(searchQuery.toLowerCase())));
+        !q ||
+        s.name.toLowerCase().includes(q) ||
+        (s.businessName && s.businessName.toLowerCase().includes(q)) ||
+        (s.state && s.state.toLowerCase().includes(q)) ||
+        (s.locationDisplay && s.locationDisplay.toLowerCase().includes(q)) ||
+        s.specialty.toLowerCase().includes(q) ||
+        (Array.isArray(s.categories) && s.categories.some((c) => c.toLowerCase().includes(q)));
       return matchesCategory && matchesSearch;
     });
   }, [team, activeCategory, searchQuery]);
@@ -173,11 +187,11 @@ export const Experts = () => {
         {/* Header */}
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '0.75rem' }}>
           <div>
-            <h1 style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '1.65rem', fontWeight: 800, color: 'var(--color-text-primary, #ffffff)', margin: '0 0 0.25rem' }}>
+            <h1 style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '1.65rem', fontWeight: 800, color: isDark ? '#ffffff' : '#0F172A', margin: '0 0 0.25rem' }}>
               Verified Specialists
             </h1>
-            <p style={{ color: '#94a3b8', fontSize: '0.84rem', margin: 0 }}>
-              {activeCategory === 'All' ? 'Browse all verified artisans' : `Showing registered ${activeCategory} specialists`}
+            <p style={{ color: isDark ? '#94a3b8' : '#64748b', fontSize: '0.84rem', margin: 0 }}>
+              {activeCategory === 'All' ? 'Browse all ₦3,000-verified artisans' : `Showing registered ${activeCategory} specialists`}
             </p>
           </div>
           <button
@@ -202,7 +216,7 @@ export const Experts = () => {
             <input
               type="text"
               className="search-pill-input"
-              placeholder="Search specialists by name or specialty..."
+              placeholder="Search name, craft, state, or area..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
             />
@@ -294,7 +308,7 @@ export const Experts = () => {
                 }}
                 onMouseOut={(e) => {
                   e.currentTarget.style.transform = 'translateY(0)';
-                  e.currentTarget.style.borderColor = 'rgba(255,255,255,0.07)';
+                  e.currentTarget.style.borderColor = isDark ? 'rgba(255,255,255,0.07)' : 'rgba(0,0,0,0.08)';
                 }}
               >
                 {/* Image with Heart Favorite Icon */}
@@ -410,6 +424,31 @@ export const Experts = () => {
                   {stylist.specialty}
                 </p>
 
+                {/* Location / State Tag */}
+                {stylist.locationDisplay && (
+                  <div
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '0.28rem',
+                      fontSize: '0.7rem',
+                      color: isDark ? '#cbd5e1' : '#475569',
+                      marginBottom: '0.35rem',
+                    }}
+                  >
+                    <MapPin size={11} color="#f5b942" style={{ flexShrink: 0 }} />
+                    <span
+                      style={{
+                        whiteSpace: 'nowrap',
+                        overflow: 'hidden',
+                        textOverflow: 'ellipsis',
+                      }}
+                    >
+                      {stylist.locationDisplay}
+                    </span>
+                  </div>
+                )}
+
                 {/* Specialist-Set Starting Rate */}
                 <div
                   style={{
@@ -452,12 +491,12 @@ export const Experts = () => {
 
         {/* Empty state */}
         {!loading && filteredStylists.length === 0 && (
-          <div style={{ textAlign: 'center', padding: '3rem 1.5rem', background: 'var(--color-surface, #151822)', borderRadius: '20px', border: '1px solid var(--color-border, rgba(255,255,255,0.08))', marginTop: '1rem' }}>
+          <div style={{ textAlign: 'center', padding: '3rem 1.5rem', background: isDark ? '#151822' : '#ffffff', borderRadius: '20px', border: isDark ? '1px solid rgba(255,255,255,0.08)' : '1px solid rgba(0,0,0,0.08)', marginTop: '1rem' }}>
             <Users size={36} color="#f5b942" style={{ opacity: 0.8, marginBottom: '0.65rem' }} />
-            <h4 style={{ fontFamily: 'Plus Jakarta Sans', fontWeight: 800, color: 'var(--color-text-primary, #ffffff)', margin: '0 0 0.35rem', fontSize: '1rem' }}>
+            <h4 style={{ fontFamily: 'Plus Jakarta Sans', fontWeight: 800, color: isDark ? '#ffffff' : '#0F172A', margin: '0 0 0.35rem', fontSize: '1rem' }}>
               {searchQuery ? `No specialists found for "${searchQuery}"` : `No ${activeCategory} Specialists Available`}
             </h4>
-            <p style={{ color: '#94a3b8', fontSize: '0.82rem', margin: '0 0 1rem' }}>
+            <p style={{ color: isDark ? '#94a3b8' : '#64748b', fontSize: '0.82rem', margin: '0 0 1rem' }}>
               Try switching category or clear search to find more specialists.
             </p>
             <button

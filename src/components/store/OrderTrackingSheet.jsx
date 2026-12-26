@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Truck,
   CheckCircle2,
@@ -17,6 +17,7 @@ import {
 import { BottomSheet } from '../common/BottomSheet';
 import { api } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
+import { useTheme } from '../../context/ThemeContext';
 import { printOrderInvoice } from '../../utils/orderInvoiceExport';
 
 const TRACKING_STAGES = [
@@ -29,6 +30,7 @@ const TRACKING_STAGES = [
 
 export const OrderTrackingSheet = ({ isOpen, onClose, order, onOrderUpdated, isAdmin = false }) => {
   const { user, showToast } = useAuth();
+  const { isDark } = useTheme();
   const [messageText, setMessageText] = useState('');
   const [sendingMsg, setSendingMsg] = useState(false);
   const [updatingTracking, setUpdatingTracking] = useState(false);
@@ -37,6 +39,15 @@ export const OrderTrackingSheet = ({ isOpen, onClose, order, onOrderUpdated, isA
   const [adminTrackingStatus, setAdminTrackingStatus] = useState(order?.trackingStatus || order?.status || 'Order Placed');
   const [adminTrackingNumber, setAdminTrackingNumber] = useState(order?.trackingNumber || '');
   const [adminEstDelivery, setAdminEstDelivery] = useState(order?.estimatedDelivery || '');
+
+  // Keep Admin tracking fields synced when switching between different orders
+  useEffect(() => {
+    if (!order) return;
+    setAdminTrackingStatus(order.trackingStatus || order.status || 'Order Placed');
+    setAdminTrackingNumber(order.trackingNumber || '');
+    setAdminEstDelivery(order.estimatedDelivery || '');
+    setMessageText('');
+  }, [order?._id, order?.trackingStatus, order?.status, order?.trackingNumber, order?.estimatedDelivery]);
 
   if (!order) return null;
 
@@ -154,14 +165,14 @@ export const OrderTrackingSheet = ({ isOpen, onClose, order, onOrderUpdated, isA
             Delivery Progress
           </h4>
 
-          <div style={{ display: 'flex', justifyContent: 'space-between', position: 'relative', marginBottom: '0.75rem' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', position: 'relative', marginBottom: '0.75rem', gap: '0.25rem' }}>
             {/* Background Line */}
             <div
               style={{
                 position: 'absolute',
                 top: '16px',
-                left: '20px',
-                right: '20px',
+                left: '10%',
+                right: '10%',
                 height: '3px',
                 background: 'var(--color-border, #e5e7eb)',
                 zIndex: 1,
@@ -172,8 +183,8 @@ export const OrderTrackingSheet = ({ isOpen, onClose, order, onOrderUpdated, isA
               style={{
                 position: 'absolute',
                 top: '16px',
-                left: '20px',
-                width: `${(activeIndex / (TRACKING_STAGES.length - 1)) * 90}%`,
+                left: '10%',
+                width: `${(activeIndex / (TRACKING_STAGES.length - 1)) * 80}%`,
                 height: '3px',
                 background: '#d4af37',
                 zIndex: 2,
@@ -194,7 +205,8 @@ export const OrderTrackingSheet = ({ isOpen, onClose, order, onOrderUpdated, isA
                     flexDirection: 'column',
                     alignItems: 'center',
                     zIndex: 3,
-                    width: '60px',
+                    flex: 1,
+                    minWidth: 0,
                   }}
                 >
                   <div
@@ -276,7 +288,10 @@ export const OrderTrackingSheet = ({ isOpen, onClose, order, onOrderUpdated, isA
                 📞 <strong>Recipient:</strong> {order.phone} ({order.name || order.email})
               </span>
               <a
-                href={`https://wa.me/${order.phone.replace(/[^0-9]/g, '')}?text=${encodeURIComponent(`Hello ${order.name || 'Customer'}, regarding your Style Corner order #${String(order._id).slice(-6).toUpperCase()} (${order.trackingStatus || order.status}).`)}`}
+                href={`https://wa.me/${(() => {
+                  const clean = String(order.phone || '').replace(/[^0-9+]/g, '');
+                  return clean.startsWith('+') ? clean.slice(1) : clean.startsWith('0') ? `234${clean.slice(1)}` : clean;
+                })()}?text=${encodeURIComponent(`Hello ${order.name || 'Customer'}, regarding your Style Corner order #${String(order._id).slice(-6).toUpperCase()} (${order.trackingStatus || order.status}).`)}`}
                 target="_blank"
                 rel="noreferrer"
                 style={{
@@ -372,15 +387,20 @@ export const OrderTrackingSheet = ({ isOpen, onClose, order, onOrderUpdated, isA
                     style={{
                       alignSelf: isMe ? 'flex-end' : 'flex-start',
                       maxWidth: '85%',
-                      background: isMe ? '#171717' : '#f3f4f6',
-                      color: isMe ? '#ffffff' : '#171717',
+                      background: isMe
+                        ? (isDark ? 'linear-gradient(135deg, #f5b942 0%, #d4af37 100%)' : '#171717')
+                        : (isDark ? '#1e2230' : '#f3f4f6'),
+                      color: isMe
+                        ? (isDark ? '#0c0e14' : '#ffffff')
+                        : (isDark ? '#f8fafc' : '#171717'),
+                      border: isDark && !isMe ? '1px solid rgba(255,255,255,0.08)' : 'none',
                       padding: '0.65rem 0.85rem',
                       borderRadius: isMe ? '14px 14px 2px 14px' : '14px 14px 14px 2px',
                       fontSize: '0.82rem',
                     }}
                   >
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', marginBottom: '0.2rem' }}>
-                      <span style={{ fontWeight: 800, fontSize: '0.7rem', color: isMe ? '#d4af37' : '#4b5563' }}>
+                      <span style={{ fontWeight: 800, fontSize: '0.7rem', color: isMe ? (isDark ? '#0c0e14' : '#d4af37') : (isDark ? '#f5b942' : '#4b5563') }}>
                         {msg.sender} ({msg.senderRole?.toUpperCase() || 'USER'})
                       </span>
                       <span style={{ fontSize: '0.65rem', opacity: 0.7 }}>
@@ -402,7 +422,7 @@ export const OrderTrackingSheet = ({ isOpen, onClose, order, onOrderUpdated, isA
               onChange={(e) => setMessageText(e.target.value)}
               placeholder={`Write a message to ${isAdmin ? 'customer' : 'admin'}...`}
               className="app-input"
-              style={{ flex: 1, minHeight: '40px', fontSize: '0.82rem' }}
+              style={{ flex: 1, minHeight: '42px', fontSize: '16px' }}
             />
             <button
               type="submit"

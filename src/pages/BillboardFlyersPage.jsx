@@ -3,10 +3,12 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Check, Copy, Maximize, Minimize, X, Image as ImageIcon, Sparkles } from 'lucide-react';
 import { QrWorldSvg, QrRecruitSvg } from '../components/common/QrCodeSvgs';
 import { downloadElementAsImage } from '../utils/flyerPdfExport';
+import { useAuth } from '../context/AuthContext';
 
 export const BillboardFlyersPage = () => {
   const location = useLocation();
   const navigate = useNavigate();
+  const { showToast } = useAuth();
 
   const getInitialDesign = () => {
     const params = new URLSearchParams(location.search);
@@ -116,7 +118,7 @@ export const BillboardFlyersPage = () => {
       }
     } catch (err) {
       console.error('Image export failed:', err);
-      alert('⚠️ PNG export failed. Please verify browser permissions.');
+      showToast('PNG export failed. Please verify browser permissions.', 'error');
     } finally {
       setSavingImage(false);
     }

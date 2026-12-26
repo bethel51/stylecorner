@@ -171,15 +171,21 @@ async function notifySpecialistOfPaidBooking(booking) {
     let targetStylistEmail = booking.stylistEmail;
     const isValidStylistId = booking.stylistId && mongoose.Types.ObjectId.isValid(String(booking.stylistId));
 
-    if (!targetStylistEmail) {
-      const staffOrQueries = [
-        { firstname: new RegExp(escapeRegex(booking.stylist), 'i'), role: 'staff' }
-      ];
+    if (!targetStylistEmail && (booking.stylist || isValidStylistId)) {
+      const cleanStylist = (booking.stylist || '').trim();
+      const firstName = cleanStylist.split(' ')[0];
+      const staffOrQueries = [];
       if (isValidStylistId) {
         staffOrQueries.push({ _id: booking.stylistId });
       }
-      const staffUser = await User.findOne({ $or: staffOrQueries });
-      targetStylistEmail = staffUser?.email;
+      if (cleanStylist) {
+        staffOrQueries.push({ businessName: new RegExp('^' + escapeRegex(cleanStylist) + '$', 'i'), role: { $in: ['staff', 'expert'] } });
+        staffOrQueries.push({ firstname: new RegExp('^' + escapeRegex(firstName) + '$', 'i'), role: { $in: ['staff', 'expert'] } });
+      }
+      if (staffOrQueries.length > 0) {
+        const staffUser = await User.findOne({ $or: staffOrQueries });
+        targetStylistEmail = staffUser?.email;
+      }
     }
 
     if (targetStylistEmail) {
@@ -1722,19 +1728,24 @@ app.get('/api/bookings', authenticateToken, async (req, res) => {
       const staffFirst = (req.user.firstname || '').trim();
       const staffLast = (req.user.lastname || '').trim();
       const staffFull = `${staffFirst} ${staffLast}`.trim();
+      const staffBiz = (req.user.businessName || '').trim();
       const staffEmail = (req.user.email || '').trim().toLowerCase();
 
       const orClauses = [
         { stylistId: req.user._id },
-        { stylistEmail: new RegExp('^' + escapeRegex(staffEmail) + '$', 'i') },
-        { stylist: new RegExp(escapeRegex(staffFirst), 'i') },
-        { staff: new RegExp(escapeRegex(staffFirst), 'i') }
+        { stylistEmail: new RegExp('^' + escapeRegex(staffEmail) + '$', 'i') }
       ];
-      if (staffLast) {
-        orClauses.push({ stylist: new RegExp(escapeRegex(staffLast), 'i') });
-      }
       if (staffFull) {
-        orClauses.push({ stylist: new RegExp(escapeRegex(staffFull), 'i') });
+        orClauses.push({ stylist: new RegExp('^' + escapeRegex(staffFull) + '$', 'i') });
+        orClauses.push({ staff: new RegExp('^' + escapeRegex(staffFull) + '$', 'i') });
+      }
+      if (staffBiz) {
+        orClauses.push({ stylist: new RegExp('^' + escapeRegex(staffBiz) + '$', 'i') });
+        orClauses.push({ staff: new RegExp('^' + escapeRegex(staffBiz) + '$', 'i') });
+      }
+      if (staffFirst && !staffLast) {
+        orClauses.push({ stylist: new RegExp('^' + escapeRegex(staffFirst) + '$', 'i') });
+        orClauses.push({ staff: new RegExp('^' + escapeRegex(staffFirst) + '$', 'i') });
       }
       // Experts only see booking requests that have been completely and successfully paid for
       query = {
