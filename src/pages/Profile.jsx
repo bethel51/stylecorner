@@ -305,6 +305,12 @@ export const Profile = () => {
       onClick: () => setShowHelpModal(true),
     },
     {
+      id: 'privacy-security',
+      label: 'Privacy & Data Security',
+      icon: ShieldCheck,
+      onClick: () => navigate('/policies'),
+    },
+    {
       id: 'about',
       label: 'About StyleCorner',
       icon: Info,
