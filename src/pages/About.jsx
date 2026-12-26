@@ -1,15 +1,17 @@
 import React from 'react';
 import { SEOHead } from '../components/common/SEOHead';
 import { useNavigate } from 'react-router-dom';
-import { Sparkles, MapPin, Phone, Mail, Clock, Award, ShieldCheck, CheckCircle2, ArrowRight } from 'lucide-react';
+import { Sparkles, MapPin, Clock, Award, ShieldCheck, ArrowRight } from 'lucide-react';
 import { PageContainer } from '../components/common/PageContainer';
+import { useTheme } from '../context/ThemeContext';
 import { preloadRoute } from '../App';
 
 export const About = () => {
   const navigate = useNavigate();
+  const { isDark } = useTheme();
 
   return (
-    <PageContainer title="About Style Corner">
+    <PageContainer title="About Style Corner" showBack={true}>
       <SEOHead
         title="About Style Corner | Modern Grooming & Atelier Experience"
         description="Learn about Style Corner's mission to redefine salon appointments and groomer access with a curated collective of elite beauty artisans, secure digital payments, and luxury care."
@@ -21,39 +23,73 @@ export const About = () => {
         <div
           className="app-card"
           style={{
-            background: 'linear-gradient(135deg, #171717 0%, #0d0e14 100%)',
-            color: '#ffffff',
+            background: isDark
+              ? 'linear-gradient(135deg, #171717 0%, #0d0e14 100%)'
+              : '#ffffff',
+            color: isDark ? '#ffffff' : '#0f172a',
             borderRadius: '24px',
             padding: 'clamp(2rem, 5vw, 3rem) clamp(1.5rem, 4vw, 2.5rem)',
             textAlign: 'center',
-            border: '1.5px solid rgba(245, 185, 66, 0.35)',
+            border: isDark
+              ? '1.5px solid rgba(245, 185, 66, 0.35)'
+              : '1.5px solid rgba(217, 154, 30, 0.25)',
             marginBottom: '2rem',
-            boxShadow: '0 20px 45px rgba(0,0,0,0.6)',
+            boxShadow: isDark
+              ? '0 20px 45px rgba(0,0,0,0.6)'
+              : '0 10px 30px rgba(15, 23, 42, 0.06)',
           }}
         >
+          {/* Official StyleCorner Square Logo */}
           <div
             style={{
-              width: '64px',
-              height: '64px',
-              borderRadius: '18px',
-              background: 'rgba(245, 185, 66, 0.15)',
-              border: '1px solid rgba(245, 185, 66, 0.3)',
-              color: 'var(--color-accent)',
+              width: '72px',
+              height: '72px',
+              borderRadius: '20px',
+              background: '#07080b',
+              border: '2px solid rgba(245, 185, 66, 0.55)',
+              overflow: 'hidden',
               display: 'flex',
               alignItems: 'center',
-              justifyContent: "center",
+              justifyContent: 'center',
               margin: '0 auto 1.25rem',
-              boxShadow: '0 4px 16px rgba(245, 185, 66, 0.25)',
+              boxShadow: isDark
+                ? '0 10px 26px rgba(245, 185, 66, 0.24)'
+                : '0 10px 26px rgba(15, 23, 42, 0.14)',
             }}
           >
-            <Sparkles size={32} />
+            <img
+              src="/pwa-icon-192.png"
+              alt="StyleCorner Official Logo"
+              style={{
+                width: '100%',
+                height: '100%',
+                objectFit: 'cover',
+                display: 'block',
+              }}
+            />
           </div>
 
-          <h2 style={{ fontFamily: 'Plus Jakarta Sans', fontSize: 'clamp(1.8rem, 4vw, 2.5rem)', fontWeight: 900, marginBottom: '0.65rem' }}>
-            STYLE<span style={{ color: 'var(--color-accent)' }}>CORNER</span> ATELIER
+          <h2
+            style={{
+              fontFamily: 'Plus Jakarta Sans',
+              fontSize: 'clamp(1.8rem, 4vw, 2.5rem)',
+              fontWeight: 900,
+              marginBottom: '0.65rem',
+              color: isDark ? '#ffffff' : '#0f172a',
+            }}
+          >
+            STYLE<span style={{ color: isDark ? 'var(--color-accent)' : '#b47806' }}>CORNER</span> ATELIER
           </h2>
 
-          <p style={{ color: '#a1a1aa', fontSize: 'clamp(0.95rem, 2vw, 1.1rem)', lineHeight: 1.65, maxWidth: '680px', margin: '0 auto 1.5rem' }}>
+          <p
+            style={{
+              color: isDark ? '#a1a1aa' : '#475569',
+              fontSize: 'clamp(0.95rem, 2vw, 1.1rem)',
+              lineHeight: 1.65,
+              maxWidth: '680px',
+              margin: '0 auto 1.5rem',
+            }}
+          >
             Nigeria’s premier technology-driven sanctuary for modern haircut craftsmanship, braiding artistry, 
             lash extensions, nail architecture, and luxury beauty styling.
           </p>
@@ -70,7 +106,7 @@ export const About = () => {
                 color: '#08090C',
                 border: 'none',
                 borderRadius: '50px',
-                padding: '0.6rem 1.4rem',
+                padding: '0.65rem 1.45rem',
                 fontFamily: 'Plus Jakarta Sans',
                 fontWeight: 900,
                 fontSize: '0.88rem',
@@ -89,11 +125,11 @@ export const About = () => {
                 navigate('/experts');
               }}
               style={{
-                background: 'rgba(255,255,255,0.06)',
-                border: '1px solid rgba(255,255,255,0.12)',
-                color: '#ffffff',
+                background: isDark ? 'rgba(255,255,255,0.06)' : '#f8fafc',
+                border: isDark ? '1px solid rgba(255,255,255,0.12)' : '1px solid rgba(15, 23, 42, 0.14)',
+                color: isDark ? '#ffffff' : '#0f172a',
                 borderRadius: '50px',
-                padding: '0.6rem 1.4rem',
+                padding: '0.65rem 1.45rem',
                 fontFamily: 'Plus Jakarta Sans',
                 fontWeight: 700,
                 fontSize: '0.88rem',
