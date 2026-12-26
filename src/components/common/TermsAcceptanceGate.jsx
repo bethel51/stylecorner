@@ -38,7 +38,9 @@ export const TermsAcceptanceGate = () => {
       num: '01',
       title: 'Escrow Protection & Digital Pass Check-In',
       badge: '100% Protected',
-      badgeColor: '#10b981',
+      badgeColor: '#047857',
+      badgeBg: 'rgba(16, 185, 129, 0.1)',
+      badgeBorder: 'rgba(16, 185, 129, 0.28)',
       content:
         'All service payments and deposits are held securely in the Style Corner Atelier Escrow Vault. Your funds are never released to any specialist until you physically arrive at your session and your digital appointment pass is successfully scanned and verified.',
     },
@@ -46,7 +48,9 @@ export const TermsAcceptanceGate = () => {
       num: '02',
       title: 'Cancellation, Rescheduling & No-Show Policy',
       badge: 'Fair Policy',
-      badgeColor: '#F5B942',
+      badgeColor: '#9a6b06',
+      badgeBg: 'rgba(245, 185, 66, 0.16)',
+      badgeBorder: 'rgba(217, 154, 30, 0.35)',
       content:
         'You may cancel or reschedule appointments with at least 2 hours advance notice at zero cost. Late cancellations under 2 hours or failure to attend (no-show) may incur a 20% reserved slot compensation fee to respect the preparation and blocked atelier schedule of your beauty specialist.',
     },
@@ -54,7 +58,9 @@ export const TermsAcceptanceGate = () => {
       num: '03',
       title: 'Safe Premises & Atelier Etiquette',
       badge: 'Safety First',
-      badgeColor: '#60a5fa',
+      badgeColor: '#1d4ed8',
+      badgeBg: 'rgba(59, 130, 246, 0.1)',
+      badgeBorder: 'rgba(59, 130, 246, 0.28)',
       content:
         'For mobile home-call appointments, clients must provide a well-lit, hygienic, and safe environment. Both clients and specialists are protected by our Zero Tolerance Harassment standard. Specialists reserve the legal right to decline service without refund if workspace conditions are deemed hazardous.',
     },
@@ -62,7 +68,9 @@ export const TermsAcceptanceGate = () => {
       num: '04',
       title: '24-Hour Quality Dispute Window',
       badge: 'Satisfaction Guarantee',
-      badgeColor: '#a855f7',
+      badgeColor: '#7e22ce',
+      badgeBg: 'rgba(168, 85, 247, 0.1)',
+      badgeBorder: 'rgba(168, 85, 247, 0.28)',
       content:
         'If the delivered service materially diverges from the requested styling consultation, you have a 24-hour post-service dispute window to file a review before escrow settlement is closed. Our Concierge team mediates disputes using timestamped photo evidence.',
     },
@@ -70,7 +78,9 @@ export const TermsAcceptanceGate = () => {
       num: '05',
       title: 'Non-Circumvention & Platform Guarantee',
       badge: 'Escrow Integrity',
-      badgeColor: '#F5B942',
+      badgeColor: '#9a6b06',
+      badgeBg: 'rgba(245, 185, 66, 0.16)',
+      badgeBorder: 'rgba(217, 154, 30, 0.35)',
       content:
         'All appointments and transactions must strictly remain on the Style Corner platform. Attempting to book or pay specialists off-platform automatically voids escrow protections, emergency support, and dispute assistance, and may lead to account closure.',
     },
@@ -81,7 +91,9 @@ export const TermsAcceptanceGate = () => {
       num: '01',
       title: 'Professional Artistry & Mandatory Tool Sanitization',
       badge: 'Hygiene Standard',
-      badgeColor: '#10b981',
+      badgeColor: '#047857',
+      badgeBg: 'rgba(16, 185, 129, 0.1)',
+      badgeBorder: 'rgba(16, 185, 129, 0.28)',
       content:
         'As a verified Style Corner Specialist, you pledge to maintain elite craftsmanship and professional punctuality. You must thoroughly disinfect, sanitize, and sterilize all clippers, shears, combs, tweezers, lash implements, and styling tools prior to every client session.',
     },
@@ -89,7 +101,9 @@ export const TermsAcceptanceGate = () => {
       num: '02',
       title: 'Direct Wallet Payouts & Commission Structure',
       badge: 'Guaranteed Payouts',
-      badgeColor: '#F5B942',
+      badgeColor: '#9a6b06',
+      badgeBg: 'rgba(245, 185, 66, 0.16)',
+      badgeBorder: 'rgba(217, 154, 30, 0.35)',
       content:
         'Earnings are automatically disbursed to your Style Corner Specialist Wallet immediately upon client check-in pass validation. Wallet balances are eligible for instant bank withdrawal into your verified Nigerian bank account subject to standard platform service commission.',
     },
@@ -97,7 +111,9 @@ export const TermsAcceptanceGate = () => {
       num: '03',
       title: 'Attendance Reliability & Cancellation Sanctions',
       badge: 'Reliability Tier',
-      badgeColor: '#f87171',
+      badgeColor: '#c2410c',
+      badgeBg: 'rgba(249, 115, 22, 0.1)',
+      badgeBorder: 'rgba(249, 115, 22, 0.28)',
       content:
         'Unannounced specialist cancellations or repeated tardiness severely damage platform trust. Specialists who cancel confirmed bookings without an emergency excuse within 4 hours of the appointment will receive a reliability penalty and may face temporary lookbook search delisting.',
     },
@@ -105,7 +121,9 @@ export const TermsAcceptanceGate = () => {
       num: '04',
       title: 'Strict Non-Circumvention & Client Confidentiality',
       badge: 'Zero Tolerance',
-      badgeColor: '#ef4444',
+      badgeColor: '#b91c1c',
+      badgeBg: 'rgba(239, 68, 68, 0.1)',
+      badgeBorder: 'rgba(239, 68, 68, 0.28)',
       content:
         'Client contact numbers, home addresses, and appointment notes are strictly confidential and must only be used to execute booked services. Soliciting clients for private off-platform payments or cash bypassing Style Corner is strictly prohibited and leads to immediate account ban and payout forfeiture.',
     },
@@ -113,7 +131,9 @@ export const TermsAcceptanceGate = () => {
       num: '05',
       title: 'Lookbook Portfolio Authenticity & Licensing',
       badge: 'Original Work Only',
-      badgeColor: '#a855f7',
+      badgeColor: '#7e22ce',
+      badgeBg: 'rgba(168, 85, 247, 0.1)',
+      badgeBorder: 'rgba(168, 85, 247, 0.28)',
       content:
         'All photographs, videos, hair styling, cuts, lash sets, nail architecture, and bridal looks uploaded to your profile lookbook must be your own authentic, original work. Using stock photos or another artist\'s work will lead to immediate profile suspension.',
     },
@@ -132,9 +152,9 @@ export const TermsAcceptanceGate = () => {
         width: '100%',
         height: '100%',
         zIndex: 999999,
-        backgroundColor: 'rgba(8, 9, 12, 0.96)',
-        backdropFilter: 'blur(20px)',
-        WebkitBackdropFilter: 'blur(20px)',
+        backgroundColor: 'rgba(244, 246, 251, 0.94)',
+        backdropFilter: 'blur(16px)',
+        WebkitBackdropFilter: 'blur(16px)',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
@@ -148,10 +168,10 @@ export const TermsAcceptanceGate = () => {
           width: '100%',
           maxWidth: '620px',
           maxHeight: '92vh',
-          background: '#0D0F16',
-          border: '1.5px solid rgba(245, 185, 66, 0.35)',
+          background: '#ffffff',
+          border: '1.5px solid rgba(180, 130, 10, 0.28)',
           borderRadius: '24px',
-          boxShadow: '0 25px 60px -12px rgba(0, 0, 0, 0.8), 0 0 45px rgba(245, 185, 66, 0.15)',
+          boxShadow: '0 24px 60px -12px rgba(15, 23, 42, 0.16), 0 0 36px rgba(245, 185, 66, 0.12)',
           display: 'flex',
           flexDirection: 'column',
           overflow: 'hidden',
@@ -167,14 +187,14 @@ export const TermsAcceptanceGate = () => {
             width: 6px;
           }
           .terms-scroll::-webkit-scrollbar-track {
-            background: rgba(255, 255, 255, 0.03);
+            background: rgba(15, 23, 42, 0.04);
           }
           .terms-scroll::-webkit-scrollbar-thumb {
-            background: rgba(245, 185, 66, 0.3);
+            background: rgba(180, 130, 10, 0.28);
             border-radius: 10px;
           }
           .terms-scroll::-webkit-scrollbar-thumb:hover {
-            background: rgba(245, 185, 66, 0.6);
+            background: rgba(180, 130, 10, 0.5);
           }
         `}</style>
 
@@ -182,8 +202,8 @@ export const TermsAcceptanceGate = () => {
         <div
           style={{
             padding: '1.5rem 1.5rem 1.25rem',
-            borderBottom: '1px solid rgba(245, 185, 66, 0.18)',
-            background: 'linear-gradient(180deg, rgba(245, 185, 66, 0.07) 0%, rgba(13, 15, 22, 0) 100%)',
+            borderBottom: '1px solid rgba(15, 23, 42, 0.08)',
+            background: 'linear-gradient(180deg, rgba(245, 185, 66, 0.09) 0%, #ffffff 100%)',
             textAlign: 'center',
             position: 'relative',
           }}
@@ -198,7 +218,7 @@ export const TermsAcceptanceGate = () => {
               overflow: 'hidden',
               background: '#08090C',
               border: '2px solid #F5B942',
-              boxShadow: '0 6px 20px rgba(245, 185, 66, 0.35)',
+              boxShadow: '0 8px 20px rgba(245, 185, 66, 0.28)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
@@ -218,11 +238,11 @@ export const TermsAcceptanceGate = () => {
               display: 'inline-flex',
               alignItems: 'center',
               gap: '0.4rem',
-              padding: '0.24rem 0.8rem',
+              padding: '0.26rem 0.85rem',
               borderRadius: '50px',
-              background: isSpecialist ? 'rgba(245, 185, 66, 0.12)' : 'rgba(16, 185, 129, 0.12)',
-              border: `1px solid ${isSpecialist ? 'rgba(245, 185, 66, 0.4)' : 'rgba(16, 185, 129, 0.4)'}`,
-              color: isSpecialist ? '#F5B942' : '#10b981',
+              background: isSpecialist ? 'rgba(245, 185, 66, 0.14)' : 'rgba(16, 185, 129, 0.1)',
+              border: `1px solid ${isSpecialist ? 'rgba(217, 154, 30, 0.38)' : 'rgba(16, 185, 129, 0.32)'}`,
+              color: isSpecialist ? '#9a6b06' : '#047857',
               fontSize: '0.72rem',
               fontWeight: 800,
               letterSpacing: '0.08em',
@@ -241,7 +261,7 @@ export const TermsAcceptanceGate = () => {
               fontFamily: "'Plus Jakarta Sans', sans-serif",
               fontSize: 'clamp(1.2rem, 4vw, 1.45rem)',
               fontWeight: 800,
-              color: '#FFFFFF',
+              color: '#0f172a',
               letterSpacing: '-0.02em',
             }}
           >
@@ -253,7 +273,7 @@ export const TermsAcceptanceGate = () => {
               margin: 0,
               fontFamily: "'Plus Jakarta Sans', sans-serif",
               fontSize: '0.84rem',
-              color: '#94a3b8',
+              color: '#475569',
               lineHeight: 1.5,
               maxWidth: '500px',
               marginLeft: 'auto',
@@ -276,14 +296,15 @@ export const TermsAcceptanceGate = () => {
             display: 'flex',
             flexDirection: 'column',
             gap: '0.85rem',
+            background: '#ffffff',
           }}
         >
           {termsList.map((item) => (
             <div
               key={item.num}
               style={{
-                background: 'rgba(255, 255, 255, 0.03)',
-                border: '1px solid rgba(255, 255, 255, 0.08)',
+                background: '#f8fafc',
+                border: '1px solid rgba(15, 23, 42, 0.08)',
                 borderRadius: '14px',
                 padding: '1rem 1.15rem',
                 transition: 'border-color 0.2s ease',
@@ -296,6 +317,7 @@ export const TermsAcceptanceGate = () => {
                   justifyContent: 'space-between',
                   gap: '0.75rem',
                   marginBottom: '0.45rem',
+                  flexWrap: 'wrap',
                 }}
               >
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
@@ -304,8 +326,8 @@ export const TermsAcceptanceGate = () => {
                       fontFamily: "'Space Grotesk', monospace",
                       fontSize: '0.82rem',
                       fontWeight: 700,
-                      color: '#F5B942',
-                      background: 'rgba(245, 185, 66, 0.12)',
+                      color: '#9a6b06',
+                      background: 'rgba(245, 185, 66, 0.18)',
                       padding: '0.15rem 0.5rem',
                       borderRadius: '6px',
                     }}
@@ -318,7 +340,7 @@ export const TermsAcceptanceGate = () => {
                       fontFamily: "'Plus Jakarta Sans', sans-serif",
                       fontSize: '0.94rem',
                       fontWeight: 700,
-                      color: '#F8FAFC',
+                      color: '#0f172a',
                     }}
                   >
                     {item.title}
@@ -330,8 +352,8 @@ export const TermsAcceptanceGate = () => {
                     fontSize: '0.68rem',
                     fontWeight: 700,
                     color: item.badgeColor,
-                    background: `${item.badgeColor}18`,
-                    border: `1px solid ${item.badgeColor}40`,
+                    background: item.badgeBg,
+                    border: `1px solid ${item.badgeBorder}`,
                     padding: '0.15rem 0.55rem',
                     borderRadius: '50px',
                     whiteSpace: 'nowrap',
@@ -347,7 +369,7 @@ export const TermsAcceptanceGate = () => {
                   margin: 0,
                   fontFamily: "'Plus Jakarta Sans', sans-serif",
                   fontSize: '0.82rem',
-                  color: '#cbd5e1',
+                  color: '#334155',
                   lineHeight: 1.55,
                 }}
               >
@@ -361,8 +383,8 @@ export const TermsAcceptanceGate = () => {
         <div
           style={{
             padding: '1.25rem 1.5rem',
-            borderTop: '1px solid rgba(245, 185, 66, 0.18)',
-            background: 'rgba(10, 12, 18, 0.95)',
+            borderTop: '1px solid rgba(15, 23, 42, 0.08)',
+            background: '#f8fafc',
             display: 'flex',
             flexDirection: 'column',
             gap: '0.9rem',
@@ -376,14 +398,14 @@ export const TermsAcceptanceGate = () => {
                 gap: '0.5rem',
                 padding: '0.55rem 0.85rem',
                 borderRadius: '10px',
-                background: 'rgba(239, 68, 68, 0.15)',
-                border: '1px solid rgba(239, 68, 68, 0.35)',
-                color: '#fca5a5',
+                background: 'rgba(239, 68, 68, 0.08)',
+                border: '1px solid rgba(239, 68, 68, 0.25)',
+                color: '#b91c1c',
                 fontSize: '0.8rem',
                 fontFamily: "'Plus Jakarta Sans', sans-serif",
               }}
             >
-              <AlertCircle size={15} color="#ef4444" />
+              <AlertCircle size={15} color="#dc2626" />
               <span>{error}</span>
             </div>
           )}
@@ -405,8 +427,8 @@ export const TermsAcceptanceGate = () => {
                 width: '22px',
                 height: '22px',
                 borderRadius: '6px',
-                border: `2px solid ${agreed ? '#F5B942' : 'rgba(255, 255, 255, 0.3)'}`,
-                background: agreed ? '#F5B942' : 'rgba(255, 255, 255, 0.05)',
+                border: `2px solid ${agreed ? '#d99a1e' : 'rgba(15, 23, 42, 0.25)'}`,
+                background: agreed ? '#F5B942' : '#ffffff',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
@@ -415,7 +437,7 @@ export const TermsAcceptanceGate = () => {
                 transition: 'all 0.18s ease',
               }}
             >
-              {agreed && <Check size={15} color="#08090C" strokeWidth={3} />}
+              {agreed && <Check size={15} color="#0f172a" strokeWidth={3} />}
             </div>
             <div style={{ flex: 1 }}>
               <span
@@ -423,7 +445,7 @@ export const TermsAcceptanceGate = () => {
                   fontFamily: "'Plus Jakarta Sans', sans-serif",
                   fontSize: '0.84rem',
                   fontWeight: 600,
-                  color: agreed ? '#F8FAFC' : '#94a3b8',
+                  color: agreed ? '#0f172a' : '#334155',
                   lineHeight: 1.45,
                   display: 'block',
                 }}
@@ -456,8 +478,8 @@ export const TermsAcceptanceGate = () => {
               border: 'none',
               background: agreed
                 ? 'linear-gradient(135deg, #F5B942 0%, #E8912D 100%)'
-                : 'rgba(255, 255, 255, 0.08)',
-              color: agreed ? '#08090C' : 'rgba(255, 255, 255, 0.3)',
+                : '#e2e8f0',
+              color: agreed ? '#08090C' : '#64748b',
               fontFamily: "'Plus Jakarta Sans', sans-serif",
               fontSize: '0.92rem',
               fontWeight: 800,
@@ -466,7 +488,7 @@ export const TermsAcceptanceGate = () => {
               alignItems: 'center',
               justifyContent: 'center',
               gap: '0.55rem',
-              boxShadow: agreed ? '0 10px 25px -4px rgba(245, 185, 66, 0.4)' : 'none',
+              boxShadow: agreed ? '0 10px 25px -4px rgba(245, 185, 66, 0.35)' : 'none',
               transition: 'all 0.2s cubic-bezier(0.16, 1, 0.3, 1)',
             }}
           >
@@ -503,7 +525,7 @@ export const TermsAcceptanceGate = () => {
                 padding: '0.25rem 0.5rem',
                 transition: 'color 0.15s ease',
               }}
-              onMouseEnter={(e) => (e.currentTarget.style.color = '#ef4444')}
+              onMouseEnter={(e) => (e.currentTarget.style.color = '#dc2626')}
               onMouseLeave={(e) => (e.currentTarget.style.color = '#64748b')}
             >
               <LogOut size={13} />
