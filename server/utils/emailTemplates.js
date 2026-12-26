@@ -204,7 +204,16 @@ function buildBaseEmailLayout({
 /**
  * 1. Account Registration / Verification OTP Email
  */
-function getVerificationOtpEmail({ firstname = 'Valued Member', otpCode, expiresMinutes = 15 }) {
+function getVerificationOtpEmail(opts = {}) {
+  const {
+    firstname: rawFirstname,
+    userName,
+    otpCode,
+    expiresMinutes: rawExpiresMinutes,
+    expiresInMinutes,
+  } = opts;
+  const firstname = rawFirstname || userName || 'Valued Member';
+  const expiresMinutes = rawExpiresMinutes ?? expiresInMinutes ?? 15;
   const contentHtml = `
     <p style="margin: 0 0 18px;">
       Hello <strong style="color: #ffffff;">${firstname}</strong>,
@@ -246,7 +255,16 @@ function getVerificationOtpEmail({ firstname = 'Valued Member', otpCode, expires
 /**
  * 2. Password Reset OTP Email
  */
-function getPasswordResetOtpEmail({ firstname = 'Member', otpCode, expiresMinutes = 15 }) {
+function getPasswordResetOtpEmail(opts = {}) {
+  const {
+    firstname: rawFirstname,
+    userName,
+    otpCode,
+    expiresMinutes: rawExpiresMinutes,
+    expiresInMinutes,
+  } = opts;
+  const firstname = rawFirstname || userName || 'Member';
+  const expiresMinutes = rawExpiresMinutes ?? expiresInMinutes ?? 15;
   const contentHtml = `
     <p style="margin: 0 0 18px;">
       Hello <strong style="color: #ffffff;">${firstname}</strong>,
@@ -288,7 +306,8 @@ function getPasswordResetOtpEmail({ firstname = 'Member', otpCode, expiresMinute
 /**
  * 3. Password Reset Success Confirmation
  */
-function getPasswordResetSuccessEmail({ firstname = 'Member' }) {
+function getPasswordResetSuccessEmail(opts = {}) {
+  const firstname = opts.firstname || opts.userName || 'Member';
   const contentHtml = `
     <p style="margin: 0 0 18px;">
       Hello <strong style="color: #ffffff;">${firstname}</strong>,
@@ -314,14 +333,13 @@ function getPasswordResetSuccessEmail({ firstname = 'Member' }) {
 /**
  * 4. Booking Request Submitted (Client Confirmation)
  */
-function getBookingCreatedEmail({
-  clientName = 'Valued Client',
-  stylistName = 'Specialist',
-  serviceName = 'Atelier Service',
-  date,
-  time,
-  price = 0,
-}) {
+function getBookingCreatedEmail(opts = {}) {
+  const clientName = opts.clientName || 'Valued Client';
+  const stylistName = opts.stylistName || opts.stylist || 'Specialist';
+  const serviceName = opts.serviceName || opts.service || 'Atelier Service';
+  const date = opts.date || 'TBD';
+  const time = opts.time || 'TBD';
+  const price = opts.price ?? 0;
   const formattedPrice = price ? `₦${Number(price).toLocaleString()}` : 'Custom Fee';
 
   const contentHtml = `
@@ -380,15 +398,14 @@ function getBookingCreatedEmail({
 /**
  * 5. Booking Alert for Specialist
  */
-function getSpecialistBookingAlertEmail({
-  clientName,
-  clientEmail,
-  clientPhone,
-  serviceName,
-  date,
-  time,
-  price = 0,
-}) {
+function getSpecialistBookingAlertEmail(opts = {}) {
+  const clientName = opts.clientName || 'Valued Client';
+  const clientEmail = opts.clientEmail || '';
+  const clientPhone = opts.clientPhone || '';
+  const serviceName = opts.serviceName || opts.service || 'Atelier Service';
+  const date = opts.date || 'TBD';
+  const time = opts.time || 'TBD';
+  const price = opts.price ?? 0;
   const formattedPrice = price ? `₦${Number(price).toLocaleString()}` : 'Custom Fee';
 
   const contentHtml = `
@@ -448,13 +465,12 @@ function getSpecialistBookingAlertEmail({
 /**
  * 6. Booking Accepted (Client Notification)
  */
-function getBookingAcceptedEmail({
-  clientName = 'Client',
-  stylistName = 'Your Specialist',
-  serviceName,
-  date,
-  time,
-}) {
+function getBookingAcceptedEmail(opts = {}) {
+  const clientName = opts.clientName || 'Client';
+  const stylistName = opts.stylistName || opts.stylist || 'Your Specialist';
+  const serviceName = opts.serviceName || opts.service || 'Atelier Service';
+  const date = opts.date || 'TBD';
+  const time = opts.time || 'TBD';
   const contentHtml = `
     <p style="margin: 0 0 16px;">
       Great news <strong style="color: #ffffff;">${clientName}</strong>!
@@ -493,17 +509,22 @@ function getBookingAcceptedEmail({
 /**
  * 7. Store Order Received Confirmation
  */
-function getStoreOrderEmail({
-  clientName = 'Valued Customer',
-  orderId,
-  items,
-  totalPrice = 0,
-  deliveryAddress,
-  phone,
-  isAdmin = false,
-}) {
-  const formattedPrice = `₦${Number(totalPrice).toLocaleString()}`;
-  const shortId = String(orderId).slice(-6).toUpperCase();
+function getStoreOrderEmail(rawInput = {}, isAdminArg) {
+  const doc = typeof rawInput?.toObject === 'function' ? rawInput.toObject() : (rawInput || {});
+  const isAdmin = typeof isAdminArg === 'boolean' ? isAdminArg : Boolean(doc.isAdmin);
+  const clientName = doc.clientName || doc.name || doc.customerInfo?.name || 'Valued Customer';
+  const rawOrderId = doc.orderId || doc._id || doc.id || '';
+  const shortId = rawOrderId ? String(rawOrderId).slice(-6).toUpperCase() : 'CONFIRMED';
+
+  const resolvedItems = Array.isArray(doc.items) && doc.items.length > 0
+    ? doc.items.map((i) => `${i.name || i.title || 'Item'}${i.quantity ? ` (x${i.quantity})` : ''}`).join(', ')
+    : (doc.items || doc.item || 'Atelier Store Items');
+
+  const resolvedTotal = Number(doc.totalPrice ?? doc.price ?? 0);
+  const deliveryAddress = doc.deliveryAddress || doc.address || doc.customerInfo?.address || doc.street || '';
+  const phone = doc.phone || doc.customerInfo?.phone || '';
+
+  const formattedPrice = `₦${resolvedTotal.toLocaleString()}`;
 
   const contentHtml = `
     <p style="margin: 0 0 16px;">
@@ -519,14 +540,14 @@ function getStoreOrderEmail({
       <table width="100%" cellpadding="0" cellspacing="0" border="0" style="font-size: 14px;">
         <tr>
           <td style="padding: 6px 0; color: #94a3b8;">Items:</td>
-          <td style="padding: 6px 0; color: #ffffff; font-weight: 700; text-align: right;">${items}</td>
+          <td style="padding: 6px 0; color: #ffffff; font-weight: 700; text-align: right;">${resolvedItems}</td>
         </tr>
         ${deliveryAddress ? `
         <tr>
           <td style="padding: 6px 0; color: #94a3b8;">Delivery To:</td>
           <td style="padding: 6px 0; color: #ffffff; font-weight: 600; text-align: right;">${deliveryAddress}</td>
         </tr>` : ''}
-        ${phone ? `
+        ${phone && phone !== 'N/A' ? `
         <tr>
           <td style="padding: 6px 0; color: #94a3b8;">Contact:</td>
           <td style="padding: 6px 0; color: #ffffff; font-weight: 600; text-align: right;">${phone}</td>
@@ -546,7 +567,7 @@ function getStoreOrderEmail({
   return buildBaseEmailLayout({
     badge: isAdmin ? 'Admin Alert' : 'Order Received 📦',
     title: isAdmin ? `New Store Order #${shortId}` : `Order #${shortId} Placed Successfully`,
-    subtitle: `Total: ${formattedPrice} &bull; ${items}`,
+    subtitle: `Total: ${formattedPrice} &bull; ${resolvedItems}`,
     contentHtml,
     ctaText: isAdmin ? 'Manage Orders in Admin' : 'Track Order in Dashboard',
     ctaUrl: isAdmin ? `${APP_URL}/admin` : `${APP_URL}/customer-dashboard`,

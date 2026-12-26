@@ -332,36 +332,51 @@ async function createPaidBookingRecord(rawBookingData, reqUser, paymentStatus) {
 
 async function notifyPaidOrderAlerts(savedOrder) {
   try {
+    const orderDoc = typeof savedOrder?.toObject === 'function' ? savedOrder.toObject() : savedOrder;
+    const shortId = String(orderDoc._id || orderDoc.id || '').slice(-6).toUpperCase() || 'CONFIRMED';
+    const orderItems = Array.isArray(orderDoc.items) && orderDoc.items.length > 0
+      ? orderDoc.items.map((i) => `${i.name || i.title || 'Item'} (x${i.quantity || 1})`).join(', ')
+      : (orderDoc.item || 'Atelier Store Items');
+    const orderTotal = Number(orderDoc.totalPrice ?? orderDoc.price ?? 0);
+    const emailPayload = {
+      orderId: orderDoc._id || orderDoc.id,
+      clientName: orderDoc.name || orderDoc.customerInfo?.name || 'Valued Customer',
+      items: orderItems,
+      totalPrice: orderTotal,
+      deliveryAddress: orderDoc.address || orderDoc.customerInfo?.address || orderDoc.street || '',
+      phone: orderDoc.phone || orderDoc.customerInfo?.phone || '',
+    };
+
     await sendNotificationSafe(
-      savedOrder.email,
-      'Order Confirmed & Paid 📦',
-      `Thank you for your order! Order #${savedOrder._id} for ${savedOrder.item} has been paid and is being processed.`,
-      getStoreOrderEmail(savedOrder, false)
+      orderDoc.email,
+      `Order #${shortId} Confirmed & Paid 📦`,
+      `Hi ${emailPayload.clientName},\n\nThank you for your order! Order #${shortId} for ${orderItems} (₦${orderTotal.toLocaleString()}) has been paid and is being processed.`,
+      getStoreOrderEmail({ ...emailPayload, isAdmin: false })
     );
 
     await createInAppNotification({
-      userEmail: savedOrder.email,
+      userEmail: orderDoc.email,
       title: 'Order Placed & Paid 📦',
-      message: `Your order #${savedOrder._id.toString().slice(-6).toUpperCase()} for ${savedOrder.item} has been confirmed.`,
+      message: `Your order #${shortId} for ${orderItems} has been confirmed.`,
       type: 'order',
-      orderId: savedOrder._id
+      orderId: orderDoc._id
     });
 
     await createInAppNotification({
       userEmail: 'admin@stylecorner.com',
       title: 'New Paid Store Order 🛒',
-      message: `Order #${savedOrder._id.toString().slice(-6).toUpperCase()} paid by ${savedOrder.name || savedOrder.email} (₦${Number(savedOrder.totalPrice || savedOrder.price || 0).toLocaleString()})`,
+      message: `Order #${shortId} paid by ${emailPayload.clientName || orderDoc.email} (₦${orderTotal.toLocaleString()})`,
       type: 'order',
-      orderId: savedOrder._id
+      orderId: orderDoc._id
     });
 
     const adminEmail = process.env.ADMIN_EMAIL || process.env.EMAIL_USER || process.env.BREVO_SMTP_LOGIN;
-    if (adminEmail && adminEmail !== savedOrder.email) {
+    if (adminEmail && adminEmail !== orderDoc.email) {
       await sendNotificationSafe(
         adminEmail,
-        `📦 New Paid Store Order Alert: Order #${savedOrder._id}`,
-        `ADMIN NOTIFICATION\n\nA new PAID order has been placed on the Atelier Store!\n\nOrder Details:\n- Order ID: #${savedOrder._id}\n- Items: ${savedOrder.item}\n- Customer: ${savedOrder.name || 'Customer'} (${savedOrder.email})\n- Phone: ${savedOrder.phone || 'N/A'}\n- Delivery Address: ${savedOrder.address || 'N/A'}\n- Total Paid: ₦${Number(savedOrder.totalPrice || savedOrder.price || 0).toLocaleString()}\n- Payment: Confirmed (${savedOrder.paymentStatus})`,
-        getStoreOrderEmail(savedOrder, true)
+        `📦 New Paid Store Order Alert: Order #${shortId}`,
+        `ADMIN NOTIFICATION\n\nA new PAID order has been placed on the Atelier Store!\n\nOrder Details:\n- Order ID: #${shortId}\n- Items: ${orderItems}\n- Customer: ${emailPayload.clientName} (${orderDoc.email})\n- Phone: ${emailPayload.phone || 'N/A'}\n- Delivery Address: ${emailPayload.deliveryAddress || 'N/A'}\n- Total Paid: ₦${orderTotal.toLocaleString()}\n- Payment: Confirmed (${orderDoc.paymentStatus})`,
+        getStoreOrderEmail({ ...emailPayload, isAdmin: true })
       );
     }
   } catch (err) {
@@ -1821,7 +1836,11 @@ app.put('/api/bookings/:id', authenticateToken, async (req, res) => {
           updated.clientEmail,
           "Booking Accepted! ✂️",
           `Hi ${updated.clientName || 'Client'},\n\nGreat news! Your booking for ${updated.service} with ${updated.stylist} on ${updated.date} at ${updated.time} has been ACCEPTED!\n\nWe look forward to giving you an exceptional experience!`,
-          getBookingAcceptedEmail(updated)
+          getBookingAcceptedEmail({
+            ...(updated.toObject ? updated.toObject() : updated),
+            stylistName: updated.stylist,
+            serviceName: updated.service,
+          })
         );
         await createInAppNotification({
           userEmail: updated.clientEmail,
@@ -2434,9 +2453,9 @@ app.put('/api/orders/:id', authenticateToken, async (req, res) => {
     if (newStatus === 'shipped') {
       const recipient = updated.email || updated.customerInfo?.email;
       if (recipient) {
-        const itemNames = Array.isArray(updated.items)
+        const itemNames = Array.isArray(updated.items) && updated.items.length > 0
           ? updated.items.map(i => i.name || i.title).join(', ')
-          : (updated.items || 'your store items');
+          : (updated.item || updated.items || 'your store items');
         await sendNotificationSafe(
           recipient,
           "Order Shipped! 📦",
