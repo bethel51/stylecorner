@@ -28,6 +28,7 @@ import {
   Clock,
   MapPin,
   ExternalLink,
+  Info,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
@@ -303,11 +304,17 @@ export const Profile = () => {
       icon: HelpCircle,
       onClick: () => setShowHelpModal(true),
     },
+    {
+      id: 'about',
+      label: 'About StyleCorner',
+      icon: Info,
+      onClick: () => navigate('/about'),
+    },
   ];
 
   return (
-    <PageContainer showBack={true} backTo="/">
-      <div style={{ maxWidth: '480px', margin: '0 auto', paddingBottom: '3.5rem' }}>
+    <PageContainer showBack={true} hideNav={true}>
+      <div style={{ maxWidth: '480px', margin: '0 auto', paddingBottom: '2rem' }}>
         
         {/* Profile Header Card */}
         <div
