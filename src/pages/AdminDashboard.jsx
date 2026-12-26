@@ -226,6 +226,26 @@ export const AdminDashboard = () => {
     fetchAdminData();
   }, []);
 
+  // Force Light Mode strictly on Admin Dashboard regardless of user theme preference
+  useEffect(() => {
+    const html = document.documentElement;
+    const prevTheme = html.getAttribute('data-theme') || 'light';
+    const prevBg = html.style.backgroundColor;
+    html.setAttribute('data-theme', 'light');
+    html.style.backgroundColor = '#f4f6fb';
+    const metaTheme = document.querySelector('meta[name="theme-color"]');
+    const prevMeta = metaTheme ? metaTheme.getAttribute('content') : null;
+    if (metaTheme) metaTheme.setAttribute('content', '#f4f6fb');
+    return () => {
+      const saved = localStorage.getItem('style_corner_theme') || prevTheme || 'light';
+      html.setAttribute('data-theme', saved);
+      html.style.backgroundColor = prevBg || (saved === 'dark' ? '#07080b' : '#ffffff');
+      if (metaTheme && prevMeta !== null) {
+        metaTheme.setAttribute('content', saved === 'dark' ? '#0c0e14' : '#f8f9fc');
+      }
+    };
+  }, []);
+
   const fetchAdminData = async () => {
     setLoading(true);
     try {
@@ -663,11 +683,11 @@ export const AdminDashboard = () => {
       width: '100%',
       maxWidth: '100vw',
       overflowX: 'hidden',
-      backgroundColor: '#0c0e14',
+      backgroundColor: '#f4f6fb',
       display: 'flex',
       flexDirection: isMobile ? 'column' : 'row',
       fontFamily: 'Plus Jakarta Sans, sans-serif',
-      color: '#ffffff',
+      color: '#0f172a',
       boxSizing: 'border-box',
     }}>
 
@@ -676,7 +696,7 @@ export const AdminDashboard = () => {
         <div
           onClick={() => setIsMobileOpen(false)}
           style={{
-            position: 'fixed', inset: 0, backgroundColor: 'rgba(0,0,0,0.7)', backdropFilter: 'blur(6px)',
+            position: 'fixed', inset: 0, backgroundColor: 'rgba(15, 23, 42, 0.45)', backdropFilter: 'blur(6px)',
             zIndex: 40, transition: 'opacity 0.2s ease',
           }}
         />
@@ -686,8 +706,8 @@ export const AdminDashboard = () => {
       <aside style={{
         width: '260px',
         flexShrink: 0,
-        backgroundColor: '#12151e',
-        borderRight: '1px solid rgba(255,255,255,0.08)',
+        backgroundColor: '#ffffff',
+        borderRight: '1px solid rgba(15, 23, 42, 0.08)',
         display: 'flex',
         flexDirection: 'column',
         position: 'fixed',
@@ -697,10 +717,10 @@ export const AdminDashboard = () => {
         zIndex: 50,
         transform: isMobile && !isMobileOpen ? 'translateX(-100%)' : 'translateX(0)',
         transition: 'transform 0.3s cubic-bezier(0.16, 1, 0.3, 1)',
-        boxShadow: isMobile && isMobileOpen ? '0 0 40px rgba(0,0,0,0.6)' : 'none',
+        boxShadow: isMobile && isMobileOpen ? '0 0 40px rgba(15, 23, 42, 0.16)' : '0 4px 20px rgba(15, 23, 42, 0.03)',
       }}>
         {/* Brand Header */}
-        <div style={{ padding: '1.25rem 1.25rem 1rem', borderBottom: '1px solid rgba(255,255,255,0.07)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+        <div style={{ padding: '1.25rem 1.25rem 1rem', borderBottom: '1px solid rgba(15, 23, 42, 0.07)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
             <img
               src="/pwa-icon-192.png"
@@ -711,14 +731,14 @@ export const AdminDashboard = () => {
               }}
             />
             <div>
-              <div style={{ fontSize: '0.95rem', fontWeight: 800, color: '#ffffff', lineHeight: 1 }}>Style Corner</div>
-              <div style={{ fontSize: '0.65rem', color: '#f5b942', fontWeight: 700, letterSpacing: '1px', textTransform: 'uppercase' }}>Admin Portal</div>
+              <div style={{ fontSize: '0.95rem', fontWeight: 800, color: '#0f172a', lineHeight: 1 }}>Style Corner</div>
+              <div style={{ fontSize: '0.65rem', color: '#b47806', fontWeight: 700, letterSpacing: '1px', textTransform: 'uppercase' }}>Admin Portal</div>
             </div>
           </div>
           {isMobile && (
             <button
               onClick={() => setIsMobileOpen(false)}
-              style={{ background: 'none', border: 'none', color: '#94a3b8', padding: '0.25rem', cursor: 'pointer' }}
+              style={{ background: 'none', border: 'none', color: '#64748b', padding: '0.25rem', cursor: 'pointer' }}
             >
               <X size={20} />
             </button>
@@ -726,21 +746,21 @@ export const AdminDashboard = () => {
         </div>
 
         {/* Admin User Card */}
-        <div style={{ padding: '1rem 1.25rem', borderBottom: '1px solid rgba(255,255,255,0.07)' }}>
+        <div style={{ padding: '1rem 1.25rem', borderBottom: '1px solid rgba(15, 23, 42, 0.07)' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
             <div style={{
               width: '40px', height: '40px', borderRadius: '50%', flexShrink: 0,
               background: user?.avatarUrl ? `url(${user.avatarUrl}) center/cover no-repeat` : 'linear-gradient(135deg, #f5b942, #b5952f)',
-              border: '2px solid rgba(245,185,66,0.5)',
+              border: '2px solid rgba(212, 175, 55, 0.5)',
               display: 'flex', alignItems: 'center', justifyContent: 'center',
             }}>
-              {!user?.avatarUrl && <span style={{ fontSize: '0.85rem', fontWeight: 800, color: '#0c0e14' }}>{user?.firstname?.charAt(0) || 'A'}</span>}
+              {!user?.avatarUrl && <span style={{ fontSize: '0.85rem', fontWeight: 800, color: '#0f172a' }}>{user?.firstname?.charAt(0) || 'A'}</span>}
             </div>
             <div style={{ overflow: 'hidden' }}>
-              <div style={{ fontSize: '0.85rem', fontWeight: 700, color: '#ffffff', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+              <div style={{ fontSize: '0.85rem', fontWeight: 700, color: '#0f172a', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                 {user?.firstname || 'Admin'} {user?.lastname || ''}
               </div>
-              <div style={{ fontSize: '0.68rem', color: '#22c55e', fontWeight: 600 }}>● System Admin</div>
+              <div style={{ fontSize: '0.68rem', color: '#16a34a', fontWeight: 700 }}>● System Admin</div>
             </div>
           </div>
         </div>
@@ -757,11 +777,11 @@ export const AdminDashboard = () => {
               style={{
                 display: 'flex', alignItems: 'center', justifyContent: 'space-between',
                 padding: '0.75rem 0.85rem', borderRadius: '12px', width: '100%',
-                border: activeTab === item.id ? '1px solid rgba(245,185,66,0.4)' : '1px solid transparent',
-                backgroundColor: activeTab === item.id ? 'rgba(245,185,66,0.12)' : 'transparent',
-                color: activeTab === item.id ? '#f5b942' : '#94a3b8',
+                border: activeTab === item.id ? '1px solid rgba(212, 175, 55, 0.45)' : '1px solid transparent',
+                backgroundColor: activeTab === item.id ? 'rgba(245, 185, 66, 0.14)' : 'transparent',
+                color: activeTab === item.id ? '#9a6404' : '#475569',
                 cursor: 'pointer', textAlign: 'left', transition: 'all 0.15s ease',
-                fontFamily: 'Plus Jakarta Sans', fontWeight: activeTab === item.id ? 700 : 500, fontSize: '0.88rem',
+                fontFamily: 'Plus Jakarta Sans', fontWeight: activeTab === item.id ? 700 : 600, fontSize: '0.88rem',
               }}
             >
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
@@ -770,8 +790,8 @@ export const AdminDashboard = () => {
               </div>
               <span style={{
                 fontSize: '0.72rem', fontWeight: 700, padding: '0.1rem 0.5rem',
-                borderRadius: '50px', backgroundColor: activeTab === item.id ? '#f5b942' : 'rgba(255,255,255,0.08)',
-                color: activeTab === item.id ? '#0c0e14' : '#94a3b8',
+                borderRadius: '50px', backgroundColor: activeTab === item.id ? '#f5b942' : '#f1f5f9',
+                color: activeTab === item.id ? '#0f172a' : '#475569',
               }}>
                 {item.count}
               </span>
@@ -780,14 +800,14 @@ export const AdminDashboard = () => {
         </nav>
 
         {/* Sidebar Footer Controls */}
-        <div style={{ padding: '0.75rem', borderTop: '1px solid rgba(255,255,255,0.07)', display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
+        <div style={{ padding: '0.75rem', borderTop: '1px solid rgba(15, 23, 42, 0.07)', display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
           <button
             onClick={() => { fetchAdminData(); if (isMobile) setIsMobileOpen(false); }}
             style={{
               display: 'flex', alignItems: 'center', gap: '0.6rem',
               padding: '0.65rem 0.85rem', borderRadius: '10px', width: '100%',
-              backgroundColor: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)',
-              color: '#cbd5e1', cursor: 'pointer', fontFamily: 'Plus Jakarta Sans', fontSize: '0.82rem', fontWeight: 500,
+              backgroundColor: '#f8fafc', border: '1px solid rgba(15, 23, 42, 0.08)',
+              color: '#334155', cursor: 'pointer', fontFamily: 'Plus Jakarta Sans', fontSize: '0.82rem', fontWeight: 600,
             }}
           >
             <RefreshCw size={14} /> Refresh Data
@@ -797,8 +817,8 @@ export const AdminDashboard = () => {
             style={{
               display: 'flex', alignItems: 'center', gap: '0.6rem',
               padding: '0.65rem 0.85rem', borderRadius: '10px', width: '100%',
-              backgroundColor: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)',
-              color: '#cbd5e1', cursor: 'pointer', fontFamily: 'Plus Jakarta Sans', fontSize: '0.82rem', fontWeight: 500,
+              backgroundColor: '#f8fafc', border: '1px solid rgba(15, 23, 42, 0.08)',
+              color: '#334155', cursor: 'pointer', fontFamily: 'Plus Jakarta Sans', fontSize: '0.82rem', fontWeight: 600,
             }}
           >
             <Home size={14} /> Public Site
@@ -808,8 +828,8 @@ export const AdminDashboard = () => {
             style={{
               display: 'flex', alignItems: 'center', gap: '0.6rem',
               padding: '0.65rem 0.85rem', borderRadius: '10px', width: '100%',
-              backgroundColor: 'rgba(239,68,68,0.12)', border: '1px solid rgba(239,68,68,0.25)',
-              color: '#ef4444', cursor: 'pointer', fontFamily: 'Plus Jakarta Sans', fontSize: '0.82rem', fontWeight: 600,
+              backgroundColor: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.2)',
+              color: '#dc2626', cursor: 'pointer', fontFamily: 'Plus Jakarta Sans', fontSize: '0.82rem', fontWeight: 700,
             }}
           >
             <LogOut size={14} /> Sign Out
@@ -828,14 +848,14 @@ export const AdminDashboard = () => {
         overflowY: 'auto',
         minHeight: '100vh',
         boxSizing: 'border-box',
-        backgroundColor: '#0c0e14',
+        backgroundColor: '#f4f6fb',
       }}>
 
         {/* Top Header Bar */}
         <div style={{
           position: 'sticky', top: 0, zIndex: 10,
-          backgroundColor: 'rgba(18,21,30,0.94)', backdropFilter: 'blur(16px)',
-          borderBottom: '1px solid rgba(255,255,255,0.08)',
+          backgroundColor: 'rgba(255, 255, 255, 0.94)', backdropFilter: 'blur(14px)',
+          borderBottom: '1px solid rgba(15, 23, 42, 0.08)',
           padding: isMobile ? '0.75rem 0.85rem' : '1rem 2rem',
           display: 'flex', alignItems: 'center', justifyContent: 'space-between',
           gap: '0.5rem',
@@ -847,8 +867,8 @@ export const AdminDashboard = () => {
               <button
                 onClick={() => setIsMobileOpen(true)}
                 style={{
-                  background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.1)',
-                  color: '#f5b942', padding: '0.45rem', borderRadius: '10px', cursor: 'pointer',
+                  background: '#f8fafc', border: '1px solid rgba(15, 23, 42, 0.1)',
+                  color: '#b47806', padding: '0.45rem', borderRadius: '10px', cursor: 'pointer',
                   display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0,
                 }}
               >
@@ -856,10 +876,10 @@ export const AdminDashboard = () => {
               </button>
             )}
             <div style={{ minWidth: 0, overflow: 'hidden' }}>
-              <h1 style={{ fontFamily: 'Plus Jakarta Sans', fontWeight: 800, fontSize: isMobile ? '1rem' : '1.3rem', color: '#ffffff', margin: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+              <h1 style={{ fontFamily: 'Plus Jakarta Sans', fontWeight: 800, fontSize: isMobile ? '1rem' : '1.3rem', color: '#0f172a', margin: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                 {activeTab === 'orders' ? 'Store Orders' : activeTab === 'messages' ? 'Order Inquiries' : activeTab === 'bookings' ? 'Salon Bookings' : activeTab === 'users' ? 'User Accounts' : activeTab === 'products' ? 'Store Products' : activeTab === 'payouts' ? 'Expert Payouts' : activeTab === 'video_ads' ? 'AI Video Ads Generator' : 'Billboards & Marketing Flyers'}
               </h1>
-              <p style={{ color: '#94a3b8', fontSize: '0.75rem', margin: '0.1rem 0 0 0', display: isMobile ? 'none' : 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+              <p style={{ color: '#64748b', fontSize: '0.75rem', margin: '0.1rem 0 0 0', display: isMobile ? 'none' : 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                 {activeTab === 'orders' ? 'Manage customer orders in real-time' : activeTab === 'messages' ? 'Reply to customer inquiries and send instant real-time notifications' : activeTab === 'bookings' ? 'Manage appointment bookings' : activeTab === 'users' ? 'Manage registered client and expert accounts' : activeTab === 'products' ? 'Upload and manage products displayed on the public store page' : activeTab === 'payouts' ? 'Review and settle expert earnings withdrawals' : activeTab === 'video_ads' ? 'Generate descriptive promotional video commercials and download MP4s directly to your device' : 'View, preview, and print official billboard and promotional flyer assets with live QR codes'}
               </p>
             </div>
@@ -870,11 +890,11 @@ export const AdminDashboard = () => {
               <button
                 onClick={handleOpenAddProduct}
                 style={{
-                  backgroundColor: '#f5b942', border: 'none', color: '#0c0e14',
+                  backgroundColor: '#f5b942', border: 'none', color: '#0f172a',
                   padding: isMobile ? '0.45rem 0.65rem' : '0.45rem 0.85rem', borderRadius: '10px', fontWeight: 800,
                   fontSize: isMobile ? '0.75rem' : '0.8rem', fontFamily: 'Plus Jakarta Sans', cursor: 'pointer',
                   display: 'flex', alignItems: 'center', gap: '0.3rem',
-                  boxShadow: '0 4px 14px rgba(245,185,66,0.35)', flexShrink: 0,
+                  boxShadow: '0 4px 14px rgba(245,185,66,0.28)', flexShrink: 0,
                 }}
               >
                 <Plus size={15} /> {isMobile ? 'Add' : 'Add Product'}
@@ -884,14 +904,14 @@ export const AdminDashboard = () => {
               onClick={() => setShowNotificationSheet(true)}
               title="Notifications"
               style={{
-                background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.1)',
-                color: unreadNotifCount > 0 ? '#f5b942' : '#ffffff', padding: '0.45rem', borderRadius: '10px', cursor: 'pointer',
+                background: '#f8fafc', border: '1px solid rgba(15, 23, 42, 0.1)',
+                color: unreadNotifCount > 0 ? '#b47806' : '#334155', padding: '0.45rem', borderRadius: '10px', cursor: 'pointer',
                 display: 'flex', alignItems: 'center', justifyContent: 'center', position: 'relative', flexShrink: 0,
               }}
             >
               <Bell size={15} />
               {unreadNotifCount > 0 && (
-                <span style={{
+                <span className="keep-white" style={{
                   position: 'absolute', top: '-3px', right: '-3px',
                   backgroundColor: '#ef4444', color: '#fff', fontSize: '0.58rem',
                   fontWeight: 900, borderRadius: '50%', width: '15px', height: '15px',
@@ -906,16 +926,16 @@ export const AdminDashboard = () => {
               onClick={fetchAdminData}
               title="Refresh"
               style={{
-                background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.1)',
-                color: '#ffffff', padding: '0.45rem', borderRadius: '10px', cursor: 'pointer',
+                background: '#f8fafc', border: '1px solid rgba(15, 23, 42, 0.1)',
+                color: '#334155', padding: '0.45rem', borderRadius: '10px', cursor: 'pointer',
                 display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0,
               }}
             >
               <RefreshCw size={15} />
             </button>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.3rem', backgroundColor: 'rgba(34,197,94,0.15)', padding: '0.3rem 0.5rem', borderRadius: '50px', border: '1px solid rgba(34,197,94,0.3)', flexShrink: 0 }}>
-              <div style={{ width: '6px', height: '6px', borderRadius: '50%', backgroundColor: '#22c55e', boxShadow: '0 0 6px #22c55e' }} />
-              <span style={{ fontSize: '0.68rem', color: '#22c55e', fontWeight: 700 }}>Live</span>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.3rem', backgroundColor: 'rgba(22, 163, 74, 0.1)', padding: '0.3rem 0.5rem', borderRadius: '50px', border: '1px solid rgba(22, 163, 74, 0.25)', flexShrink: 0 }}>
+              <div style={{ width: '6px', height: '6px', borderRadius: '50%', backgroundColor: '#16a34a', boxShadow: '0 0 6px rgba(22, 163, 74, 0.45)' }} />
+              <span style={{ fontSize: '0.68rem', color: '#15803d', fontWeight: 700 }}>Live</span>
             </div>
           </div>
         </div>
@@ -934,21 +954,21 @@ export const AdminDashboard = () => {
           }}>
             {kpiCards.map((card, i) => (
               <div key={i} style={{
-                backgroundColor: '#151822', borderRadius: isMobile ? '14px' : '16px',
+                backgroundColor: '#ffffff', borderRadius: isMobile ? '14px' : '16px',
                 padding: isMobile ? '0.85rem 0.75rem' : '1.25rem',
-                border: '1px solid rgba(255,255,255,0.08)',
-                boxShadow: '0 4px 20px rgba(0,0,0,0.25)',
+                border: '1px solid rgba(15, 23, 42, 0.08)',
+                boxShadow: '0 4px 16px rgba(15, 23, 42, 0.04)',
                 overflow: 'hidden',
                 boxSizing: 'border-box',
               }}>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.4rem' }}>
-                  <span style={{ fontSize: isMobile ? '0.66rem' : '0.75rem', color: '#94a3b8', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.4px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{card.label}</span>
+                  <span style={{ fontSize: isMobile ? '0.66rem' : '0.75rem', color: '#64748b', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.4px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{card.label}</span>
                   <div style={{ width: isMobile ? '28px' : '32px', height: isMobile ? '28px' : '32px', borderRadius: '8px', backgroundColor: card.bg, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
                     <card.icon size={isMobile ? 14 : 16} color={card.color} />
                   </div>
                 </div>
-                <div style={{ fontSize: isMobile ? '1.2rem' : '1.6rem', fontWeight: 800, color: card.color === '#d4af37' ? '#f5b942' : card.color, fontFamily: 'Plus Jakarta Sans', lineHeight: 1.1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{card.value}</div>
-                {card.sub && <div style={{ fontSize: '0.68rem', color: '#94a3b8', marginTop: '0.25rem', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{card.sub}</div>}
+                <div style={{ fontSize: isMobile ? '1.2rem' : '1.6rem', fontWeight: 800, color: card.color === '#d4af37' ? '#b47806' : card.color, fontFamily: 'Plus Jakarta Sans', lineHeight: 1.1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{card.value}</div>
+                {card.sub && <div style={{ fontSize: '0.68rem', color: '#64748b', marginTop: '0.25rem', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{card.sub}</div>}
               </div>
             ))}
           </div>
@@ -968,11 +988,11 @@ export const AdminDashboard = () => {
                   style={{
                     display: 'flex', alignItems: 'center', gap: '0.35rem',
                     padding: '0.5rem 0.85rem', borderRadius: '50px', flexShrink: 0,
-                    border: activeTab === item.id ? '1.5px solid #f5b942' : '1px solid rgba(255,255,255,0.1)',
-                    backgroundColor: activeTab === item.id ? '#f5b942' : '#151822',
-                    color: activeTab === item.id ? '#0c0e14' : '#94a3b8',
+                    border: activeTab === item.id ? '1.5px solid #d4af37' : '1px solid rgba(15, 23, 42, 0.1)',
+                    backgroundColor: activeTab === item.id ? '#f5b942' : '#ffffff',
+                    color: activeTab === item.id ? '#0f172a' : '#475569',
                     fontFamily: 'Plus Jakarta Sans', fontWeight: 800, fontSize: '0.78rem',
-                    cursor: 'pointer', boxShadow: activeTab === item.id ? '0 4px 14px rgba(245,185,66,0.3)' : 'none',
+                    cursor: 'pointer', boxShadow: activeTab === item.id ? '0 4px 14px rgba(245,185,66,0.28)' : '0 2px 6px rgba(15, 23, 42, 0.04)',
                     minHeight: '38px',
                   }}
                 >
@@ -980,8 +1000,8 @@ export const AdminDashboard = () => {
                   <span>{item.label}</span>
                   <span style={{
                     fontSize: '0.68rem', fontWeight: 900, padding: '0.05rem 0.4rem',
-                    borderRadius: '50px', backgroundColor: activeTab === item.id ? '#0c0e14' : 'rgba(255,255,255,0.1)',
-                    color: activeTab === item.id ? '#f5b942' : '#94a3b8',
+                    borderRadius: '50px', backgroundColor: activeTab === item.id ? '#0f172a' : '#f1f5f9',
+                    color: activeTab === item.id ? '#f5b942' : '#475569',
                   }}>
                     {item.count}
                   </span>
@@ -994,7 +1014,7 @@ export const AdminDashboard = () => {
           {activeTab !== 'marketing' && activeTab !== 'video_ads' && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', marginBottom: '1.25rem' }}>
             <div style={{ position: 'relative', width: '100%' }}>
-              <Search size={16} style={{ position: 'absolute', left: '0.85rem', top: '50%', transform: 'translateY(-50%)', color: '#94a3b8' }} />
+              <Search size={16} style={{ position: 'absolute', left: '0.85rem', top: '50%', transform: 'translateY(-50%)', color: '#64748b' }} />
               <input
                 type="text"
                 placeholder={
@@ -1012,8 +1032,8 @@ export const AdminDashboard = () => {
                 onChange={e => setSearchQuery(e.target.value)}
                 style={{
                   width: '100%', padding: '0.65rem 0.85rem 0.65rem 2.5rem', borderRadius: '10px',
-                  backgroundColor: '#151822', border: '1px solid rgba(255,255,255,0.12)',
-                  color: '#ffffff', fontSize: isMobile ? '16px' : '0.83rem', outline: 'none', fontFamily: 'Plus Jakarta Sans',
+                  backgroundColor: '#ffffff', border: '1px solid rgba(15, 23, 42, 0.12)',
+                  color: '#0f172a', fontSize: isMobile ? '16px' : '0.83rem', outline: 'none', fontFamily: 'Plus Jakarta Sans',
                   boxSizing: 'border-box', minHeight: '44px',
                 }}
               />
@@ -1036,9 +1056,9 @@ export const AdminDashboard = () => {
                       borderRadius: '50px',
                       fontSize: '0.72rem',
                       fontWeight: datePeriodFilter === period.id ? 800 : 600,
-                      backgroundColor: datePeriodFilter === period.id ? '#f5b942' : '#151822',
-                      color: datePeriodFilter === period.id ? '#0c0e14' : '#94a3b8',
-                      border: datePeriodFilter === period.id ? '1px solid #f5b942' : '1px solid rgba(255,255,255,0.1)',
+                      backgroundColor: datePeriodFilter === period.id ? '#f5b942' : '#ffffff',
+                      color: datePeriodFilter === period.id ? '#0f172a' : '#475569',
+                      border: datePeriodFilter === period.id ? '1px solid #d4af37' : '1px solid rgba(15, 23, 42, 0.12)',
                       cursor: 'pointer',
                       fontFamily: 'Plus Jakarta Sans',
                       flexShrink: 0,
@@ -1058,9 +1078,9 @@ export const AdminDashboard = () => {
                     gap: '0.35rem',
                     padding: '0.38rem 0.75rem',
                     borderRadius: '8px',
-                    backgroundColor: 'rgba(245,185,66,0.18)',
-                    border: '1px solid rgba(245,185,66,0.4)',
-                    color: '#f5b942',
+                    backgroundColor: 'rgba(245,185,66,0.16)',
+                    border: '1px solid rgba(212,175,55,0.45)',
+                    color: '#9a6404',
                     fontSize: '0.75rem',
                     fontWeight: 800,
                     fontFamily: 'Plus Jakarta Sans',
@@ -1089,9 +1109,9 @@ export const AdminDashboard = () => {
                     gap: '0.35rem',
                     padding: '0.38rem 0.75rem',
                     borderRadius: '8px',
-                    backgroundColor: 'rgba(245,185,66,0.12)',
-                    border: '1px solid rgba(245,185,66,0.3)',
-                    color: '#f5b942',
+                    backgroundColor: 'rgba(245,185,66,0.14)',
+                    border: '1px solid rgba(212,175,55,0.38)',
+                    color: '#9a6404',
                     fontSize: '0.75rem',
                     fontWeight: 800,
                     fontFamily: 'Plus Jakarta Sans',
@@ -1156,9 +1176,9 @@ export const AdminDashboard = () => {
                       style={{
                         padding: '0.45rem 0.85rem', borderRadius: '8px', fontSize: '0.75rem', fontWeight: 600,
                         textTransform: 'capitalize', cursor: 'pointer', flexShrink: 0,
-                        backgroundColor: active ? '#f5b942' : '#151822',
-                        color: active ? '#0c0e14' : '#94a3b8',
-                        border: active ? '1px solid #f5b942' : '1px solid rgba(255,255,255,0.08)',
+                        backgroundColor: active ? '#f5b942' : '#ffffff',
+                        color: active ? '#0f172a' : '#475569',
+                        border: active ? '1px solid #d4af37' : '1px solid rgba(15, 23, 42, 0.1)',
                         fontFamily: 'Plus Jakarta Sans', transition: 'all 0.15s ease',
                         display: 'inline-flex', alignItems: 'center', gap: '0.35rem',
                       }}
@@ -1166,8 +1186,8 @@ export const AdminDashboard = () => {
                       <span>{labelDisplay}</span>
                       <span style={{
                         fontSize: '0.66rem', fontWeight: 800, padding: '0.05rem 0.4rem', borderRadius: '50px',
-                        backgroundColor: active ? '#0c0e14' : 'rgba(255,255,255,0.08)',
-                        color: active ? '#f5b942' : '#94a3b8',
+                        backgroundColor: active ? '#0f172a' : '#f1f5f9',
+                        color: active ? '#f5b942' : '#475569',
                       }}>
                         {countVal}
                       </span>
@@ -1183,15 +1203,15 @@ export const AdminDashboard = () => {
           {loading ? (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
               {[1, 2, 3].map(i => (
-                <div key={i} style={{ backgroundColor: '#151822', borderRadius: '14px', height: '110px', border: '1px solid rgba(255,255,255,0.08)' }} />
+                <div key={i} style={{ backgroundColor: '#ffffff', borderRadius: '14px', height: '110px', border: '1px solid rgba(15, 23, 42, 0.08)' }} />
               ))}
             </div>
           ) : activeTab === 'orders' ? (
             filteredOrders.length === 0 ? (
-              <div style={{ textAlign: 'center', padding: '3rem 1.5rem', backgroundColor: '#151822', borderRadius: '18px', border: '1px dashed rgba(255,255,255,0.12)' }}>
-                <Package size={40} color="#94a3b8" style={{ marginBottom: '0.75rem' }} />
-                <h3 style={{ color: '#ffffff', fontFamily: 'Plus Jakarta Sans', margin: '0 0 0.25rem', fontSize: '1.05rem' }}>No Orders Found</h3>
-                <p style={{ color: '#94a3b8', fontSize: '0.8rem' }}>{searchQuery || orderStatusFilter !== 'all' ? 'Try clearing your filters.' : 'Store orders will appear here once placed.'}</p>
+              <div style={{ textAlign: 'center', padding: '3rem 1.5rem', backgroundColor: '#ffffff', borderRadius: '18px', border: '1px dashed rgba(15, 23, 42, 0.15)' }}>
+                <Package size={40} color="#64748b" style={{ marginBottom: '0.75rem' }} />
+                <h3 style={{ color: '#0f172a', fontFamily: 'Plus Jakarta Sans', margin: '0 0 0.25rem', fontSize: '1.05rem' }}>No Orders Found</h3>
+                <p style={{ color: '#64748b', fontSize: '0.8rem' }}>{searchQuery || orderStatusFilter !== 'all' ? 'Try clearing your filters.' : 'Store orders will appear here once placed.'}</p>
               </div>
             ) : (
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
@@ -1200,28 +1220,28 @@ export const AdminDashboard = () => {
                     key={order._id}
                     onClick={() => setSelectedOrder(order)}
                     style={{
-                      backgroundColor: '#151822', borderRadius: '16px', padding: isMobile ? '1rem' : '1.25rem',
-                      border: '1px solid rgba(255,255,255,0.08)', cursor: 'pointer',
-                      boxShadow: '0 4px 20px rgba(0,0,0,0.25)',
+                      backgroundColor: '#ffffff', borderRadius: '16px', padding: isMobile ? '1rem' : '1.25rem',
+                      border: '1px solid rgba(15, 23, 42, 0.08)', cursor: 'pointer',
+                      boxShadow: '0 4px 16px rgba(15, 23, 42, 0.04)',
                       transition: 'border-color 0.2s ease, transform 0.15s ease',
                     }}
                   >
                     <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: '0.75rem', flexWrap: 'wrap', gap: '0.5rem' }}>
                       <div>
-                        <div style={{ fontSize: '0.7rem', color: '#94a3b8', fontFamily: 'monospace', marginBottom: '0.15rem' }}>
+                        <div style={{ fontSize: '0.7rem', color: '#64748b', fontFamily: 'monospace', marginBottom: '0.15rem' }}>
                           ORDER #{(order._id || '').slice(-6).toUpperCase()}
                         </div>
-                        <div style={{ fontSize: '0.98rem', fontWeight: 700, color: '#ffffff', fontFamily: 'Plus Jakarta Sans' }}>
+                        <div style={{ fontSize: '0.98rem', fontWeight: 700, color: '#0f172a', fontFamily: 'Plus Jakarta Sans' }}>
                           {order.name || order.customerInfo?.name || 'Store Customer'}
                         </div>
-                        <div style={{ fontSize: '0.75rem', color: '#94a3b8', marginTop: '0.1rem', display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '0.4rem' }}>
+                        <div style={{ fontSize: '0.75rem', color: '#64748b', marginTop: '0.1rem', display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '0.4rem' }}>
                           <span>{order.email || order.customerInfo?.email || ''} {(order.phone || order.customerInfo?.phone) ? `· ${order.phone || order.customerInfo?.phone}` : ''}</span>
                           {(order.phone || order.customerInfo?.phone) && (
                             <span style={{ display: 'inline-flex', gap: '0.3rem' }}>
                               <button
                                 type="button"
                                 onClick={(e) => { e.stopPropagation(); openWhatsApp(order.phone || order.customerInfo?.phone, order.name || order.customerInfo?.name); }}
-                                style={{ background: 'rgba(34,197,94,0.15)', border: '1px solid rgba(34,197,94,0.35)', color: '#22c55e', padding: '0.15rem 0.45rem', borderRadius: '6px', cursor: 'pointer', fontSize: '0.66rem', fontWeight: 700, fontFamily: 'Plus Jakarta Sans', display: 'inline-flex', alignItems: 'center', gap: '0.2rem' }}
+                                style={{ background: 'rgba(22,163,74,0.1)', border: '1px solid rgba(22,163,74,0.3)', color: '#15803d', padding: '0.15rem 0.45rem', borderRadius: '6px', cursor: 'pointer', fontSize: '0.66rem', fontWeight: 700, fontFamily: 'Plus Jakarta Sans', display: 'inline-flex', alignItems: 'center', gap: '0.2rem' }}
                                 title="Chat on WhatsApp"
                               >
                                 <MessageSquare size={10} /> WhatsApp
@@ -1229,7 +1249,7 @@ export const AdminDashboard = () => {
                               <a
                                 href={`tel:${order.phone || order.customerInfo?.phone}`}
                                 onClick={e => e.stopPropagation()}
-                                style={{ background: 'rgba(59,130,246,0.15)', border: '1px solid rgba(59,130,246,0.35)', color: '#60a5fa', padding: '0.15rem 0.45rem', borderRadius: '6px', cursor: 'pointer', fontSize: '0.66rem', fontWeight: 700, fontFamily: 'Plus Jakarta Sans', display: 'inline-flex', alignItems: 'center', gap: '0.2rem', textDecoration: 'none' }}
+                                style={{ background: 'rgba(37,99,235,0.1)', border: '1px solid rgba(37,99,235,0.28)', color: '#2563eb', padding: '0.15rem 0.45rem', borderRadius: '6px', cursor: 'pointer', fontSize: '0.66rem', fontWeight: 700, fontFamily: 'Plus Jakarta Sans', display: 'inline-flex', alignItems: 'center', gap: '0.2rem', textDecoration: 'none' }}
                                 title="Call customer"
                               >
                                 <Phone size={10} /> Call
@@ -1239,14 +1259,14 @@ export const AdminDashboard = () => {
                         </div>
                       </div>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
-                        <span style={{ fontSize: '1.05rem', fontWeight: 800, color: '#f5b942', fontFamily: 'Plus Jakarta Sans' }}>
+                        <span style={{ fontSize: '1.05rem', fontWeight: 800, color: '#b47806', fontFamily: 'Plus Jakarta Sans' }}>
                           ₦{Number(order.totalPrice || order.price || 0).toLocaleString()}
                         </span>
                         <StatusBadge status={order.status || 'pending'} />
                       </div>
                     </div>
 
-                    <div style={{ fontSize: '0.76rem', color: '#94a3b8', marginBottom: '0.85rem' }}>
+                    <div style={{ fontSize: '0.76rem', color: '#475569', marginBottom: '0.85rem' }}>
                       {Array.isArray(order.items) && order.items.length > 0 ? (
                         <>
                           {order.items.slice(0, 3).map((item, idx) => (
@@ -1254,19 +1274,19 @@ export const AdminDashboard = () => {
                               • {item.name || item.title || 'Product'} ×{item.quantity || 1}
                             </span>
                           ))}
-                          {order.items.length > 3 && <span style={{ color: '#f5b942' }}>+{order.items.length - 3} more</span>}
+                          {order.items.length > 3 && <span style={{ color: '#b47806', fontWeight: 700 }}>+{order.items.length - 3} more</span>}
                         </>
                       ) : (
                         <span>• {order.item || 'Store Item'}</span>
                       )}
                     </div>
 
-                    <div style={{ display: 'flex', gap: '0.45rem', flexWrap: 'wrap', paddingTop: '0.65rem', borderTop: '1px solid rgba(255,255,255,0.08)' }}>
+                    <div style={{ display: 'flex', gap: '0.45rem', flexWrap: 'wrap', paddingTop: '0.65rem', borderTop: '1px solid rgba(15, 23, 42, 0.08)' }}>
                       {order.status !== 'shipped' && order.status !== 'completed' && (
                         <button
                           disabled={updatingId === order._id}
                           onClick={(e) => handleUpdateOrderStatus(order._id, 'shipped', e)}
-                          style={{ flex: isMobile ? '1 1 calc(50% - 0.45rem)' : '1 1 120px', minHeight: '44px', padding: '0.55rem 0.85rem', borderRadius: '10px', backgroundColor: '#f5b942', color: '#0c0e14', fontWeight: 800, fontSize: '0.78rem', border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.35rem', fontFamily: 'Plus Jakarta Sans' }}
+                          style={{ flex: isMobile ? '1 1 calc(50% - 0.45rem)' : '1 1 120px', minHeight: '44px', padding: '0.55rem 0.85rem', borderRadius: '10px', backgroundColor: '#f5b942', color: '#0f172a', fontWeight: 800, fontSize: '0.78rem', border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.35rem', fontFamily: 'Plus Jakarta Sans' }}
                         >
                           <Truck size={13} /> Mark Shipped
                         </button>
@@ -1275,21 +1295,22 @@ export const AdminDashboard = () => {
                         <button
                           disabled={updatingId === order._id}
                           onClick={(e) => handleUpdateOrderStatus(order._id, 'completed', e)}
-                          style={{ flex: isMobile ? '1 1 calc(50% - 0.45rem)' : '1 1 120px', minHeight: '44px', padding: '0.55rem 0.85rem', borderRadius: '10px', backgroundColor: '#22c55e', color: '#0c0e14', fontWeight: 800, fontSize: '0.78rem', border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.35rem', fontFamily: 'Plus Jakarta Sans' }}
+                          className="keep-white"
+                          style={{ flex: isMobile ? '1 1 calc(50% - 0.45rem)' : '1 1 120px', minHeight: '44px', padding: '0.55rem 0.85rem', borderRadius: '10px', backgroundColor: '#16a34a', color: '#ffffff', fontWeight: 800, fontSize: '0.78rem', border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.35rem', fontFamily: 'Plus Jakarta Sans' }}
                         >
                           <CheckCircle size={13} /> Mark Completed
                         </button>
                       )}
                       <button
                         onClick={(e) => { e.stopPropagation(); setSelectedOrderForTracking(order); }}
-                        style={{ flex: isMobile ? '1 1 calc(50% - 0.45rem)' : '1 1 140px', minHeight: '44px', padding: '0.55rem 0.85rem', borderRadius: '10px', backgroundColor: 'rgba(245,185,66,0.12)', color: '#f5b942', fontWeight: 800, fontSize: '0.78rem', border: '1px solid rgba(245,185,66,0.3)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.35rem', fontFamily: 'Plus Jakarta Sans' }}
+                        style={{ flex: isMobile ? '1 1 calc(50% - 0.45rem)' : '1 1 140px', minHeight: '44px', padding: '0.55rem 0.85rem', borderRadius: '10px', backgroundColor: 'rgba(245,185,66,0.14)', color: '#9a6404', fontWeight: 800, fontSize: '0.78rem', border: '1px solid rgba(212,175,55,0.35)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.35rem', fontFamily: 'Plus Jakarta Sans' }}
                       >
                         <Truck size={13} /> Track & Manage
                       </button>
 
                       <button
                         onClick={(e) => { e.stopPropagation(); setSelectedOrder(order); }}
-                        style={{ flex: isMobile ? '1 1 100%' : '0 0 auto', minHeight: '44px', padding: '0.55rem 0.85rem', borderRadius: '10px', backgroundColor: 'rgba(255,255,255,0.06)', color: '#cbd5e1', fontWeight: 700, fontSize: '0.78rem', border: '1px solid rgba(255,255,255,0.1)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.35rem', fontFamily: 'Plus Jakarta Sans' }}
+                        style={{ flex: isMobile ? '1 1 100%' : '0 0 auto', minHeight: '44px', padding: '0.55rem 0.85rem', borderRadius: '10px', backgroundColor: '#f8fafc', color: '#334155', fontWeight: 700, fontSize: '0.78rem', border: '1px solid rgba(15, 23, 42, 0.1)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.35rem', fontFamily: 'Plus Jakarta Sans' }}
                       >
                         <Eye size={13} /> Details
                       </button>
@@ -1301,10 +1322,10 @@ export const AdminDashboard = () => {
           ) : activeTab === 'messages' ? (
             /* --- TAB 2: CUSTOMER ORDER MESSAGES & INQUIRIES --- */
             ordersWithMessages.length === 0 ? (
-              <div style={{ textAlign: 'center', padding: '3.5rem 1.5rem', backgroundColor: '#151822', borderRadius: '18px', border: '1px dashed rgba(255,255,255,0.12)' }}>
-                <MessageSquare size={42} color="#94a3b8" style={{ marginBottom: '0.75rem' }} />
-                <h3 style={{ color: '#ffffff', fontFamily: 'Plus Jakarta Sans', margin: '0 0 0.25rem', fontSize: '1.05rem', fontWeight: 800 }}>No Order Messages Yet</h3>
-                <p style={{ color: '#94a3b8', fontSize: '0.8rem' }}>When customers message about their store orders, their conversations and inquiries will appear here.</p>
+              <div style={{ textAlign: 'center', padding: '3.5rem 1.5rem', backgroundColor: '#ffffff', borderRadius: '18px', border: '1px dashed rgba(15, 23, 42, 0.15)' }}>
+                <MessageSquare size={42} color="#64748b" style={{ marginBottom: '0.75rem' }} />
+                <h3 style={{ color: '#0f172a', fontFamily: 'Plus Jakarta Sans', margin: '0 0 0.25rem', fontSize: '1.05rem', fontWeight: 800 }}>No Order Messages Yet</h3>
+                <p style={{ color: '#64748b', fontSize: '0.8rem' }}>When customers message about their store orders, their conversations and inquiries will appear here.</p>
               </div>
             ) : (
               <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
@@ -1316,37 +1337,37 @@ export const AdminDashboard = () => {
                     <div
                       key={order._id}
                       style={{
-                        backgroundColor: '#151822',
+                        backgroundColor: '#ffffff',
                         borderRadius: '18px',
                         padding: isMobile ? '1rem' : '1.35rem',
-                        border: '1px solid rgba(255,255,255,0.08)',
-                        boxShadow: '0 4px 20px rgba(0,0,0,0.25)'
+                        border: '1px solid rgba(15, 23, 42, 0.08)',
+                        boxShadow: '0 4px 16px rgba(15, 23, 42, 0.04)'
                       }}
                     >
                       {/* Customer & Order Header */}
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '0.85rem', paddingBottom: '0.75rem', borderBottom: '1px solid rgba(255,255,255,0.08)' }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '0.85rem', paddingBottom: '0.75rem', borderBottom: '1px solid rgba(15, 23, 42, 0.08)' }}>
                         <div>
-                          <div style={{ fontSize: '0.7rem', color: '#94a3b8', fontFamily: 'monospace', marginBottom: '0.15rem' }}>
+                          <div style={{ fontSize: '0.7rem', color: '#64748b', fontFamily: 'monospace', marginBottom: '0.15rem' }}>
                             ORDER #{(order._id || '').slice(-6).toUpperCase()}
                           </div>
-                          <h4 style={{ fontFamily: 'Plus Jakarta Sans', fontWeight: 800, fontSize: '1rem', color: '#ffffff', margin: 0 }}>
+                          <h4 style={{ fontFamily: 'Plus Jakarta Sans', fontWeight: 800, fontSize: '1rem', color: '#0f172a', margin: 0 }}>
                             {order.name || order.customerInfo?.name || 'Store Customer'}
                           </h4>
-                          <div style={{ fontSize: '0.76rem', color: '#94a3b8', marginTop: '0.1rem', display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '0.4rem' }}>
+                          <div style={{ fontSize: '0.76rem', color: '#64748b', marginTop: '0.1rem', display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '0.4rem' }}>
                             <span>{order.email} {order.phone ? `· ${order.phone}` : ''}</span>
                             {order.phone && (
                               <span style={{ display: 'inline-flex', gap: '0.3rem' }}>
                                 <button
                                   type="button"
                                   onClick={() => openWhatsApp(order.phone, order.name || order.customerInfo?.name)}
-                                  style={{ background: 'rgba(34,197,94,0.15)', border: '1px solid rgba(34,197,94,0.35)', color: '#22c55e', padding: '0.15rem 0.45rem', borderRadius: '6px', cursor: 'pointer', fontSize: '0.66rem', fontWeight: 700, fontFamily: 'Plus Jakarta Sans', display: 'inline-flex', alignItems: 'center', gap: '0.2rem' }}
+                                  style={{ background: 'rgba(22,163,74,0.1)', border: '1px solid rgba(22,163,74,0.3)', color: '#15803d', padding: '0.15rem 0.45rem', borderRadius: '6px', cursor: 'pointer', fontSize: '0.66rem', fontWeight: 700, fontFamily: 'Plus Jakarta Sans', display: 'inline-flex', alignItems: 'center', gap: '0.2rem' }}
                                   title="Chat on WhatsApp"
                                 >
                                   <MessageSquare size={10} /> WhatsApp
                                 </button>
                                 <a
                                   href={`tel:${order.phone}`}
-                                  style={{ background: 'rgba(59,130,246,0.15)', border: '1px solid rgba(59,130,246,0.35)', color: '#60a5fa', padding: '0.15rem 0.45rem', borderRadius: '6px', cursor: 'pointer', fontSize: '0.66rem', fontWeight: 700, fontFamily: 'Plus Jakarta Sans', display: 'inline-flex', alignItems: 'center', gap: '0.2rem', textDecoration: 'none' }}
+                                  style={{ background: 'rgba(37,99,235,0.1)', border: '1px solid rgba(37,99,235,0.28)', color: '#2563eb', padding: '0.15rem 0.45rem', borderRadius: '6px', cursor: 'pointer', fontSize: '0.66rem', fontWeight: 700, fontFamily: 'Plus Jakarta Sans', display: 'inline-flex', alignItems: 'center', gap: '0.2rem', textDecoration: 'none' }}
                                   title="Call customer"
                                 >
                                   <Phone size={10} /> Call
@@ -1357,7 +1378,7 @@ export const AdminDashboard = () => {
                         </div>
 
                         <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                          <span style={{ fontSize: '0.95rem', fontWeight: 900, color: '#f5b942', fontFamily: 'Plus Jakarta Sans' }}>
+                          <span style={{ fontSize: '0.95rem', fontWeight: 900, color: '#b47806', fontFamily: 'Plus Jakarta Sans' }}>
                             ₦{Number(order.totalPrice || order.price || 0).toLocaleString()}
                           </span>
                           <StatusBadge status={order.status || 'pending'} />
@@ -1365,8 +1386,8 @@ export const AdminDashboard = () => {
                       </div>
 
                       {/* Items Purchased Summary */}
-                      <div style={{ fontSize: '0.76rem', color: '#cbd5e1', backgroundColor: '#1c202d', padding: '0.5rem 0.75rem', borderRadius: '10px', marginBottom: '1rem', border: '1px solid rgba(255,255,255,0.08)' }}>
-                        <strong style={{ color: '#f5b942' }}>Purchased Items: </strong>
+                      <div style={{ fontSize: '0.76rem', color: '#334155', backgroundColor: '#f8fafc', padding: '0.5rem 0.75rem', borderRadius: '10px', marginBottom: '1rem', border: '1px solid rgba(15, 23, 42, 0.08)' }}>
+                        <strong style={{ color: '#9a6404' }}>Purchased Items: </strong>
                         {Array.isArray(order.items) && order.items.length > 0 ? (
                           order.items.map(i => `${i.name || i.title} (x${i.quantity || 1})`).join(', ')
                         ) : (
@@ -1386,16 +1407,16 @@ export const AdminDashboard = () => {
                                 maxWidth: '85%',
                                 padding: '0.6rem 0.85rem',
                                 borderRadius: isAdminSender ? '14px 14px 2px 14px' : '14px 14px 14px 2px',
-                                backgroundColor: isAdminSender ? '#232938' : '#1c202d',
-                                color: '#ffffff',
-                                border: isAdminSender ? '1px solid rgba(245,185,66,0.35)' : '1px solid rgba(255,255,255,0.08)'
+                                backgroundColor: isAdminSender ? '#fef7e4' : '#f1f5f9',
+                                color: '#0f172a',
+                                border: isAdminSender ? '1px solid rgba(212, 175, 55, 0.4)' : '1px solid rgba(15, 23, 42, 0.08)'
                               }}
                             >
-                              <div style={{ fontSize: '0.65rem', fontWeight: 800, color: isAdminSender ? '#f5b942' : '#94a3b8', marginBottom: '0.15rem' }}>
+                              <div style={{ fontSize: '0.65rem', fontWeight: 800, color: isAdminSender ? '#9a6404' : '#475569', marginBottom: '0.15rem' }}>
                                 {isAdminSender ? '👑 Admin Support' : `👤 ${m.sender || 'Customer'}`}
                               </div>
-                              <div style={{ fontSize: '0.82rem', lineHeight: 1.35 }}>{m.text}</div>
-                              <div style={{ fontSize: '0.62rem', color: isAdminSender ? '#cbd5e1' : '#94a3b8', marginTop: '0.2rem', textAlign: 'right' }}>
+                              <div style={{ fontSize: '0.82rem', lineHeight: 1.35, color: '#0f172a' }}>{m.text}</div>
+                              <div style={{ fontSize: '0.62rem', color: '#64748b', marginTop: '0.2rem', textAlign: 'right' }}>
                                 {m.createdAt ? new Date(m.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : ''}
                               </div>
                             </div>
@@ -1415,7 +1436,7 @@ export const AdminDashboard = () => {
                           onChange={(e) => setReplyInputMap({ ...replyInputMap, [order._id]: e.target.value })}
                           style={{
                             flex: isMobile ? '1 1 100%' : 1, padding: '0.65rem 0.85rem', borderRadius: '10px',
-                            backgroundColor: '#1c202d', border: '1px solid rgba(255,255,255,0.12)', color: '#ffffff',
+                            backgroundColor: '#f8fafc', border: '1px solid rgba(15, 23, 42, 0.12)', color: '#0f172a',
                             fontSize: isMobile ? '16px' : '0.82rem',
                             outline: 'none', fontFamily: 'Plus Jakarta Sans', minHeight: '44px', boxSizing: 'border-box'
                           }}
@@ -1424,7 +1445,7 @@ export const AdminDashboard = () => {
                           type="submit"
                           disabled={sendingReplyId === order._id || !replyText.trim()}
                           style={{
-                            backgroundColor: '#f5b942', color: '#0c0e14', border: 'none',
+                            backgroundColor: '#f5b942', color: '#0f172a', border: 'none',
                             padding: '0.65rem 1rem', borderRadius: '10px', fontWeight: 800,
                             fontSize: '0.82rem', fontFamily: 'Plus Jakarta Sans', cursor: replyText.trim() ? 'pointer' : 'not-allowed',
                             display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.35rem',
@@ -1438,7 +1459,7 @@ export const AdminDashboard = () => {
                           type="button"
                           onClick={() => setSelectedOrderForTracking(order)}
                           style={{
-                            backgroundColor: 'rgba(255,255,255,0.06)', color: '#cbd5e1', border: '1px solid rgba(255,255,255,0.1)',
+                            backgroundColor: '#f8fafc', color: '#334155', border: '1px solid rgba(15, 23, 42, 0.12)',
                             padding: '0.65rem 0.85rem', borderRadius: '10px', fontWeight: 600,
                             fontSize: '0.82rem', fontFamily: 'Plus Jakarta Sans', cursor: 'pointer',
                             display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.35rem',
@@ -1455,10 +1476,10 @@ export const AdminDashboard = () => {
             )
           ) : activeTab === 'bookings' ? (
             filteredBookings.length === 0 ? (
-              <div style={{ textAlign: 'center', padding: '3rem 1.5rem', backgroundColor: '#151822', borderRadius: '18px', border: '1px dashed rgba(245,185,66,0.2)' }}>
-                <Calendar size={40} color="#f5b942" style={{ marginBottom: '0.75rem' }} />
-                <h3 style={{ color: '#ffffff', fontFamily: 'Plus Jakarta Sans', margin: '0 0 0.25rem', fontSize: '1.05rem', fontWeight: 800 }}>No Bookings Found</h3>
-                <p style={{ color: '#94a3b8', fontSize: '0.8rem' }}>{searchQuery || bookingStatusFilter !== 'all' ? 'Try clearing your filters.' : 'Customer appointments will appear here.'}</p>
+              <div style={{ textAlign: 'center', padding: '3rem 1.5rem', backgroundColor: '#ffffff', borderRadius: '18px', border: '1px dashed rgba(212,175,55,0.4)' }}>
+                <Calendar size={40} color="#b47806" style={{ marginBottom: '0.75rem' }} />
+                <h3 style={{ color: '#0f172a', fontFamily: 'Plus Jakarta Sans', margin: '0 0 0.25rem', fontSize: '1.05rem', fontWeight: 800 }}>No Bookings Found</h3>
+                <p style={{ color: '#64748b', fontSize: '0.8rem' }}>{searchQuery || bookingStatusFilter !== 'all' ? 'Try clearing your filters.' : 'Customer appointments will appear here.'}</p>
               </div>
             ) : (
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
@@ -1467,18 +1488,18 @@ export const AdminDashboard = () => {
                     key={b._id}
                     onClick={() => setSelectedBooking(b)}
                     style={{
-                      backgroundColor: '#151822', borderRadius: '16px', padding: isMobile ? '1rem' : '1.25rem',
-                      border: '1px solid rgba(255,255,255,0.08)', cursor: 'pointer',
-                      boxShadow: '0 4px 20px rgba(0,0,0,0.25)',
+                      backgroundColor: '#ffffff', borderRadius: '16px', padding: isMobile ? '1rem' : '1.25rem',
+                      border: '1px solid rgba(15, 23, 42, 0.08)', cursor: 'pointer',
+                      boxShadow: '0 4px 16px rgba(15, 23, 42, 0.04)',
                       transition: 'border-color 0.2s ease, transform 0.15s ease',
                     }}
                   >
                     <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: '0.65rem', flexWrap: 'wrap', gap: '0.5rem' }}>
                       <div>
-                        <div style={{ fontSize: '0.98rem', fontWeight: 700, color: '#ffffff', fontFamily: 'Plus Jakarta Sans' }}>
+                        <div style={{ fontSize: '0.98rem', fontWeight: 700, color: '#0f172a', fontFamily: 'Plus Jakarta Sans' }}>
                           {b.serviceName || b.service || 'Grooming Service'}
                         </div>
-                        <div style={{ fontSize: '0.76rem', color: '#f5b942', marginTop: '0.15rem', display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '0.4rem' }}>
+                        <div style={{ fontSize: '0.76rem', color: '#9a6404', fontWeight: 600, marginTop: '0.15rem', display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '0.4rem' }}>
                           <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
                             <Users size={12} /> {b.clientName || b.user?.firstname || 'Guest'} {b.phone || b.clientPhone ? `· ${b.phone || b.clientPhone}` : ''}
                           </span>
@@ -1487,7 +1508,7 @@ export const AdminDashboard = () => {
                               <button
                                 type="button"
                                 onClick={(e) => { e.stopPropagation(); openWhatsApp(b.phone || b.clientPhone, b.clientName || b.user?.firstname); }}
-                                style={{ background: 'rgba(34,197,94,0.15)', border: '1px solid rgba(34,197,94,0.35)', color: '#4ade80', padding: '0.15rem 0.45rem', borderRadius: '6px', cursor: 'pointer', fontSize: '0.66rem', fontWeight: 700, fontFamily: 'Plus Jakarta Sans', display: 'inline-flex', alignItems: 'center', gap: '0.2rem' }}
+                                style={{ background: 'rgba(22,163,74,0.1)', border: '1px solid rgba(22,163,74,0.3)', color: '#15803d', padding: '0.15rem 0.45rem', borderRadius: '6px', cursor: 'pointer', fontSize: '0.66rem', fontWeight: 700, fontFamily: 'Plus Jakarta Sans', display: 'inline-flex', alignItems: 'center', gap: '0.2rem' }}
                                 title="Chat on WhatsApp"
                               >
                                 <MessageSquare size={10} /> WhatsApp
@@ -1495,7 +1516,7 @@ export const AdminDashboard = () => {
                               <a
                                 href={`tel:${b.phone || b.clientPhone}`}
                                 onClick={e => e.stopPropagation()}
-                                style={{ background: 'rgba(59,130,246,0.15)', border: '1px solid rgba(59,130,246,0.35)', color: '#60a5fa', padding: '0.15rem 0.45rem', borderRadius: '6px', cursor: 'pointer', fontSize: '0.66rem', fontWeight: 700, fontFamily: 'Plus Jakarta Sans', display: 'inline-flex', alignItems: 'center', gap: '0.2rem', textDecoration: 'none' }}
+                                style={{ background: 'rgba(37,99,235,0.1)', border: '1px solid rgba(37,99,235,0.28)', color: '#2563eb', padding: '0.15rem 0.45rem', borderRadius: '6px', cursor: 'pointer', fontSize: '0.66rem', fontWeight: 700, fontFamily: 'Plus Jakarta Sans', display: 'inline-flex', alignItems: 'center', gap: '0.2rem', textDecoration: 'none' }}
                                 title="Call client"
                               >
                                 <Phone size={10} /> Call
@@ -1507,17 +1528,17 @@ export const AdminDashboard = () => {
                       <StatusBadge status={b.status || 'pending'} />
                     </div>
 
-                    <div style={{ display: 'flex', gap: '1rem', fontSize: '0.76rem', color: '#94a3b8', marginBottom: '0.85rem', flexWrap: 'wrap' }}>
-                      <span><Clock size={12} style={{ verticalAlign: 'middle', marginRight: '3px', color: '#f5b942' }} />{b.date || 'TBD'} at {b.time || 'TBD'}</span>
-                      <span><Sparkles size={12} style={{ verticalAlign: 'middle', marginRight: '3px', color: '#f5b942' }} />Stylist: {b.stylist || 'Any'}</span>
+                    <div style={{ display: 'flex', gap: '1rem', fontSize: '0.76rem', color: '#475569', marginBottom: '0.85rem', flexWrap: 'wrap' }}>
+                      <span><Clock size={12} style={{ verticalAlign: 'middle', marginRight: '3px', color: '#b47806' }} />{b.date || 'TBD'} at {b.time || 'TBD'}</span>
+                      <span><Sparkles size={12} style={{ verticalAlign: 'middle', marginRight: '3px', color: '#b47806' }} />Stylist: {b.stylist || 'Any'}</span>
                     </div>
 
-                    <div style={{ display: 'flex', gap: '0.45rem', flexWrap: 'wrap', paddingTop: '0.65rem', borderTop: '1px solid rgba(255,255,255,0.08)' }}>
+                    <div style={{ display: 'flex', gap: '0.45rem', flexWrap: 'wrap', paddingTop: '0.65rem', borderTop: '1px solid rgba(15, 23, 42, 0.08)' }}>
                       {b.status !== 'confirmed' && b.status !== 'completed' && b.status !== 'cancelled' && (
                         <button
                           disabled={updatingId === b._id}
                           onClick={(e) => handleUpdateBookingStatus(b._id, 'confirmed', e)}
-                          style={{ flex: 1, minHeight: '44px', padding: '0.55rem 0.85rem', borderRadius: '8px', backgroundColor: '#d4af37', color: '#0c0e14', fontWeight: 800, fontSize: '0.78rem', border: 'none', cursor: 'pointer', fontFamily: 'Plus Jakarta Sans', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}
+                          style={{ flex: 1, minHeight: '44px', padding: '0.55rem 0.85rem', borderRadius: '8px', backgroundColor: '#f5b942', color: '#0f172a', fontWeight: 800, fontSize: '0.78rem', border: 'none', cursor: 'pointer', fontFamily: 'Plus Jakarta Sans', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}
                         >
                           Confirm
                         </button>
@@ -1526,7 +1547,8 @@ export const AdminDashboard = () => {
                         <button
                           disabled={updatingId === b._id}
                           onClick={(e) => handleUpdateBookingStatus(b._id, 'completed', e)}
-                          style={{ flex: 1, minHeight: '44px', padding: '0.55rem 0.85rem', borderRadius: '8px', backgroundColor: '#16a34a', color: '#fff', fontWeight: 700, fontSize: '0.78rem', border: 'none', cursor: 'pointer', fontFamily: 'Plus Jakarta Sans', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}
+                          className="keep-white"
+                          style={{ flex: 1, minHeight: '44px', padding: '0.55rem 0.85rem', borderRadius: '8px', backgroundColor: '#16a34a', color: '#ffffff', fontWeight: 700, fontSize: '0.78rem', border: 'none', cursor: 'pointer', fontFamily: 'Plus Jakarta Sans', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}
                         >
                           Complete
                         </button>
@@ -1535,14 +1557,14 @@ export const AdminDashboard = () => {
                         <button
                           disabled={updatingId === b._id}
                           onClick={(e) => handleUpdateBookingStatus(b._id, 'cancelled', e)}
-                          style={{ minHeight: '44px', padding: '0.55rem 0.85rem', borderRadius: '8px', backgroundColor: 'rgba(239,68,68,0.15)', color: '#f87171', fontWeight: 600, fontSize: '0.78rem', border: '1px solid rgba(239,68,68,0.3)', cursor: 'pointer', fontFamily: 'Plus Jakarta Sans', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}
+                          style={{ minHeight: '44px', padding: '0.55rem 0.85rem', borderRadius: '8px', backgroundColor: 'rgba(239,68,68,0.08)', color: '#dc2626', fontWeight: 700, fontSize: '0.78rem', border: '1px solid rgba(239,68,68,0.28)', cursor: 'pointer', fontFamily: 'Plus Jakarta Sans', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}
                         >
                           Cancel
                         </button>
                       )}
                       <button
                         onClick={(e) => { e.stopPropagation(); setSelectedBooking(b); }}
-                        style={{ minHeight: '44px', padding: '0.55rem 0.85rem', borderRadius: '8px', backgroundColor: 'rgba(255,255,255,0.06)', color: '#f1f5f9', fontWeight: 600, fontSize: '0.78rem', border: '1px solid rgba(255,255,255,0.12)', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '0.35rem', fontFamily: 'Plus Jakarta Sans' }}
+                        style={{ minHeight: '44px', padding: '0.55rem 0.85rem', borderRadius: '8px', backgroundColor: '#f8fafc', color: '#334155', fontWeight: 700, fontSize: '0.78rem', border: '1px solid rgba(15, 23, 42, 0.1)', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '0.35rem', fontFamily: 'Plus Jakarta Sans' }}
                       >
                         <Eye size={13} /> View Details
                       </button>
@@ -1554,10 +1576,10 @@ export const AdminDashboard = () => {
           ) : activeTab === 'users' ? (
             /* --- TAB 3: USER ACCOUNTS MANAGEMENT --- */
             filteredUsers.length === 0 ? (
-              <div style={{ textAlign: 'center', padding: '3rem 1.5rem', backgroundColor: '#151822', borderRadius: '18px', border: '1px dashed rgba(245,185,66,0.2)' }}>
-                <Users size={40} color="#f5b942" style={{ marginBottom: '0.75rem' }} />
-                <h3 style={{ color: '#ffffff', fontFamily: 'Plus Jakarta Sans', margin: '0 0 0.25rem', fontSize: '1.05rem', fontWeight: 800 }}>No Accounts Found</h3>
-                <p style={{ color: '#94a3b8', fontSize: '0.8rem' }}>{searchQuery || userRoleFilter !== 'all' ? 'Try clearing your search or role filter.' : 'Registered user accounts will appear here.'}</p>
+              <div style={{ textAlign: 'center', padding: '3rem 1.5rem', backgroundColor: '#ffffff', borderRadius: '18px', border: '1px dashed rgba(212,175,55,0.4)' }}>
+                <Users size={40} color="#b47806" style={{ marginBottom: '0.75rem' }} />
+                <h3 style={{ color: '#0f172a', fontFamily: 'Plus Jakarta Sans', margin: '0 0 0.25rem', fontSize: '1.05rem', fontWeight: 800 }}>No Accounts Found</h3>
+                <p style={{ color: '#64748b', fontSize: '0.8rem' }}>{searchQuery || userRoleFilter !== 'all' ? 'Try clearing your search or role filter.' : 'Registered user accounts will appear here.'}</p>
               </div>
             ) : (
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
@@ -1566,8 +1588,8 @@ export const AdminDashboard = () => {
                   const fullName = `${u.firstname || ''} ${u.lastname || ''}`.trim() || 'User Account';
                   return (
                     <div key={u._id} style={{
-                      backgroundColor: '#151822', borderRadius: '16px', padding: isMobile ? '1rem' : '1.25rem',
-                      border: '1px solid rgba(255,255,255,0.08)', boxShadow: '0 4px 20px rgba(0,0,0,0.25)',
+                      backgroundColor: '#ffffff', borderRadius: '16px', padding: isMobile ? '1rem' : '1.25rem',
+                      border: '1px solid rgba(15, 23, 42, 0.08)', boxShadow: '0 4px 16px rgba(15, 23, 42, 0.04)',
                     }}>
                       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.75rem' }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem' }}>
@@ -1576,43 +1598,43 @@ export const AdminDashboard = () => {
                             name={fullName}
                             size={46}
                             borderRadius="50%"
-                            border={isStaff ? '2px solid #f5b942' : '1px solid rgba(255,255,255,0.15)'}
+                            border={isStaff ? '2px solid #d4af37' : '1px solid rgba(15, 23, 42, 0.12)'}
                           />
                           <div>
                             <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap' }}>
-                              <h4 style={{ color: '#ffffff', fontFamily: 'Plus Jakarta Sans', fontWeight: 800, margin: 0, fontSize: '0.98rem' }}>
+                              <h4 style={{ color: '#0f172a', fontFamily: 'Plus Jakarta Sans', fontWeight: 800, margin: 0, fontSize: '0.98rem' }}>
                                 {fullName}
                               </h4>
                               <span style={{
                                 fontSize: '0.65rem', fontWeight: 800, padding: '0.15rem 0.5rem', borderRadius: '50px',
                                 textTransform: 'uppercase', letterSpacing: '0.5px',
-                                backgroundColor: isStaff ? 'rgba(245,185,66,0.18)' : 'rgba(59,130,246,0.15)',
-                                color: isStaff ? '#f5b942' : '#60a5fa',
-                                border: isStaff ? '1px solid rgba(245,185,66,0.35)' : '1px solid rgba(59,130,246,0.35)',
+                                backgroundColor: isStaff ? 'rgba(245,185,66,0.16)' : 'rgba(37,99,235,0.1)',
+                                color: isStaff ? '#9a6404' : '#2563eb',
+                                border: isStaff ? '1px solid rgba(212,175,55,0.38)' : '1px solid rgba(37,99,235,0.25)',
                               }}>
                                 {isStaff ? 'Expert Stylist' : 'Customer'}
                               </span>
                               {u.isVerified && (
-                                <span style={{ fontSize: '0.65rem', color: '#4ade80', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: '2px' }}>
+                                <span style={{ fontSize: '0.65rem', color: '#15803d', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: '2px' }}>
                                   <UserCheck size={11} /> Verified
                                 </span>
                               )}
                             </div>
-                            <div style={{ fontSize: '0.78rem', color: '#94a3b8', marginTop: '0.15rem', display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '0.4rem' }}>
+                            <div style={{ fontSize: '0.78rem', color: '#64748b', marginTop: '0.15rem', display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '0.4rem' }}>
                               <span>{u.email || 'No email'} {u.phone ? `· ${u.phone}` : ''}</span>
                               {u.phone && (
                                 <span style={{ display: 'inline-flex', gap: '0.3rem' }}>
                                   <button
                                     type="button"
                                     onClick={() => openWhatsApp(u.phone, fullName)}
-                                    style={{ background: 'rgba(34,197,94,0.15)', border: '1px solid rgba(34,197,94,0.35)', color: '#4ade80', padding: '0.15rem 0.45rem', borderRadius: '6px', cursor: 'pointer', fontSize: '0.66rem', fontWeight: 700, fontFamily: 'Plus Jakarta Sans', display: 'inline-flex', alignItems: 'center', gap: '0.2rem' }}
+                                    style={{ background: 'rgba(22,163,74,0.1)', border: '1px solid rgba(22,163,74,0.3)', color: '#15803d', padding: '0.15rem 0.45rem', borderRadius: '6px', cursor: 'pointer', fontSize: '0.66rem', fontWeight: 700, fontFamily: 'Plus Jakarta Sans', display: 'inline-flex', alignItems: 'center', gap: '0.2rem' }}
                                     title="Chat on WhatsApp"
                                   >
                                     <MessageSquare size={10} /> WhatsApp
                                   </button>
                                   <a
                                     href={`tel:${u.phone}`}
-                                    style={{ background: 'rgba(59,130,246,0.15)', border: '1px solid rgba(59,130,246,0.35)', color: '#60a5fa', padding: '0.15rem 0.45rem', borderRadius: '6px', cursor: 'pointer', fontSize: '0.66rem', fontWeight: 700, fontFamily: 'Plus Jakarta Sans', display: 'inline-flex', alignItems: 'center', gap: '0.2rem', textDecoration: 'none' }}
+                                    style={{ background: 'rgba(37,99,235,0.1)', border: '1px solid rgba(37,99,235,0.28)', color: '#2563eb', padding: '0.15rem 0.45rem', borderRadius: '6px', cursor: 'pointer', fontSize: '0.66rem', fontWeight: 700, fontFamily: 'Plus Jakarta Sans', display: 'inline-flex', alignItems: 'center', gap: '0.2rem', textDecoration: 'none' }}
                                     title="Call user"
                                   >
                                     <Phone size={10} /> Call
@@ -1627,8 +1649,8 @@ export const AdminDashboard = () => {
                           onClick={() => setUserToDelete(u)}
                           style={{
                             padding: '0.55rem 0.85rem', borderRadius: '10px', minHeight: '44px',
-                            backgroundColor: 'rgba(239,68,68,0.15)', border: '1px solid rgba(239,68,68,0.3)',
-                            color: '#f87171', fontWeight: 700, fontSize: '0.78rem',
+                            backgroundColor: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.28)',
+                            color: '#dc2626', fontWeight: 700, fontSize: '0.78rem',
                             cursor: 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '0.35rem',
                             fontFamily: 'Plus Jakarta Sans', transition: 'all 0.15s ease', flexShrink: 0,
                           }}
@@ -1646,21 +1668,21 @@ export const AdminDashboard = () => {
             <div>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem', flexWrap: 'wrap', gap: '0.5rem' }}>
                 <div>
-                  <h3 style={{ fontFamily: 'Plus Jakarta Sans', fontWeight: 800, fontSize: '1.1rem', color: '#ffffff', margin: 0 }}>
+                  <h3 style={{ fontFamily: 'Plus Jakarta Sans', fontWeight: 800, fontSize: '1.1rem', color: '#0f172a', margin: 0 }}>
                     Manage Store Products ({filteredProducts.length})
                   </h3>
-                  <p style={{ fontSize: '0.78rem', color: '#94a3b8', margin: '0.15rem 0 0' }}>
+                  <p style={{ fontSize: '0.78rem', color: '#64748b', margin: '0.15rem 0 0' }}>
                     Products added here are live on the public store page.
                   </p>
                 </div>
                 <button
                   onClick={handleOpenAddProduct}
                   style={{
-                    backgroundColor: '#d4af37', border: 'none', color: '#0c0e14',
+                    backgroundColor: '#f5b942', border: 'none', color: '#0f172a',
                     padding: '0.6rem 1.1rem', borderRadius: '10px', fontWeight: 800,
                     fontSize: '0.82rem', fontFamily: 'Plus Jakarta Sans', cursor: 'pointer',
                     display: 'inline-flex', alignItems: 'center', gap: '0.4rem',
-                    boxShadow: '0 4px 14px rgba(212,175,55,0.35)'
+                    boxShadow: '0 4px 14px rgba(212,175,55,0.28)'
                   }}
                 >
                   <Plus size={16} /> Add Product
@@ -1668,13 +1690,13 @@ export const AdminDashboard = () => {
               </div>
 
               {filteredProducts.length === 0 ? (
-                <div style={{ textAlign: 'center', padding: '3.5rem 1.5rem', backgroundColor: '#151822', borderRadius: '18px', border: '1px dashed rgba(245,185,66,0.2)' }}>
-                  <Tag size={42} color="#f5b942" style={{ marginBottom: '0.75rem' }} />
-                  <h3 style={{ color: '#ffffff', fontFamily: 'Plus Jakarta Sans', margin: '0 0 0.25rem', fontSize: '1.05rem', fontWeight: 800 }}>No Products Found</h3>
-                  <p style={{ color: '#94a3b8', fontSize: '0.8rem', marginBottom: '1.25rem' }}>{searchQuery ? 'Try clearing your search term.' : 'Click below to upload products to your public store page.'}</p>
+                <div style={{ textAlign: 'center', padding: '3.5rem 1.5rem', backgroundColor: '#ffffff', borderRadius: '18px', border: '1px dashed rgba(212,175,55,0.4)' }}>
+                  <Tag size={42} color="#b47806" style={{ marginBottom: '0.75rem' }} />
+                  <h3 style={{ color: '#0f172a', fontFamily: 'Plus Jakarta Sans', margin: '0 0 0.25rem', fontSize: '1.05rem', fontWeight: 800 }}>No Products Found</h3>
+                  <p style={{ color: '#64748b', fontSize: '0.8rem', marginBottom: '1.25rem' }}>{searchQuery ? 'Try clearing your search term.' : 'Click below to upload products to your public store page.'}</p>
                   <button
                     onClick={handleOpenAddProduct}
-                    style={{ backgroundColor: '#d4af37', color: '#0c0e14', border: 'none', padding: '0.65rem 1.25rem', borderRadius: '10px', fontWeight: 800, fontSize: '0.85rem', fontFamily: 'Plus Jakarta Sans', cursor: 'pointer' }}
+                    style={{ backgroundColor: '#f5b942', color: '#0f172a', border: 'none', padding: '0.65rem 1.25rem', borderRadius: '10px', fontWeight: 800, fontSize: '0.85rem', fontFamily: 'Plus Jakarta Sans', cursor: 'pointer' }}
                   >
                     + Add Product Now
                   </button>
@@ -1685,62 +1707,62 @@ export const AdminDashboard = () => {
                     <div
                       key={p._id || p.id}
                       style={{
-                        backgroundColor: '#151822', borderRadius: '16px', padding: '1rem',
-                        border: '1px solid rgba(255,255,255,0.08)', boxShadow: '0 4px 20px rgba(0,0,0,0.25)',
+                        backgroundColor: '#ffffff', borderRadius: '16px', padding: '1rem',
+                        border: '1px solid rgba(15, 23, 42, 0.08)', boxShadow: '0 4px 16px rgba(15, 23, 42, 0.04)',
                         display: 'flex', flexDirection: 'column', justifyContent: 'space-between',
                       }}
                     >
                       <div>
                         {/* Product Image preview */}
-                        <div style={{ position: 'relative', width: '100%', height: '140px', borderRadius: '12px', overflow: 'hidden', marginBottom: '0.75rem', backgroundColor: '#1c202d' }}>
+                        <div style={{ position: 'relative', width: '100%', height: '140px', borderRadius: '12px', overflow: 'hidden', marginBottom: '0.75rem', backgroundColor: '#f1f5f9' }}>
                           <img src={p.image} alt={p.title} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                           {p.badge && (
                             <span style={{
                               position: 'absolute', top: '8px', left: '8px',
-                              backgroundColor: 'rgba(12,14,20,0.88)', backdropFilter: 'blur(4px)',
-                              color: '#f5b942', fontSize: '0.65rem', fontWeight: 800,
+                              backgroundColor: 'rgba(255, 255, 255, 0.94)', backdropFilter: 'blur(4px)',
+                              color: '#9a6404', fontSize: '0.65rem', fontWeight: 800,
                               padding: '0.15rem 0.55rem', borderRadius: '50px',
-                              border: '1px solid rgba(245,185,66,0.35)', fontFamily: 'Plus Jakarta Sans'
+                              border: '1px solid rgba(212,175,55,0.45)', fontFamily: 'Plus Jakarta Sans'
                             }}>
                               {p.badge}
                             </span>
                           )}
                           <span style={{
                             position: 'absolute', bottom: '8px', right: '8px',
-                            backgroundColor: '#10131b', color: '#f5b942', fontWeight: 900,
+                            backgroundColor: '#ffffff', color: '#0f172a', fontWeight: 900,
                             fontSize: '0.95rem', padding: '0.2rem 0.6rem', borderRadius: '8px',
-                            boxShadow: '0 2px 8px rgba(0,0,0,0.5)', fontFamily: 'Plus Jakarta Sans',
-                            border: '1px solid rgba(245,185,66,0.3)'
+                            boxShadow: '0 2px 10px rgba(15, 23, 42, 0.14)', fontFamily: 'Plus Jakarta Sans',
+                            border: '1px solid rgba(212,175,55,0.4)'
                           }}>
                             ₦{Number(p.price).toLocaleString()}
                           </span>
                         </div>
 
-                        <h4 style={{ fontFamily: 'Plus Jakarta Sans', fontWeight: 800, color: '#ffffff', fontSize: '0.98rem', margin: '0 0 0.25rem' }}>
+                        <h4 style={{ fontFamily: 'Plus Jakarta Sans', fontWeight: 800, color: '#0f172a', fontSize: '0.98rem', margin: '0 0 0.25rem' }}>
                           {p.title}
                         </h4>
 
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.25rem', color: '#f5b942', fontSize: '0.75rem', fontWeight: 700, marginBottom: '0.4rem' }}>
-                          <Star size={12} fill="#f5b942" />
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.25rem', color: '#b47806', fontSize: '0.75rem', fontWeight: 700, marginBottom: '0.4rem' }}>
+                          <Star size={12} fill="#f5b942" color="#f5b942" />
                           <span>{p.rating || 4.8}</span>
                         </div>
 
-                        <p style={{ color: '#94a3b8', fontSize: '0.78rem', margin: '0 0 0.85rem', lineHeight: 1.35, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
+                        <p style={{ color: '#64748b', fontSize: '0.78rem', margin: '0 0 0.85rem', lineHeight: 1.35, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
                           {p.desc || 'No description provided.'}
                         </p>
                       </div>
 
                       {/* Action buttons */}
-                      <div style={{ display: 'flex', gap: '0.35rem', paddingTop: '0.65rem', borderTop: '1px solid rgba(255,255,255,0.08)' }}>
+                      <div style={{ display: 'flex', gap: '0.35rem', paddingTop: '0.65rem', borderTop: '1px solid rgba(15, 23, 42, 0.08)' }}>
                         <button
                           type="button"
                           onClick={(e) => handleToggleProductStock(p, e)}
                           disabled={updatingId === (p._id || p.id)}
                           style={{
                             flex: 1, padding: '0.45rem 0.4rem', borderRadius: '8px', minHeight: '44px',
-                            backgroundColor: p.badge === 'Out of Stock' ? 'rgba(239,68,68,0.15)' : 'rgba(34,197,94,0.15)',
-                            border: p.badge === 'Out of Stock' ? '1px solid rgba(239,68,68,0.35)' : '1px solid rgba(34,197,94,0.35)',
-                            color: p.badge === 'Out of Stock' ? '#f87171' : '#4ade80',
+                            backgroundColor: p.badge === 'Out of Stock' ? 'rgba(239,68,68,0.1)' : 'rgba(22,163,74,0.1)',
+                            border: p.badge === 'Out of Stock' ? '1px solid rgba(239,68,68,0.3)' : '1px solid rgba(22,163,74,0.3)',
+                            color: p.badge === 'Out of Stock' ? '#dc2626' : '#15803d',
                             fontWeight: 800, fontSize: '0.72rem',
                             cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center',
                             fontFamily: 'Plus Jakarta Sans', whiteSpace: 'nowrap'
@@ -1753,8 +1775,8 @@ export const AdminDashboard = () => {
                           onClick={() => handleOpenEditProduct(p)}
                           style={{
                             padding: '0.5rem 0.75rem', borderRadius: '8px', minHeight: '44px',
-                            backgroundColor: 'rgba(245,185,66,0.15)', border: '1px solid rgba(245,185,66,0.35)',
-                            color: '#f5b942', fontWeight: 700, fontSize: '0.75rem',
+                            backgroundColor: 'rgba(245,185,66,0.14)', border: '1px solid rgba(212,175,55,0.38)',
+                            color: '#9a6404', fontWeight: 700, fontSize: '0.75rem',
                             cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.25rem',
                             fontFamily: 'Plus Jakarta Sans'
                           }}
@@ -1766,8 +1788,8 @@ export const AdminDashboard = () => {
                           onClick={() => setProductToDelete(p)}
                           style={{
                             padding: '0.5rem 0.65rem', borderRadius: '8px', minHeight: '44px',
-                            backgroundColor: 'rgba(239,68,68,0.15)', border: '1px solid rgba(239,68,68,0.3)',
-                            color: '#f87171', fontWeight: 700, fontSize: '0.75rem',
+                            backgroundColor: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.28)',
+                            color: '#dc2626', fontWeight: 700, fontSize: '0.75rem',
                             cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.25rem',
                             fontFamily: 'Plus Jakarta Sans'
                           }}
@@ -1787,10 +1809,10 @@ export const AdminDashboard = () => {
               {/* Header & Metrics Banner */}
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '1.25rem', flexWrap: 'wrap', gap: '0.75rem' }}>
                 <div>
-                  <h3 style={{ fontFamily: 'Plus Jakarta Sans', fontWeight: 800, fontSize: '1.1rem', color: '#ffffff', margin: 0 }}>
+                  <h3 style={{ fontFamily: 'Plus Jakarta Sans', fontWeight: 800, fontSize: '1.1rem', color: '#0f172a', margin: 0 }}>
                     Expert Payouts & Withdrawals ({filteredWithdrawals.length})
                   </h3>
-                  <p style={{ fontSize: '0.78rem', color: '#94a3b8', margin: '0.15rem 0 0' }}>
+                  <p style={{ fontSize: '0.78rem', color: '#64748b', margin: '0.15rem 0 0' }}>
                     Review, transfer, and settle earnings requested by customers and specialists to their verified bank accounts.
                   </p>
                   <div style={{
@@ -1799,10 +1821,10 @@ export const AdminDashboard = () => {
                     alignItems: 'center',
                     gap: '0.35rem',
                     fontSize: '0.72rem',
-                    color: '#f5b942',
+                    color: '#9a6404',
                     fontWeight: 700,
-                    backgroundColor: 'rgba(245,185,66,0.1)',
-                    border: '1px solid rgba(245,185,66,0.3)',
+                    backgroundColor: 'rgba(245,185,66,0.14)',
+                    border: '1px solid rgba(212,175,55,0.35)',
                     padding: '0.2rem 0.6rem',
                     borderRadius: '50px'
                   }}>
@@ -1811,20 +1833,20 @@ export const AdminDashboard = () => {
                 </div>
                 <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap' }}>
                   <div style={{
-                    backgroundColor: 'rgba(245,185,66,0.1)', border: '1px solid rgba(245,185,66,0.3)',
+                    backgroundColor: '#fef9ec', border: '1px solid rgba(212,175,55,0.35)',
                     padding: '0.45rem 0.85rem', borderRadius: '12px', display: 'flex', flexDirection: 'column'
                   }}>
-                    <span style={{ fontSize: '0.65rem', color: '#f5b942', fontWeight: 700, textTransform: 'uppercase' }}>Awaiting Transfer</span>
-                    <span style={{ fontSize: '0.92rem', fontWeight: 900, color: '#ffffff', fontFamily: 'Plus Jakarta Sans' }}>
+                    <span style={{ fontSize: '0.65rem', color: '#9a6404', fontWeight: 700, textTransform: 'uppercase' }}>Awaiting Transfer</span>
+                    <span style={{ fontSize: '0.92rem', fontWeight: 900, color: '#0f172a', fontFamily: 'Plus Jakarta Sans' }}>
                       ₦{pendingPayoutsVolume.toLocaleString()} ({pendingPayoutsCount})
                     </span>
                   </div>
                   <div style={{
-                    backgroundColor: 'rgba(34,197,94,0.1)', border: '1px solid rgba(34,197,94,0.3)',
+                    backgroundColor: '#ecfdf5', border: '1px solid rgba(22,163,74,0.3)',
                     padding: '0.45rem 0.85rem', borderRadius: '12px', display: 'flex', flexDirection: 'column'
                   }}>
-                    <span style={{ fontSize: '0.65rem', color: '#4ade80', fontWeight: 700, textTransform: 'uppercase' }}>Settled Volume</span>
-                    <span style={{ fontSize: '0.92rem', fontWeight: 900, color: '#ffffff', fontFamily: 'Plus Jakarta Sans' }}>
+                    <span style={{ fontSize: '0.65rem', color: '#15803d', fontWeight: 700, textTransform: 'uppercase' }}>Settled Volume</span>
+                    <span style={{ fontSize: '0.92rem', fontWeight: 900, color: '#0f172a', fontFamily: 'Plus Jakarta Sans' }}>
                       ₦{totalPayoutsVolume.toLocaleString()} ({completedPayoutsCount})
                     </span>
                   </div>
@@ -1832,10 +1854,10 @@ export const AdminDashboard = () => {
               </div>
 
               {filteredWithdrawals.length === 0 ? (
-                <div style={{ textAlign: 'center', padding: '3.5rem 1.5rem', backgroundColor: '#151822', borderRadius: '18px', border: '1px dashed rgba(245,185,66,0.2)' }}>
-                  <DollarSign size={42} color="#f5b942" style={{ marginBottom: '0.75rem' }} />
-                  <h3 style={{ color: '#ffffff', fontFamily: 'Plus Jakarta Sans', margin: '0 0 0.25rem', fontSize: '1.05rem', fontWeight: 800 }}>No Payout Requests Found</h3>
-                  <p style={{ color: '#94a3b8', fontSize: '0.8rem' }}>
+                <div style={{ textAlign: 'center', padding: '3.5rem 1.5rem', backgroundColor: '#ffffff', borderRadius: '18px', border: '1px dashed rgba(212,175,55,0.4)' }}>
+                  <DollarSign size={42} color="#b47806" style={{ marginBottom: '0.75rem' }} />
+                  <h3 style={{ color: '#0f172a', fontFamily: 'Plus Jakarta Sans', margin: '0 0 0.25rem', fontSize: '1.05rem', fontWeight: 800 }}>No Payout Requests Found</h3>
+                  <p style={{ color: '#64748b', fontSize: '0.8rem' }}>
                     {searchQuery || payoutStatusFilter !== 'all' ? 'Try changing your search or status filter.' : 'When specialists withdraw their earnings, payout requests will appear here.'}
                   </p>
                 </div>
@@ -1851,11 +1873,11 @@ export const AdminDashboard = () => {
                       <div
                         key={w._id}
                         style={{
-                          backgroundColor: '#151822',
+                          backgroundColor: '#ffffff',
                           borderRadius: '16px',
                           padding: isMobile ? '1rem' : '1.35rem',
-                          border: isProcessing ? '1px solid rgba(245,185,66,0.4)' : '1px solid rgba(255,255,255,0.08)',
-                          boxShadow: '0 4px 20px rgba(0,0,0,0.25)',
+                          border: isProcessing ? '1.5px solid rgba(212,175,55,0.45)' : '1px solid rgba(15, 23, 42, 0.08)',
+                          boxShadow: '0 4px 16px rgba(15, 23, 42, 0.04)',
                           position: 'relative',
                         }}
                       >
@@ -1864,49 +1886,49 @@ export const AdminDashboard = () => {
                           <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
                             <div style={{
                               width: '42px', height: '42px', borderRadius: '12px', flexShrink: 0,
-                              background: 'linear-gradient(135deg, #d4af37, #b5952f)',
+                              background: 'linear-gradient(135deg, #f5b942, #d4af37)',
                               display: 'flex', alignItems: 'center', justifyContent: 'center',
-                              color: '#0c0e14', fontWeight: 800, fontSize: '0.9rem'
+                              color: '#0f172a', fontWeight: 800, fontSize: '0.9rem'
                             }}>
                               {w.expertName?.charAt(0) || 'E'}
                             </div>
                             <div>
                               <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap' }}>
-                                <h4 style={{ fontFamily: 'Plus Jakarta Sans', fontWeight: 800, fontSize: '0.98rem', color: '#ffffff', margin: 0 }}>
+                                <h4 style={{ fontFamily: 'Plus Jakarta Sans', fontWeight: 800, fontSize: '0.98rem', color: '#0f172a', margin: 0 }}>
                                   {w.expertName || 'Specialist'}
                                 </h4>
                                 <span style={{
                                   fontSize: '0.62rem', fontWeight: 800, padding: '0.1rem 0.45rem', borderRadius: '50px',
                                   textTransform: 'uppercase', letterSpacing: '0.5px',
-                                  backgroundColor: 'rgba(245,185,66,0.15)', color: '#f5b942',
-                                  border: '1px solid rgba(245,185,66,0.35)'
+                                  backgroundColor: 'rgba(245,185,66,0.16)', color: '#9a6404',
+                                  border: '1px solid rgba(212,175,55,0.38)'
                                 }}>
                                   Specialist Payout
                                 </span>
                               </div>
-                              <div style={{ fontSize: '0.75rem', color: '#94a3b8', marginTop: '0.1rem' }}>
-                                {w.userEmail} · Ref: <span style={{ fontFamily: 'monospace', color: '#f5b942' }}>{w.reference || w._id.slice(-6).toUpperCase()}</span>
+                              <div style={{ fontSize: '0.75rem', color: '#64748b', marginTop: '0.1rem' }}>
+                                {w.userEmail} · Ref: <span style={{ fontFamily: 'monospace', color: '#9a6404', fontWeight: 700 }}>{w.reference || w._id.slice(-6).toUpperCase()}</span>
                               </div>
                             </div>
                           </div>
 
                           <div style={{ textAlign: isMobile ? 'left' : 'right' }}>
-                            <div style={{ fontSize: '1.25rem', fontWeight: 900, color: '#ffffff', fontFamily: 'Plus Jakarta Sans' }}>
+                            <div style={{ fontSize: '1.25rem', fontWeight: 900, color: '#0f172a', fontFamily: 'Plus Jakarta Sans' }}>
                               ₦{Number(w.amount).toLocaleString()}
                             </div>
                             <div style={{ marginTop: '0.2rem' }}>
                               {isProcessing && (
-                                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem', fontSize: '0.68rem', fontWeight: 800, padding: '0.2rem 0.6rem', borderRadius: '50px', backgroundColor: 'rgba(234,179,8,0.15)', color: '#facc15', border: '1px solid rgba(234,179,8,0.35)' }}>
+                                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem', fontSize: '0.68rem', fontWeight: 800, padding: '0.2rem 0.6rem', borderRadius: '50px', backgroundColor: 'rgba(234,179,8,0.14)', color: '#a16207', border: '1px solid rgba(234,179,8,0.38)' }}>
                                   <Clock size={11} /> Pending Transfer
                                 </span>
                               )}
                               {isCompleted && (
-                                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem', fontSize: '0.68rem', fontWeight: 800, padding: '0.2rem 0.6rem', borderRadius: '50px', backgroundColor: 'rgba(34,197,94,0.15)', color: '#4ade80', border: '1px solid rgba(34,197,94,0.35)' }}>
+                                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem', fontSize: '0.68rem', fontWeight: 800, padding: '0.2rem 0.6rem', borderRadius: '50px', backgroundColor: 'rgba(22,163,74,0.12)', color: '#15803d', border: '1px solid rgba(22,163,74,0.3)' }}>
                                   <CheckCircle size={11} /> Settled & Transferred
                                 </span>
                               )}
                               {isRejected && (
-                                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem', fontSize: '0.68rem', fontWeight: 800, padding: '0.2rem 0.6rem', borderRadius: '50px', backgroundColor: 'rgba(239,68,68,0.15)', color: '#f87171', border: '1px solid rgba(239,68,68,0.35)' }}>
+                                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem', fontSize: '0.68rem', fontWeight: 800, padding: '0.2rem 0.6rem', borderRadius: '50px', backgroundColor: 'rgba(239,68,68,0.1)', color: '#dc2626', border: '1px solid rgba(239,68,68,0.28)' }}>
                                   <XCircle size={11} /> Declined & Refunded
                                 </span>
                               )}
@@ -1916,8 +1938,8 @@ export const AdminDashboard = () => {
 
                         {/* Bank Account Details Card */}
                         <div style={{
-                          backgroundColor: '#10131b',
-                          border: '1px solid rgba(255,255,255,0.06)',
+                          backgroundColor: '#f8fafc',
+                          border: '1px solid rgba(15, 23, 42, 0.08)',
                           borderRadius: '12px',
                           padding: '0.85rem 1rem',
                           marginBottom: '0.85rem',
@@ -1927,27 +1949,27 @@ export const AdminDashboard = () => {
                           fontSize: '0.8rem'
                         }}>
                           <div>
-                            <span style={{ fontSize: '0.68rem', color: '#94a3b8', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.4px' }}>Bank Name</span>
-                            <div style={{ fontWeight: 700, color: '#ffffff', marginTop: '0.15rem' }}>{w.bankName || 'N/A'}</div>
+                            <span style={{ fontSize: '0.68rem', color: '#64748b', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.4px' }}>Bank Name</span>
+                            <div style={{ fontWeight: 700, color: '#0f172a', marginTop: '0.15rem' }}>{w.bankName || 'N/A'}</div>
                           </div>
                           <div>
-                            <span style={{ fontSize: '0.68rem', color: '#94a3b8', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.4px' }}>NUBAN Account Number</span>
-                            <div style={{ fontWeight: 800, color: '#f5b942', marginTop: '0.15rem', fontFamily: 'monospace', letterSpacing: '1px' }}>{w.accountNumber}</div>
+                            <span style={{ fontSize: '0.68rem', color: '#64748b', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.4px' }}>NUBAN Account Number</span>
+                            <div style={{ fontWeight: 800, color: '#9a6404', marginTop: '0.15rem', fontFamily: 'monospace', letterSpacing: '1px' }}>{w.accountNumber}</div>
                           </div>
                           <div>
-                            <span style={{ fontSize: '0.68rem', color: '#94a3b8', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.4px' }}>Account Holder Name</span>
-                            <div style={{ fontWeight: 700, color: '#ffffff', marginTop: '0.15rem' }}>{w.accountName}</div>
+                            <span style={{ fontSize: '0.68rem', color: '#64748b', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.4px' }}>Account Holder Name</span>
+                            <div style={{ fontWeight: 700, color: '#0f172a', marginTop: '0.15rem' }}>{w.accountName}</div>
                           </div>
                         </div>
 
                         {/* Settlement / Decline Notes */}
                         {w.rejectionReason && (
-                          <div style={{ fontSize: '0.76rem', color: '#f87171', backgroundColor: 'rgba(239,68,68,0.1)', padding: '0.5rem 0.75rem', borderRadius: '8px', border: '1px solid rgba(239,68,68,0.25)', marginBottom: '0.85rem' }}>
+                          <div style={{ fontSize: '0.76rem', color: '#dc2626', backgroundColor: 'rgba(239,68,68,0.08)', padding: '0.5rem 0.75rem', borderRadius: '8px', border: '1px solid rgba(239,68,68,0.22)', marginBottom: '0.85rem' }}>
                             <strong>Decline Reason:</strong> {w.rejectionReason} (₦{Number(w.amount).toLocaleString()} refunded to expert wallet)
                           </div>
                         )}
                         {w.settledAt && (
-                          <div style={{ fontSize: '0.72rem', color: '#94a3b8', marginBottom: '0.85rem' }}>
+                          <div style={{ fontSize: '0.72rem', color: '#64748b', marginBottom: '0.85rem' }}>
                             Settled on {new Date(w.settledAt).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
                           </div>
                         )}
@@ -1959,9 +1981,9 @@ export const AdminDashboard = () => {
                             onClick={() => handleCopyBankDetails(w)}
                             style={{
                               padding: '0.45rem 0.85rem', borderRadius: '8px', fontSize: '0.75rem', fontWeight: 700,
-                              backgroundColor: isCopied ? 'rgba(34,197,94,0.15)' : 'rgba(255,255,255,0.06)',
-                              color: isCopied ? '#4ade80' : '#f1f5f9',
-                              border: isCopied ? '1px solid rgba(34,197,94,0.35)' : '1px solid rgba(255,255,255,0.12)',
+                              backgroundColor: isCopied ? 'rgba(22,163,74,0.12)' : '#f8fafc',
+                              color: isCopied ? '#15803d' : '#334155',
+                              border: isCopied ? '1px solid rgba(22,163,74,0.3)' : '1px solid rgba(15, 23, 42, 0.12)',
                               cursor: 'pointer', fontFamily: 'Plus Jakarta Sans', display: 'inline-flex', alignItems: 'center', gap: '0.35rem'
                             }}
                           >
@@ -1980,8 +2002,8 @@ export const AdminDashboard = () => {
                                 }}
                                 style={{
                                   padding: '0.45rem 0.85rem', borderRadius: '8px', fontSize: '0.75rem', fontWeight: 700,
-                                  backgroundColor: 'rgba(239,68,68,0.15)', color: '#f87171',
-                                  border: '1px solid rgba(239,68,68,0.3)', cursor: 'pointer', fontFamily: 'Plus Jakarta Sans',
+                                  backgroundColor: 'rgba(239,68,68,0.08)', color: '#dc2626',
+                                  border: '1px solid rgba(239,68,68,0.28)', cursor: 'pointer', fontFamily: 'Plus Jakarta Sans',
                                   display: 'inline-flex', alignItems: 'center', gap: '0.35rem'
                                 }}
                               >
@@ -1992,12 +2014,13 @@ export const AdminDashboard = () => {
                                 type="button"
                                 disabled={updatingId === w._id}
                                 onClick={() => handleSettlePayout(w._id)}
+                                className="keep-white"
                                 style={{
                                   padding: '0.45rem 1rem', borderRadius: '8px', fontSize: '0.75rem', fontWeight: 800,
                                   backgroundColor: '#16a34a', color: '#ffffff',
                                   border: 'none', cursor: 'pointer', fontFamily: 'Plus Jakarta Sans',
                                   display: 'inline-flex', alignItems: 'center', gap: '0.35rem',
-                                  boxShadow: '0 2px 8px rgba(22,163,74,0.3)'
+                                  boxShadow: '0 2px 8px rgba(22,163,74,0.25)'
                                 }}
                               >
                                 <CheckCircle size={13} /> {updatingId === w._id ? 'Updating...' : 'Mark Settled & Transferred'}
@@ -2026,27 +2049,27 @@ export const AdminDashboard = () => {
             <div>
               {/* Hero Banner */}
               <div style={{
-                background: 'linear-gradient(135deg, rgba(212,175,55,0.15) 0%, rgba(168,85,247,0.12) 50%, rgba(212,175,55,0.08) 100%)',
-                border: '1px solid rgba(212,175,55,0.25)',
+                background: 'linear-gradient(135deg, #fffaf0 0%, #f5f3ff 55%, #fef9ec 100%)',
+                border: '1px solid rgba(212,175,55,0.3)',
                 borderRadius: '20px',
                 padding: isMobile ? '1.25rem' : '1.75rem 2rem',
                 marginBottom: '1.5rem',
                 position: 'relative',
                 overflow: 'hidden',
               }}>
-                <div style={{ position: 'absolute', top: '-30px', right: '-30px', width: '120px', height: '120px', borderRadius: '50%', background: 'radial-gradient(circle, rgba(212,175,55,0.15) 0%, transparent 70%)', pointerEvents: 'none' }} />
+                <div style={{ position: 'absolute', top: '-30px', right: '-30px', width: '120px', height: '120px', borderRadius: '50%', background: 'radial-gradient(circle, rgba(212,175,55,0.16) 0%, transparent 70%)', pointerEvents: 'none' }} />
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '1rem' }}>
                   <div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', marginBottom: '0.4rem' }}>
                       <div style={{ width: '32px', height: '32px', borderRadius: '10px', background: 'linear-gradient(135deg, #d4af37, #f5b942)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                        <Sparkles size={16} color="#0c0e14" />
+                        <Sparkles size={16} color="#0f172a" />
                       </div>
-                      <h3 style={{ fontFamily: 'Plus Jakarta Sans', fontWeight: 900, fontSize: isMobile ? '1rem' : '1.2rem', color: '#ffffff', margin: 0 }}>
+                      <h3 style={{ fontFamily: 'Plus Jakarta Sans', fontWeight: 900, fontSize: isMobile ? '1rem' : '1.2rem', color: '#0f172a', margin: 0 }}>
                         Billboard & Marketing Assets
                       </h3>
                     </div>
-                    <p style={{ color: '#94a3b8', fontSize: '0.8rem', margin: 0, maxWidth: '520px' }}>
-                      Official promotional templates with live QR codes pointing to <strong style={{ color: '#f5b942' }}>www.stylecorner.world</strong>. View full screen, save high-resolution PNGs, or print for outdoor advertising and social media.
+                    <p style={{ color: '#475569', fontSize: '0.8rem', margin: 0, maxWidth: '520px' }}>
+                      Official promotional templates with live QR codes pointing to <strong style={{ color: '#9a6404' }}>www.stylecorner.world</strong>. View full screen, save high-resolution PNGs, or print for outdoor advertising and social media.
                     </p>
                   </div>
                   <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
@@ -2058,8 +2081,8 @@ export const AdminDashboard = () => {
                         padding: '0.55rem 1rem', borderRadius: '10px', fontSize: '0.8rem', fontWeight: 800,
                         background: 'linear-gradient(135deg, #d4af37, #f5b942)',
                         border: 'none',
-                        color: '#0c0e14', cursor: 'pointer', fontFamily: 'Plus Jakarta Sans',
-                        boxShadow: '0 4px 14px rgba(212,175,55,0.35)',
+                        color: '#0f172a', cursor: 'pointer', fontFamily: 'Plus Jakarta Sans',
+                        boxShadow: '0 4px 14px rgba(212,175,55,0.28)',
                       }}
                     >
                       <ExternalLink size={13} /> View Marketing Flyers
@@ -2071,8 +2094,8 @@ export const AdminDashboard = () => {
                         display: 'inline-flex', alignItems: 'center', gap: '0.35rem',
                         padding: '0.55rem 1rem', borderRadius: '10px', fontSize: '0.8rem', fontWeight: 800,
                         background: 'linear-gradient(135deg, #d4af37, #f5b942)', border: 'none',
-                        color: '#0c0e14', cursor: 'pointer', fontFamily: 'Plus Jakarta Sans',
-                        boxShadow: '0 4px 14px rgba(212,175,55,0.35)',
+                        color: '#0f172a', cursor: 'pointer', fontFamily: 'Plus Jakarta Sans',
+                        boxShadow: '0 4px 14px rgba(212,175,55,0.28)',
                       }}
                     >
                       <ImageIcon size={13} /> Save PNG
@@ -2095,9 +2118,9 @@ export const AdminDashboard = () => {
                     onClick={() => setMarketingFilter(f.id)}
                     style={{
                       padding: '0.4rem 0.95rem', borderRadius: '8px', fontSize: '0.76rem', fontWeight: 700,
-                      backgroundColor: marketingFilter === f.id ? '#f5b942' : '#151822',
-                      color: marketingFilter === f.id ? '#0c0e14' : '#94a3b8',
-                      border: marketingFilter === f.id ? '1px solid #f5b942' : '1px solid rgba(255,255,255,0.08)',
+                      backgroundColor: marketingFilter === f.id ? '#f5b942' : '#ffffff',
+                      color: marketingFilter === f.id ? '#0f172a' : '#475569',
+                      border: marketingFilter === f.id ? '1px solid #d4af37' : '1px solid rgba(15, 23, 42, 0.1)',
                       cursor: 'pointer', flexShrink: 0, fontFamily: 'Plus Jakarta Sans', transition: 'all 0.15s ease',
                       display: 'inline-flex', alignItems: 'center', gap: '0.4rem',
                     }}
@@ -2105,8 +2128,8 @@ export const AdminDashboard = () => {
                     {f.label}
                     <span style={{
                       fontSize: '0.64rem', fontWeight: 800, padding: '0.05rem 0.38rem', borderRadius: '50px',
-                      backgroundColor: marketingFilter === f.id ? '#0c0e14' : 'rgba(255,255,255,0.08)',
-                      color: marketingFilter === f.id ? '#f5b942' : '#94a3b8',
+                      backgroundColor: marketingFilter === f.id ? '#0f172a' : '#f1f5f9',
+                      color: marketingFilter === f.id ? '#f5b942' : '#475569',
                     }}>{f.count}</span>
                   </button>
                 ))}
@@ -2122,13 +2145,14 @@ export const AdminDashboard = () => {
                 {/* CARD 1 — Landscape Billboard */}
                 {(marketingFilter === 'all' || marketingFilter === 'billboard') && (
                   <div style={{
-                    backgroundColor: '#151822', borderRadius: '20px',
-                    border: '1px solid rgba(245,185,66,0.35)',
-                    boxShadow: '0 8px 32px rgba(0,0,0,0.4)',
+                    backgroundColor: '#ffffff', borderRadius: '20px',
+                    border: '1px solid rgba(212,175,55,0.4)',
+                    boxShadow: '0 8px 28px rgba(15, 23, 42, 0.06)',
                     overflow: 'hidden', display: 'flex', flexDirection: 'column',
                   }}>
                     {/* Preview Photo Header */}
                     <div
+                      className="keep-white"
                       onClick={() => setActiveBannerModal('billboard')}
                       title="Click to view full banner & scannable QR code"
                       style={{
@@ -2153,12 +2177,12 @@ export const AdminDashboard = () => {
                     <div style={{ padding: '1.1rem 1.25rem', flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
                       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.75rem' }}>
                         <div>
-                          <div style={{ fontSize: '0.85rem', fontWeight: 800, color: '#ffffff', fontFamily: 'Plus Jakarta Sans' }}>1. Landscape Billboard</div>
-                          <div style={{ fontSize: '0.72rem', color: '#94a3b8' }}>Outdoor billboard, salon screens & website hero</div>
+                          <div style={{ fontSize: '0.85rem', fontWeight: 800, color: '#0f172a', fontFamily: 'Plus Jakarta Sans' }}>1. Landscape Billboard</div>
+                          <div style={{ fontSize: '0.72rem', color: '#64748b' }}>Outdoor billboard, salon screens & website hero</div>
                         </div>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.25rem', backgroundColor: 'rgba(245,185,66,0.12)', border: '1px solid rgba(245,185,66,0.3)', padding: '0.2rem 0.55rem', borderRadius: '50px' }}>
-                          <div style={{ width: '6px', height: '6px', borderRadius: '50%', backgroundColor: '#22c55e' }} />
-                          <span style={{ fontSize: '0.65rem', color: '#f5b942', fontWeight: 800 }}>Live QR</span>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.25rem', backgroundColor: 'rgba(245,185,66,0.14)', border: '1px solid rgba(212,175,55,0.35)', padding: '0.2rem 0.55rem', borderRadius: '50px' }}>
+                          <div style={{ width: '6px', height: '6px', borderRadius: '50%', backgroundColor: '#16a34a' }} />
+                          <span style={{ fontSize: '0.65rem', color: '#9a6404', fontWeight: 800 }}>Live QR</span>
                         </div>
                       </div>
                       <div style={{ display: 'flex', gap: '0.45rem', flexWrap: 'wrap' }}>
@@ -2172,9 +2196,9 @@ export const AdminDashboard = () => {
                           style={{
                             flex: 1, minWidth: '90px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '0.3rem',
                             padding: '0.55rem', borderRadius: '8px', fontSize: '0.73rem', fontWeight: 700,
-                            backgroundColor: copiedMarketingUrl === 'billboard' ? 'rgba(34,197,94,0.15)' : 'rgba(255,255,255,0.05)',
-                            border: copiedMarketingUrl === 'billboard' ? '1px solid rgba(34,197,94,0.4)' : '1px solid rgba(255,255,255,0.1)',
-                            color: copiedMarketingUrl === 'billboard' ? '#4ade80' : '#94a3b8',
+                            backgroundColor: copiedMarketingUrl === 'billboard' ? 'rgba(22,163,74,0.1)' : '#f8fafc',
+                            border: copiedMarketingUrl === 'billboard' ? '1px solid rgba(22,163,74,0.35)' : '1px solid rgba(15, 23, 42, 0.1)',
+                            color: copiedMarketingUrl === 'billboard' ? '#15803d' : '#475569',
                             cursor: 'pointer', fontFamily: 'Plus Jakarta Sans',
                           }}
                         >
@@ -2187,8 +2211,8 @@ export const AdminDashboard = () => {
                           style={{
                             flex: 1.2, minWidth: '110px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '0.3rem',
                             padding: '0.55rem', borderRadius: '8px', fontSize: '0.73rem', fontWeight: 800,
-                            backgroundColor: 'rgba(245,185,66,0.15)', border: '1px solid rgba(245,185,66,0.4)',
-                            color: '#f5b942', cursor: 'pointer', fontFamily: 'Plus Jakarta Sans',
+                            backgroundColor: 'rgba(245,185,66,0.16)', border: '1px solid rgba(212,175,55,0.42)',
+                            color: '#9a6404', cursor: 'pointer', fontFamily: 'Plus Jakarta Sans',
                           }}
                         >
                           <Eye size={12} /> View Flyer &amp; QR
@@ -2199,8 +2223,8 @@ export const AdminDashboard = () => {
                           style={{
                             display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '0.25rem',
                             padding: '0.55rem 0.8rem', borderRadius: '8px', fontSize: '0.73rem', fontWeight: 700,
-                            backgroundColor: 'rgba(245,185,66,0.12)', border: '1px solid rgba(245,185,66,0.35)',
-                            color: '#f5b942', cursor: 'pointer', fontFamily: 'Plus Jakarta Sans',
+                            backgroundColor: 'rgba(245,185,66,0.12)', border: '1px solid rgba(212,175,55,0.35)',
+                            color: '#9a6404', cursor: 'pointer', fontFamily: 'Plus Jakarta Sans',
                           }}
                         >
                           <ImageIcon size={12} /> Save PNG
@@ -2213,13 +2237,14 @@ export const AdminDashboard = () => {
                 {/* CARD 2 — Street Flyer (Purple Accent) */}
                 {(marketingFilter === 'all' || marketingFilter === 'street') && (
                   <div style={{
-                    backgroundColor: '#151822', borderRadius: '20px',
-                    border: '1px solid rgba(168,85,247,0.35)',
-                    boxShadow: '0 8px 32px rgba(0,0,0,0.4)',
+                    backgroundColor: '#ffffff', borderRadius: '20px',
+                    border: '1px solid rgba(147,51,234,0.3)',
+                    boxShadow: '0 8px 28px rgba(15, 23, 42, 0.06)',
                     overflow: 'hidden', display: 'flex', flexDirection: 'column',
                   }}>
                     {/* Preview Photo Header */}
                     <div
+                      className="keep-white"
                       onClick={() => setActiveBannerModal('street')}
                       title="Click to view full street flyer & scannable QR code"
                       style={{
@@ -2244,12 +2269,12 @@ export const AdminDashboard = () => {
                     <div style={{ padding: '1.1rem 1.25rem', flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
                       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.75rem' }}>
                         <div>
-                          <div style={{ fontSize: '0.85rem', fontWeight: 800, color: '#ffffff', fontFamily: 'Plus Jakarta Sans' }}>2. Street Flyer</div>
-                          <div style={{ fontSize: '0.72rem', color: '#94a3b8' }}>Salons, malls, street posters & Instagram stories</div>
+                          <div style={{ fontSize: '0.85rem', fontWeight: 800, color: '#0f172a', fontFamily: 'Plus Jakarta Sans' }}>2. Street Flyer</div>
+                          <div style={{ fontSize: '0.72rem', color: '#64748b' }}>Salons, malls, street posters & Instagram stories</div>
                         </div>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.25rem', backgroundColor: 'rgba(168,85,247,0.12)', border: '1px solid rgba(168,85,247,0.3)', padding: '0.2rem 0.55rem', borderRadius: '50px' }}>
-                          <div style={{ width: '6px', height: '6px', borderRadius: '50%', backgroundColor: '#c084fc' }} />
-                          <span style={{ fontSize: '0.65rem', color: '#c084fc', fontWeight: 800 }}>Live QR</span>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.25rem', backgroundColor: 'rgba(147,51,234,0.1)', border: '1px solid rgba(147,51,234,0.28)', padding: '0.2rem 0.55rem', borderRadius: '50px' }}>
+                          <div style={{ width: '6px', height: '6px', borderRadius: '50%', backgroundColor: '#9333ea' }} />
+                          <span style={{ fontSize: '0.65rem', color: '#7e22ce', fontWeight: 800 }}>Live QR</span>
                         </div>
                       </div>
                       <div style={{ display: 'flex', gap: '0.45rem', flexWrap: 'wrap' }}>
@@ -2263,9 +2288,9 @@ export const AdminDashboard = () => {
                           style={{
                             flex: 1, minWidth: '90px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '0.3rem',
                             padding: '0.55rem', borderRadius: '8px', fontSize: '0.73rem', fontWeight: 700,
-                            backgroundColor: copiedMarketingUrl === 'street' ? 'rgba(34,197,94,0.15)' : 'rgba(255,255,255,0.05)',
-                            border: copiedMarketingUrl === 'street' ? '1px solid rgba(34,197,94,0.4)' : '1px solid rgba(255,255,255,0.1)',
-                            color: copiedMarketingUrl === 'street' ? '#4ade80' : '#94a3b8',
+                            backgroundColor: copiedMarketingUrl === 'street' ? 'rgba(22,163,74,0.1)' : '#f8fafc',
+                            border: copiedMarketingUrl === 'street' ? '1px solid rgba(22,163,74,0.35)' : '1px solid rgba(15, 23, 42, 0.1)',
+                            color: copiedMarketingUrl === 'street' ? '#15803d' : '#475569',
                             cursor: 'pointer', fontFamily: 'Plus Jakarta Sans',
                           }}
                         >
@@ -2278,8 +2303,8 @@ export const AdminDashboard = () => {
                           style={{
                             flex: 1.2, minWidth: '110px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '0.3rem',
                             padding: '0.55rem', borderRadius: '8px', fontSize: '0.73rem', fontWeight: 800,
-                            backgroundColor: 'rgba(168,85,247,0.15)', border: '1px solid rgba(168,85,247,0.4)',
-                            color: '#c084fc', cursor: 'pointer', fontFamily: 'Plus Jakarta Sans',
+                            backgroundColor: 'rgba(147,51,234,0.1)', border: '1px solid rgba(147,51,234,0.35)',
+                            color: '#7e22ce', cursor: 'pointer', fontFamily: 'Plus Jakarta Sans',
                           }}
                         >
                           <Eye size={12} /> View Flyer &amp; QR
@@ -2290,8 +2315,8 @@ export const AdminDashboard = () => {
                           style={{
                             display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '0.25rem',
                             padding: '0.55rem 0.8rem', borderRadius: '8px', fontSize: '0.73rem', fontWeight: 700,
-                            backgroundColor: 'rgba(168,85,247,0.12)', border: '1px solid rgba(168,85,247,0.35)',
-                            color: '#c084fc', cursor: 'pointer', fontFamily: 'Plus Jakarta Sans',
+                            backgroundColor: 'rgba(147,51,234,0.08)', border: '1px solid rgba(147,51,234,0.3)',
+                            color: '#7e22ce', cursor: 'pointer', fontFamily: 'Plus Jakarta Sans',
                           }}
                         >
                           <ImageIcon size={12} /> Save PNG
@@ -2304,13 +2329,14 @@ export const AdminDashboard = () => {
                 {/* CARD 3 — Recruitment Poster (Green Accent) */}
                 {(marketingFilter === 'all' || marketingFilter === 'recruit') && (
                   <div style={{
-                    backgroundColor: '#151822', borderRadius: '20px',
-                    border: '1px solid rgba(16,185,129,0.35)',
-                    boxShadow: '0 8px 32px rgba(0,0,0,0.4)',
+                    backgroundColor: '#ffffff', borderRadius: '20px',
+                    border: '1px solid rgba(22,163,74,0.3)',
+                    boxShadow: '0 8px 28px rgba(15, 23, 42, 0.06)',
                     overflow: 'hidden', display: 'flex', flexDirection: 'column',
                   }}>
                     {/* Preview Photo Header */}
                     <div
+                      className="keep-white"
                       onClick={() => setActiveBannerModal('recruit')}
                       title="Click to view full recruitment poster & scannable QR code"
                       style={{
@@ -2335,12 +2361,12 @@ export const AdminDashboard = () => {
                     <div style={{ padding: '1.1rem 1.25rem', flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
                       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.75rem' }}>
                         <div>
-                          <div style={{ fontSize: '0.85rem', fontWeight: 800, color: '#ffffff', fontFamily: 'Plus Jakarta Sans' }}>3. Recruitment Poster</div>
-                          <div style={{ fontSize: '0.72rem', color: '#94a3b8' }}>Barbers, braiders, lash techs &amp; nail artists signup</div>
+                          <div style={{ fontSize: '0.85rem', fontWeight: 800, color: '#0f172a', fontFamily: 'Plus Jakarta Sans' }}>3. Recruitment Poster</div>
+                          <div style={{ fontSize: '0.72rem', color: '#64748b' }}>Barbers, braiders, lash techs &amp; nail artists signup</div>
                         </div>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.25rem', backgroundColor: 'rgba(16,185,129,0.12)', border: '1px solid rgba(16,185,129,0.3)', padding: '0.2rem 0.55rem', borderRadius: '50px' }}>
-                          <div style={{ width: '6px', height: '6px', borderRadius: '50%', backgroundColor: '#22c55e' }} />
-                          <span style={{ fontSize: '0.65rem', color: '#4ade80', fontWeight: 800 }}>Live QR</span>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.25rem', backgroundColor: 'rgba(22,163,74,0.1)', border: '1px solid rgba(22,163,74,0.28)', padding: '0.2rem 0.55rem', borderRadius: '50px' }}>
+                          <div style={{ width: '6px', height: '6px', borderRadius: '50%', backgroundColor: '#16a34a' }} />
+                          <span style={{ fontSize: '0.65rem', color: '#15803d', fontWeight: 800 }}>Live QR</span>
                         </div>
                       </div>
                       <div style={{ display: 'flex', gap: '0.45rem', flexWrap: 'wrap' }}>
@@ -2354,9 +2380,9 @@ export const AdminDashboard = () => {
                           style={{
                             flex: 1, minWidth: '90px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '0.3rem',
                             padding: '0.55rem', borderRadius: '8px', fontSize: '0.73rem', fontWeight: 700,
-                            backgroundColor: copiedMarketingUrl === 'recruit' ? 'rgba(34,197,94,0.15)' : 'rgba(255,255,255,0.05)',
-                            border: copiedMarketingUrl === 'recruit' ? '1px solid rgba(34,197,94,0.4)' : '1px solid rgba(255,255,255,0.1)',
-                            color: copiedMarketingUrl === 'recruit' ? '#4ade80' : '#94a3b8',
+                            backgroundColor: copiedMarketingUrl === 'recruit' ? 'rgba(22,163,74,0.1)' : '#f8fafc',
+                            border: copiedMarketingUrl === 'recruit' ? '1px solid rgba(22,163,74,0.35)' : '1px solid rgba(15, 23, 42, 0.1)',
+                            color: copiedMarketingUrl === 'recruit' ? '#15803d' : '#475569',
                             cursor: 'pointer', fontFamily: 'Plus Jakarta Sans',
                           }}
                         >
@@ -2369,8 +2395,8 @@ export const AdminDashboard = () => {
                           style={{
                             flex: 1.2, minWidth: '110px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '0.3rem',
                             padding: '0.55rem', borderRadius: '8px', fontSize: '0.73rem', fontWeight: 800,
-                            backgroundColor: 'rgba(16,185,129,0.15)', border: '1px solid rgba(16,185,129,0.4)',
-                            color: '#4ade80', cursor: 'pointer', fontFamily: 'Plus Jakarta Sans',
+                            backgroundColor: 'rgba(22,163,74,0.1)', border: '1px solid rgba(22,163,74,0.35)',
+                            color: '#15803d', cursor: 'pointer', fontFamily: 'Plus Jakarta Sans',
                           }}
                         >
                           <Eye size={12} /> View Flyer &amp; QR
@@ -2381,8 +2407,8 @@ export const AdminDashboard = () => {
                           style={{
                             display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '0.25rem',
                             padding: '0.55rem 0.8rem', borderRadius: '8px', fontSize: '0.73rem', fontWeight: 700,
-                            backgroundColor: 'rgba(16,185,129,0.12)', border: '1px solid rgba(16,185,129,0.35)',
-                            color: '#4ade80', cursor: 'pointer', fontFamily: 'Plus Jakarta Sans',
+                            backgroundColor: 'rgba(22,163,74,0.08)', border: '1px solid rgba(22,163,74,0.3)',
+                            color: '#15803d', cursor: 'pointer', fontFamily: 'Plus Jakarta Sans',
                           }}
                         >
                           <ImageIcon size={12} /> Save PNG
@@ -2397,14 +2423,14 @@ export const AdminDashboard = () => {
               {/* Info Footer Note */}
               <div style={{
                 marginTop: '1.5rem', padding: '1rem 1.25rem',
-                backgroundColor: 'rgba(255,255,255,0.03)',
-                border: '1px solid rgba(255,255,255,0.07)',
+                backgroundColor: '#ffffff',
+                border: '1px solid rgba(15, 23, 42, 0.08)',
                 borderRadius: '14px',
                 display: 'flex', alignItems: 'flex-start', gap: '0.75rem',
               }}>
-                <Shield size={15} color="#f5b942" style={{ flexShrink: 0, marginTop: '0.1rem' }} />
-                <p style={{ fontSize: '0.75rem', color: '#94a3b8', margin: 0, lineHeight: 1.6 }}>
-                  <strong style={{ color: '#f5b942' }}>Admin Only</strong> — These marketing assets are private and only visible inside the admin portal. The standalone flyer page (<code style={{ color: '#f5b942', fontSize: '0.72rem' }}>/billboard-flyers</code>) is accessible directly or via print mode. QR codes encode live URLs and are always scannable.
+                <Shield size={15} color="#b47806" style={{ flexShrink: 0, marginTop: '0.1rem' }} />
+                <p style={{ fontSize: '0.75rem', color: '#475569', margin: 0, lineHeight: 1.6 }}>
+                  <strong style={{ color: '#9a6404' }}>Admin Only</strong> — These marketing assets are private and only visible inside the admin portal. The standalone flyer page (<code style={{ color: '#9a6404', fontSize: '0.72rem', fontWeight: 700 }}>/billboard-flyers</code>) is accessible directly or via print mode. QR codes encode live URLs and are always scannable.
                 </p>
               </div>
             </div>
@@ -2418,69 +2444,69 @@ export const AdminDashboard = () => {
       {selectedOrder && (
         <div
           onClick={() => setSelectedOrder(null)}
-          style={{ position: 'fixed', inset: 0, backgroundColor: 'rgba(0,0,0,0.7)', backdropFilter: 'blur(8px)', zIndex: 9999, display: 'flex', alignItems: 'flex-end', justifyContent: 'center', padding: isMobile ? '0' : '1rem' }}
+          style={{ position: 'fixed', inset: 0, backgroundColor: 'rgba(15, 23, 42, 0.48)', backdropFilter: 'blur(8px)', zIndex: 9999, display: 'flex', alignItems: 'flex-end', justifyContent: 'center', padding: isMobile ? '0' : '1rem' }}
         >
           <div
             onClick={e => e.stopPropagation()}
             style={{
-              backgroundColor: '#151822',
+              backgroundColor: '#ffffff',
               borderRadius: isMobile ? '20px 20px 0 0' : '20px',
-              border: '1px solid rgba(255,255,255,0.1)',
+              border: '1px solid rgba(15, 23, 42, 0.1)',
               width: '100%', maxWidth: isMobile ? '100%' : '480px',
               maxHeight: isMobile ? '92vh' : '85vh',
               overflowY: 'auto',
               padding: isMobile ? '1.25rem 1.25rem calc(1.25rem + env(safe-area-inset-bottom, 0px))' : '1.5rem',
-              boxShadow: '0 -8px 40px rgba(0,0,0,0.5)',
+              boxShadow: '0 -8px 40px rgba(15, 23, 42, 0.16)',
             }}
           >
             {/* Drag handle on mobile */}
-            {isMobile && <div style={{ width: '36px', height: '4px', borderRadius: '2px', backgroundColor: 'rgba(255,255,255,0.2)', margin: '0 auto 1rem' }} />}
+            {isMobile && <div style={{ width: '36px', height: '4px', borderRadius: '2px', backgroundColor: 'rgba(15, 23, 42, 0.18)', margin: '0 auto 1rem' }} />}
 
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
-              <h3 style={{ color: '#ffffff', fontFamily: 'Plus Jakarta Sans', fontWeight: 800, margin: 0, fontSize: '1.1rem' }}>Order Details</h3>
+              <h3 style={{ color: '#0f172a', fontFamily: 'Plus Jakarta Sans', fontWeight: 800, margin: 0, fontSize: '1.1rem' }}>Order Details</h3>
               <button
                 onClick={() => setSelectedOrder(null)}
-                style={{ background: 'rgba(255,255,255,0.06)', border: 'none', color: '#94a3b8', cursor: 'pointer', borderRadius: '50%', width: '36px', height: '36px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.1rem' }}
+                style={{ background: '#f1f5f9', border: 'none', color: '#475569', cursor: 'pointer', borderRadius: '50%', width: '36px', height: '36px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.1rem' }}
               >✕</button>
             </div>
 
-            <div style={{ fontSize: '0.7rem', color: '#f5b942', fontFamily: 'monospace', marginBottom: '0.85rem' }}>
+            <div style={{ fontSize: '0.7rem', color: '#9a6404', fontWeight: 700, fontFamily: 'monospace', marginBottom: '0.85rem' }}>
               ORDER #{(selectedOrder._id || '').slice(-6).toUpperCase()}
             </div>
 
-            <div style={{ display: 'grid', gap: '0.45rem', fontSize: '0.83rem', color: '#cbd5e1', marginBottom: '1rem', backgroundColor: '#10131b', padding: '0.85rem', borderRadius: '12px', border: '1px solid rgba(255,255,255,0.06)' }}>
-              <div><span style={{ color: '#94a3b8', fontSize: '0.72rem', fontWeight: 600, textTransform: 'uppercase' }}>Customer</span><br /><strong style={{ color: '#ffffff' }}>{selectedOrder.customerInfo?.name || selectedOrder.name || 'N/A'}</strong></div>
-              <div><span style={{ color: '#94a3b8', fontSize: '0.72rem', fontWeight: 600, textTransform: 'uppercase' }}>Email</span><br />{selectedOrder.customerInfo?.email || selectedOrder.email || 'N/A'}</div>
-              <div><span style={{ color: '#94a3b8', fontSize: '0.72rem', fontWeight: 600, textTransform: 'uppercase' }}>Phone</span><br />{selectedOrder.customerInfo?.phone || selectedOrder.phone || 'N/A'}</div>
-              <div><span style={{ color: '#94a3b8', fontSize: '0.72rem', fontWeight: 600, textTransform: 'uppercase' }}>Address</span><br />{selectedOrder.customerInfo?.address || selectedOrder.address || 'N/A'}</div>
+            <div style={{ display: 'grid', gap: '0.45rem', fontSize: '0.83rem', color: '#334155', marginBottom: '1rem', backgroundColor: '#f8fafc', padding: '0.85rem', borderRadius: '12px', border: '1px solid rgba(15, 23, 42, 0.08)' }}>
+              <div><span style={{ color: '#64748b', fontSize: '0.72rem', fontWeight: 600, textTransform: 'uppercase' }}>Customer</span><br /><strong style={{ color: '#0f172a' }}>{selectedOrder.customerInfo?.name || selectedOrder.name || 'N/A'}</strong></div>
+              <div><span style={{ color: '#64748b', fontSize: '0.72rem', fontWeight: 600, textTransform: 'uppercase' }}>Email</span><br />{selectedOrder.customerInfo?.email || selectedOrder.email || 'N/A'}</div>
+              <div><span style={{ color: '#64748b', fontSize: '0.72rem', fontWeight: 600, textTransform: 'uppercase' }}>Phone</span><br />{selectedOrder.customerInfo?.phone || selectedOrder.phone || 'N/A'}</div>
+              <div><span style={{ color: '#64748b', fontSize: '0.72rem', fontWeight: 600, textTransform: 'uppercase' }}>Address</span><br />{selectedOrder.customerInfo?.address || selectedOrder.address || 'N/A'}</div>
             </div>
 
-            <div style={{ borderTop: '1px solid rgba(255,255,255,0.08)', paddingTop: '0.85rem', marginBottom: '0.85rem' }}>
-              <div style={{ fontSize: '0.72rem', fontWeight: 700, color: '#f5b942', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: '0.5rem' }}>Items Ordered</div>
+            <div style={{ borderTop: '1px solid rgba(15, 23, 42, 0.08)', paddingTop: '0.85rem', marginBottom: '0.85rem' }}>
+              <div style={{ fontSize: '0.72rem', fontWeight: 700, color: '#9a6404', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: '0.5rem' }}>Items Ordered</div>
               {Array.isArray(selectedOrder.items) && selectedOrder.items.length > 0 ? (
                 selectedOrder.items.map((item, i) => (
-                  <div key={i} style={{ display: 'flex', justifyContent: 'space-between', padding: '0.45rem 0', fontSize: '0.82rem', color: '#cbd5e1', borderBottom: '1px solid rgba(255,255,255,0.04)' }}>
+                  <div key={i} style={{ display: 'flex', justifyContent: 'space-between', padding: '0.45rem 0', fontSize: '0.82rem', color: '#475569', borderBottom: '1px solid rgba(15, 23, 42, 0.06)' }}>
                     <span>{item.name || item.title} × {item.quantity || 1}</span>
-                    <span style={{ color: '#ffffff', fontWeight: 600 }}>₦{Number((item.price || 0) * (item.quantity || 1)).toLocaleString()}</span>
+                    <span style={{ color: '#0f172a', fontWeight: 700 }}>₦{Number((item.price || 0) * (item.quantity || 1)).toLocaleString()}</span>
                   </div>
                 ))
               ) : (
-                <div style={{ padding: '0.45rem 0', fontSize: '0.82rem', color: '#ffffff' }}>
+                <div style={{ padding: '0.45rem 0', fontSize: '0.82rem', color: '#0f172a' }}>
                   {selectedOrder.item || 'Grooming Products'}
                 </div>
               )}
             </div>
 
-            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '1rem', fontWeight: 800, color: '#ffffff', paddingTop: '0.65rem', borderTop: '1px solid rgba(255,255,255,0.08)', marginBottom: '1rem' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '1rem', fontWeight: 800, color: '#0f172a', paddingTop: '0.65rem', borderTop: '1px solid rgba(15, 23, 42, 0.08)', marginBottom: '1rem' }}>
               <span>Total Paid</span>
-              <span style={{ color: '#f5b942' }}>₦{Number(selectedOrder.totalPrice || selectedOrder.price || 0).toLocaleString()}</span>
+              <span style={{ color: '#b47806' }}>₦{Number(selectedOrder.totalPrice || selectedOrder.price || 0).toLocaleString()}</span>
             </div>
 
             <div style={{ display: 'flex', gap: '0.5rem' }}>
               {selectedOrder.status !== 'shipped' && selectedOrder.status !== 'completed' && (
                 <button
                   onClick={(e) => handleUpdateOrderStatus(selectedOrder._id, 'shipped', e)}
-                  style={{ flex: 1, minHeight: '48px', borderRadius: '12px', backgroundColor: '#d4af37', color: '#0c0e14', fontWeight: 800, fontSize: '0.85rem', border: 'none', cursor: 'pointer', fontFamily: 'Plus Jakarta Sans' }}
+                  style={{ flex: 1, minHeight: '48px', borderRadius: '12px', backgroundColor: '#f5b942', color: '#0f172a', fontWeight: 800, fontSize: '0.85rem', border: 'none', cursor: 'pointer', fontFamily: 'Plus Jakarta Sans' }}
                 >
                   Mark Shipped
                 </button>
@@ -2488,6 +2514,7 @@ export const AdminDashboard = () => {
               {selectedOrder.status === 'shipped' && (
                 <button
                   onClick={(e) => handleUpdateOrderStatus(selectedOrder._id, 'completed', e)}
+                  className="keep-white"
                   style={{ flex: 1, minHeight: '48px', borderRadius: '12px', backgroundColor: '#16a34a', color: '#fff', fontWeight: 800, fontSize: '0.85rem', border: 'none', cursor: 'pointer', fontFamily: 'Plus Jakarta Sans' }}
                 >
                   Mark Completed
@@ -2495,7 +2522,7 @@ export const AdminDashboard = () => {
               )}
               <button
                 onClick={() => setSelectedOrder(null)}
-                style={{ minHeight: '48px', padding: '0.6rem 1rem', borderRadius: '12px', backgroundColor: 'rgba(255,255,255,0.06)', color: '#94a3b8', fontWeight: 600, fontSize: '0.85rem', border: '1px solid rgba(255,255,255,0.12)', cursor: 'pointer', fontFamily: 'Plus Jakarta Sans' }}
+                style={{ minHeight: '48px', padding: '0.6rem 1rem', borderRadius: '12px', backgroundColor: '#f8fafc', color: '#475569', fontWeight: 700, fontSize: '0.85rem', border: '1px solid rgba(15, 23, 42, 0.1)', cursor: 'pointer', fontFamily: 'Plus Jakarta Sans' }}
               >
                 Close
               </button>
@@ -2508,50 +2535,50 @@ export const AdminDashboard = () => {
       {selectedBooking && (
         <div
           onClick={() => setSelectedBooking(null)}
-          style={{ position: 'fixed', inset: 0, backgroundColor: 'rgba(0,0,0,0.7)', backdropFilter: 'blur(8px)', zIndex: 9999, display: 'flex', alignItems: 'flex-end', justifyContent: 'center', padding: isMobile ? '0' : '1rem' }}
+          style={{ position: 'fixed', inset: 0, backgroundColor: 'rgba(15, 23, 42, 0.48)', backdropFilter: 'blur(8px)', zIndex: 9999, display: 'flex', alignItems: 'flex-end', justifyContent: 'center', padding: isMobile ? '0' : '1rem' }}
         >
           <div
             onClick={e => e.stopPropagation()}
             style={{
-              backgroundColor: '#151822',
+              backgroundColor: '#ffffff',
               borderRadius: isMobile ? '20px 20px 0 0' : '20px',
-              border: '1px solid rgba(255,255,255,0.1)',
+              border: '1px solid rgba(15, 23, 42, 0.1)',
               width: '100%', maxWidth: isMobile ? '100%' : '480px',
               maxHeight: isMobile ? '92vh' : '85vh',
               overflowY: 'auto',
               padding: isMobile ? '1.25rem 1.25rem calc(1.25rem + env(safe-area-inset-bottom, 0px))' : '1.5rem',
-              boxShadow: '0 -8px 40px rgba(0,0,0,0.5)',
+              boxShadow: '0 -8px 40px rgba(15, 23, 42, 0.16)',
             }}
           >
-            {isMobile && <div style={{ width: '36px', height: '4px', borderRadius: '2px', backgroundColor: 'rgba(255,255,255,0.2)', margin: '0 auto 1rem' }} />}
+            {isMobile && <div style={{ width: '36px', height: '4px', borderRadius: '2px', backgroundColor: 'rgba(15, 23, 42, 0.18)', margin: '0 auto 1rem' }} />}
 
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
-              <h3 style={{ color: '#ffffff', fontFamily: 'Plus Jakarta Sans', fontWeight: 800, margin: 0, fontSize: '1.1rem' }}>Booking Details</h3>
+              <h3 style={{ color: '#0f172a', fontFamily: 'Plus Jakarta Sans', fontWeight: 800, margin: 0, fontSize: '1.1rem' }}>Booking Details</h3>
               <button
                 onClick={() => setSelectedBooking(null)}
-                style={{ background: 'rgba(255,255,255,0.06)', border: 'none', color: '#94a3b8', cursor: 'pointer', borderRadius: '50%', width: '36px', height: '36px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.1rem' }}
+                style={{ background: '#f1f5f9', border: 'none', color: '#475569', cursor: 'pointer', borderRadius: '50%', width: '36px', height: '36px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.1rem' }}
               >✕</button>
             </div>
 
-            <div style={{ fontSize: '0.7rem', color: '#f5b942', fontFamily: 'monospace', marginBottom: '0.85rem' }}>
+            <div style={{ fontSize: '0.7rem', color: '#9a6404', fontWeight: 700, fontFamily: 'monospace', marginBottom: '0.85rem' }}>
               BOOKING #{(selectedBooking._id || '').slice(-6).toUpperCase()}
             </div>
 
-            <div style={{ display: 'grid', gap: '0.5rem', fontSize: '0.83rem', color: '#cbd5e1', marginBottom: '1rem', backgroundColor: '#10131b', padding: '0.85rem', borderRadius: '12px', border: '1px solid rgba(255,255,255,0.06)' }}>
-              <div><span style={{ color: '#94a3b8', fontSize: '0.72rem', fontWeight: 600, textTransform: 'uppercase' }}>Service</span><br /><strong style={{ color: '#ffffff' }}>{selectedBooking.serviceName || selectedBooking.service}</strong></div>
-              <div><span style={{ color: '#94a3b8', fontSize: '0.72rem', fontWeight: 600, textTransform: 'uppercase' }}>Client</span><br />{selectedBooking.clientName || selectedBooking.user?.firstname || 'Guest'}</div>
-              <div><span style={{ color: '#94a3b8', fontSize: '0.72rem', fontWeight: 600, textTransform: 'uppercase' }}>Email</span><br />{selectedBooking.clientEmail || selectedBooking.email || 'N/A'}</div>
-              <div><span style={{ color: '#94a3b8', fontSize: '0.72rem', fontWeight: 600, textTransform: 'uppercase' }}>Phone</span><br />{selectedBooking.phone || selectedBooking.clientPhone || 'N/A'}</div>
-              <div><span style={{ color: '#94a3b8', fontSize: '0.72rem', fontWeight: 600, textTransform: 'uppercase' }}>Stylist</span><br /><span style={{ color: '#f5b942', fontWeight: 600 }}>{selectedBooking.stylist || 'Verified Specialist'}</span></div>
-              <div><span style={{ color: '#94a3b8', fontSize: '0.72rem', fontWeight: 600, textTransform: 'uppercase' }}>Date & Time</span><br />{selectedBooking.date || 'TBD'} at {selectedBooking.time || 'TBD'}</div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}><span style={{ color: '#94a3b8', fontSize: '0.72rem', fontWeight: 600, textTransform: 'uppercase' }}>Status: </span><StatusBadge status={selectedBooking.status || 'pending'} /></div>
+            <div style={{ display: 'grid', gap: '0.5rem', fontSize: '0.83rem', color: '#334155', marginBottom: '1rem', backgroundColor: '#f8fafc', padding: '0.85rem', borderRadius: '12px', border: '1px solid rgba(15, 23, 42, 0.08)' }}>
+              <div><span style={{ color: '#64748b', fontSize: '0.72rem', fontWeight: 600, textTransform: 'uppercase' }}>Service</span><br /><strong style={{ color: '#0f172a' }}>{selectedBooking.serviceName || selectedBooking.service}</strong></div>
+              <div><span style={{ color: '#64748b', fontSize: '0.72rem', fontWeight: 600, textTransform: 'uppercase' }}>Client</span><br />{selectedBooking.clientName || selectedBooking.user?.firstname || 'Guest'}</div>
+              <div><span style={{ color: '#64748b', fontSize: '0.72rem', fontWeight: 600, textTransform: 'uppercase' }}>Email</span><br />{selectedBooking.clientEmail || selectedBooking.email || 'N/A'}</div>
+              <div><span style={{ color: '#64748b', fontSize: '0.72rem', fontWeight: 600, textTransform: 'uppercase' }}>Phone</span><br />{selectedBooking.phone || selectedBooking.clientPhone || 'N/A'}</div>
+              <div><span style={{ color: '#64748b', fontSize: '0.72rem', fontWeight: 600, textTransform: 'uppercase' }}>Stylist</span><br /><span style={{ color: '#9a6404', fontWeight: 700 }}>{selectedBooking.stylist || 'Verified Specialist'}</span></div>
+              <div><span style={{ color: '#64748b', fontSize: '0.72rem', fontWeight: 600, textTransform: 'uppercase' }}>Date & Time</span><br />{selectedBooking.date || 'TBD'} at {selectedBooking.time || 'TBD'}</div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}><span style={{ color: '#64748b', fontSize: '0.72rem', fontWeight: 600, textTransform: 'uppercase' }}>Status: </span><StatusBadge status={selectedBooking.status || 'pending'} /></div>
             </div>
 
             <div style={{ display: 'flex', gap: '0.5rem', paddingTop: '0.5rem' }}>
               {selectedBooking.status !== 'confirmed' && selectedBooking.status !== 'completed' && selectedBooking.status !== 'cancelled' && (
                 <button
                   onClick={(e) => handleUpdateBookingStatus(selectedBooking._id, 'confirmed', e)}
-                  style={{ flex: 1, minHeight: '48px', borderRadius: '12px', backgroundColor: '#d4af37', color: '#0c0e14', fontWeight: 800, fontSize: '0.85rem', border: 'none', cursor: 'pointer', fontFamily: 'Plus Jakarta Sans' }}
+                  style={{ flex: 1, minHeight: '48px', borderRadius: '12px', backgroundColor: '#f5b942', color: '#0f172a', fontWeight: 800, fontSize: '0.85rem', border: 'none', cursor: 'pointer', fontFamily: 'Plus Jakarta Sans' }}
                 >
                   Confirm Booking
                 </button>
@@ -2559,6 +2586,7 @@ export const AdminDashboard = () => {
               {selectedBooking.status === 'confirmed' && (
                 <button
                   onClick={(e) => handleUpdateBookingStatus(selectedBooking._id, 'completed', e)}
+                  className="keep-white"
                   style={{ flex: 1, minHeight: '48px', borderRadius: '12px', backgroundColor: '#16a34a', color: '#fff', fontWeight: 800, fontSize: '0.85rem', border: 'none', cursor: 'pointer', fontFamily: 'Plus Jakarta Sans' }}
                 >
                   Complete Service
@@ -2566,7 +2594,7 @@ export const AdminDashboard = () => {
               )}
               <button
                 onClick={() => setSelectedBooking(null)}
-                style={{ minHeight: '48px', padding: '0.6rem 1rem', borderRadius: '12px', backgroundColor: 'rgba(255,255,255,0.06)', color: '#94a3b8', fontWeight: 600, fontSize: '0.85rem', border: '1px solid rgba(255,255,255,0.12)', cursor: 'pointer', fontFamily: 'Plus Jakarta Sans' }}
+                style={{ minHeight: '48px', padding: '0.6rem 1rem', borderRadius: '12px', backgroundColor: '#f8fafc', color: '#475569', fontWeight: 700, fontSize: '0.85rem', border: '1px solid rgba(15, 23, 42, 0.1)', cursor: 'pointer', fontFamily: 'Plus Jakarta Sans' }}
               >
                 Close
               </button>
@@ -2579,43 +2607,44 @@ export const AdminDashboard = () => {
       {userToDelete && (
         <div
           onClick={() => setUserToDelete(null)}
-          style={{ position: 'fixed', inset: 0, backgroundColor: 'rgba(0,0,0,0.7)', backdropFilter: 'blur(8px)', zIndex: 9999, display: 'flex', alignItems: isMobile ? 'flex-end' : 'center', justifyContent: 'center', padding: isMobile ? '0' : '1rem' }}
+          style={{ position: 'fixed', inset: 0, backgroundColor: 'rgba(15, 23, 42, 0.48)', backdropFilter: 'blur(8px)', zIndex: 9999, display: 'flex', alignItems: isMobile ? 'flex-end' : 'center', justifyContent: 'center', padding: isMobile ? '0' : '1rem' }}
         >
           <div
             onClick={e => e.stopPropagation()}
             style={{
-              backgroundColor: '#151822',
+              backgroundColor: '#ffffff',
               borderRadius: isMobile ? '20px 20px 0 0' : '20px',
-              border: '1px solid rgba(239,68,68,0.3)',
+              border: '1px solid rgba(239,68,68,0.28)',
               width: '100%', maxWidth: isMobile ? '100%' : '420px',
               padding: isMobile ? '1.5rem 1.5rem calc(1.5rem + env(safe-area-inset-bottom, 0px))' : '1.5rem',
-              textAlign: 'center', boxShadow: '0 -8px 40px rgba(0,0,0,0.5)',
+              textAlign: 'center', boxShadow: '0 -8px 40px rgba(15, 23, 42, 0.16)',
             }}
           >
-            {isMobile && <div style={{ width: '36px', height: '4px', borderRadius: '2px', backgroundColor: 'rgba(255,255,255,0.2)', margin: '0 auto 1.25rem' }} />}
+            {isMobile && <div style={{ width: '36px', height: '4px', borderRadius: '2px', backgroundColor: 'rgba(15, 23, 42, 0.18)', margin: '0 auto 1.25rem' }} />}
 
-            <div style={{ width: '54px', height: '54px', borderRadius: '50%', backgroundColor: 'rgba(239,68,68,0.15)', color: '#f87171', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 1rem' }}>
+            <div style={{ width: '54px', height: '54px', borderRadius: '50%', backgroundColor: 'rgba(239,68,68,0.1)', color: '#dc2626', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 1rem' }}>
               <AlertTriangle size={28} />
             </div>
 
-            <h3 style={{ color: '#ffffff', fontFamily: 'Plus Jakarta Sans', fontWeight: 800, margin: '0 0 0.5rem', fontSize: '1.15rem' }}>
+            <h3 style={{ color: '#0f172a', fontFamily: 'Plus Jakarta Sans', fontWeight: 800, margin: '0 0 0.5rem', fontSize: '1.15rem' }}>
               Delete User Account?
             </h3>
 
-            <p style={{ color: '#94a3b8', fontSize: '0.85rem', lineHeight: 1.6, marginBottom: '1.5rem' }}>
-              Are you sure you want to delete <strong style={{ color: '#ffffff' }}>{userToDelete.firstname} ({userToDelete.email})</strong>? All their profile data and bookings will be wiped.
+            <p style={{ color: '#475569', fontSize: '0.85rem', lineHeight: 1.6, marginBottom: '1.5rem' }}>
+              Are you sure you want to delete <strong style={{ color: '#0f172a' }}>{userToDelete.firstname} ({userToDelete.email})</strong>? All their profile data and bookings will be wiped.
             </p>
 
             <div style={{ display: 'flex', gap: '0.65rem' }}>
               <button
                 onClick={() => setUserToDelete(null)}
-                style={{ flex: 1, minHeight: '50px', borderRadius: '12px', backgroundColor: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.12)', color: '#94a3b8', fontWeight: 600, fontSize: '0.88rem', cursor: 'pointer', fontFamily: 'Plus Jakarta Sans' }}
+                style={{ flex: 1, minHeight: '50px', borderRadius: '12px', backgroundColor: '#f8fafc', border: '1px solid rgba(15, 23, 42, 0.12)', color: '#475569', fontWeight: 700, fontSize: '0.88rem', cursor: 'pointer', fontFamily: 'Plus Jakarta Sans' }}
               >
                 Cancel
               </button>
               <button
                 disabled={updatingId === userToDelete._id}
                 onClick={() => handleDeleteUserAccount(userToDelete)}
+                className="keep-white"
                 style={{ flex: 1, minHeight: '50px', borderRadius: '12px', backgroundColor: '#ef4444', border: 'none', color: '#ffffff', fontWeight: 800, fontSize: '0.88rem', cursor: 'pointer', fontFamily: 'Plus Jakarta Sans' }}
               >
                 {updatingId === userToDelete._id ? 'Deleting...' : 'Delete Permanently'}
@@ -2629,48 +2658,48 @@ export const AdminDashboard = () => {
       {showProductModal && (
         <div
           onClick={() => setShowProductModal(false)}
-          style={{ position: 'fixed', inset: 0, backgroundColor: 'rgba(0,0,0,0.7)', backdropFilter: 'blur(8px)', zIndex: 9999, display: 'flex', alignItems: isMobile ? 'flex-end' : 'center', justifyContent: 'center', padding: isMobile ? '0' : '1rem' }}
+          style={{ position: 'fixed', inset: 0, backgroundColor: 'rgba(15, 23, 42, 0.48)', backdropFilter: 'blur(8px)', zIndex: 9999, display: 'flex', alignItems: isMobile ? 'flex-end' : 'center', justifyContent: 'center', padding: isMobile ? '0' : '1rem' }}
         >
           <div
             onClick={e => e.stopPropagation()}
             style={{
-              backgroundColor: '#151822',
+              backgroundColor: '#ffffff',
               borderRadius: isMobile ? '20px 20px 0 0' : '20px',
-              border: '1px solid rgba(255,255,255,0.12)',
+              border: '1px solid rgba(15, 23, 42, 0.1)',
               width: '100%', maxWidth: isMobile ? '100%' : '480px',
               maxHeight: isMobile ? '95vh' : '90vh',
               overflowY: 'auto',
               padding: isMobile ? '1.25rem 1.25rem calc(1.25rem + env(safe-area-inset-bottom, 0px))' : '1.5rem',
-              boxShadow: '0 -8px 40px rgba(0,0,0,0.5)',
+              boxShadow: '0 -8px 40px rgba(15, 23, 42, 0.16)',
             }}
           >
-            {isMobile && <div style={{ width: '36px', height: '4px', borderRadius: '2px', backgroundColor: 'rgba(255,255,255,0.2)', margin: '0 auto 1rem' }} />}
+            {isMobile && <div style={{ width: '36px', height: '4px', borderRadius: '2px', backgroundColor: 'rgba(15, 23, 42, 0.18)', margin: '0 auto 1rem' }} />}
 
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
-              <h3 style={{ color: '#ffffff', fontFamily: 'Plus Jakarta Sans', fontWeight: 800, margin: 0, fontSize: '1.15rem' }}>
+              <h3 style={{ color: '#0f172a', fontFamily: 'Plus Jakarta Sans', fontWeight: 800, margin: 0, fontSize: '1.15rem' }}>
                 {editingProduct ? 'Edit Product' : 'Add New Product'}
               </h3>
               <button
                 onClick={() => setShowProductModal(false)}
-                style={{ background: 'rgba(255,255,255,0.06)', border: 'none', color: '#94a3b8', cursor: 'pointer', borderRadius: '50%', width: '36px', height: '36px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.1rem' }}
+                style={{ background: '#f1f5f9', border: 'none', color: '#475569', cursor: 'pointer', borderRadius: '50%', width: '36px', height: '36px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.1rem' }}
               >✕</button>
             </div>
 
             <form onSubmit={handleProductSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '0.9rem' }}>
               {/* Dual Product Photos Section */}
-              <div style={{ background: '#10131b', padding: '0.85rem', borderRadius: '12px', border: '1px solid rgba(245,185,66,0.25)' }}>
-                <div style={{ fontSize: '0.8rem', fontWeight: 800, color: '#f5b942', marginBottom: '0.65rem', fontFamily: 'Plus Jakarta Sans' }}>
+              <div style={{ background: '#fffcf5', padding: '0.85rem', borderRadius: '12px', border: '1px solid rgba(212,175,55,0.35)' }}>
+                <div style={{ fontSize: '0.8rem', fontWeight: 800, color: '#9a6404', marginBottom: '0.65rem', fontFamily: 'Plus Jakarta Sans' }}>
                   📸 Product Photos (Up to 2 Photos)
                 </div>
 
                 {/* Photo 1: Primary Image */}
                 <div style={{ marginBottom: '0.85rem' }}>
-                  <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 700, color: '#cbd5e1', marginBottom: '0.25rem', fontFamily: 'Plus Jakarta Sans' }}>
+                  <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 700, color: '#334155', marginBottom: '0.25rem', fontFamily: 'Plus Jakarta Sans' }}>
                     Photo 1: Primary Main Image *
                   </label>
 
                   {productForm.image && (
-                    <div style={{ position: 'relative', width: '100%', height: '110px', borderRadius: '8px', overflow: 'hidden', marginBottom: '0.4rem', border: '1px solid rgba(255,255,255,0.1)' }}>
+                    <div style={{ position: 'relative', width: '100%', height: '110px', borderRadius: '8px', overflow: 'hidden', marginBottom: '0.4rem', border: '1px solid rgba(15, 23, 42, 0.1)' }}>
                       <img src={productForm.image} alt="Main Preview" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                     </div>
                   )}
@@ -2681,14 +2710,14 @@ export const AdminDashboard = () => {
                       placeholder="Primary image URL..."
                       value={productForm.image}
                       onChange={e => setProductForm({ ...productForm, image: e.target.value })}
-                      style={{ flex: 1, padding: '0.6rem 0.75rem', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.12)', backgroundColor: '#151822', color: '#ffffff', fontSize: '16px', fontFamily: 'Plus Jakarta Sans', outline: 'none', minHeight: '44px', boxSizing: 'border-box' }}
+                      style={{ flex: 1, padding: '0.6rem 0.75rem', borderRadius: '8px', border: '1px solid rgba(15, 23, 42, 0.14)', backgroundColor: '#ffffff', color: '#0f172a', fontSize: '16px', fontFamily: 'Plus Jakarta Sans', outline: 'none', minHeight: '44px', boxSizing: 'border-box' }}
                     />
                     <label
                       htmlFor="product-image-upload-1"
                       style={{
                         cursor: uploadingProductImage ? 'not-allowed' : 'pointer',
-                        backgroundColor: 'rgba(245,185,66,0.15)', border: '1px solid rgba(245,185,66,0.35)',
-                        color: '#f5b942', padding: '0.6rem 0.75rem', borderRadius: '8px', minHeight: '44px',
+                        backgroundColor: 'rgba(245,185,66,0.16)', border: '1px solid rgba(212,175,55,0.4)',
+                        color: '#9a6404', padding: '0.6rem 0.75rem', borderRadius: '8px', minHeight: '44px',
                         fontSize: '0.75rem', fontWeight: 800, fontFamily: 'Plus Jakarta Sans',
                         display: 'inline-flex', alignItems: 'center', gap: '0.3rem', flexShrink: 0, boxSizing: 'border-box'
                       }}
@@ -2709,12 +2738,12 @@ export const AdminDashboard = () => {
 
                 {/* Photo 2: Secondary Image */}
                 <div>
-                  <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 700, color: '#cbd5e1', marginBottom: '0.25rem', fontFamily: 'Plus Jakarta Sans' }}>
+                  <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 700, color: '#334155', marginBottom: '0.25rem', fontFamily: 'Plus Jakarta Sans' }}>
                     Photo 2: Secondary / Detail Image (Optional)
                   </label>
 
                   {productForm.secondaryImage && (
-                    <div style={{ position: 'relative', width: '100%', height: '110px', borderRadius: '8px', overflow: 'hidden', marginBottom: '0.4rem', border: '1px solid rgba(255,255,255,0.1)' }}>
+                    <div style={{ position: 'relative', width: '100%', height: '110px', borderRadius: '8px', overflow: 'hidden', marginBottom: '0.4rem', border: '1px solid rgba(15, 23, 42, 0.1)' }}>
                       <img src={productForm.secondaryImage} alt="Secondary Preview" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                     </div>
                   )}
@@ -2725,14 +2754,14 @@ export const AdminDashboard = () => {
                       placeholder="Secondary image URL..."
                       value={productForm.secondaryImage}
                       onChange={e => setProductForm({ ...productForm, secondaryImage: e.target.value })}
-                      style={{ flex: 1, padding: '0.6rem 0.75rem', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.12)', backgroundColor: '#151822', color: '#ffffff', fontSize: '16px', fontFamily: 'Plus Jakarta Sans', outline: 'none', minHeight: '44px', boxSizing: 'border-box' }}
+                      style={{ flex: 1, padding: '0.6rem 0.75rem', borderRadius: '8px', border: '1px solid rgba(15, 23, 42, 0.14)', backgroundColor: '#ffffff', color: '#0f172a', fontSize: '16px', fontFamily: 'Plus Jakarta Sans', outline: 'none', minHeight: '44px', boxSizing: 'border-box' }}
                     />
                     <label
                       htmlFor="product-image-upload-2"
                       style={{
                         cursor: uploadingSecondaryImage ? 'not-allowed' : 'pointer',
-                        backgroundColor: 'rgba(59,130,246,0.15)', border: '1px solid rgba(59,130,246,0.35)',
-                        color: '#60a5fa', padding: '0.6rem 0.75rem', borderRadius: '8px', minHeight: '44px',
+                        backgroundColor: 'rgba(37,99,235,0.1)', border: '1px solid rgba(37,99,235,0.3)',
+                        color: '#2563eb', padding: '0.6rem 0.75rem', borderRadius: '8px', minHeight: '44px',
                         fontSize: '0.75rem', fontWeight: 800, fontFamily: 'Plus Jakarta Sans',
                         display: 'inline-flex', alignItems: 'center', gap: '0.3rem', flexShrink: 0, boxSizing: 'border-box'
                       }}
@@ -2753,20 +2782,20 @@ export const AdminDashboard = () => {
               </div>
 
               <div>
-                <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 700, color: '#cbd5e1', marginBottom: '0.3rem', fontFamily: 'Plus Jakarta Sans' }}>Product Title *</label>
+                <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 700, color: '#334155', marginBottom: '0.3rem', fontFamily: 'Plus Jakarta Sans' }}>Product Title *</label>
                 <input
                   type="text"
                   placeholder="e.g. Atelier Gold Pomade"
                   value={productForm.title}
                   onChange={e => setProductForm({ ...productForm, title: e.target.value })}
                   required
-                  style={{ width: '100%', padding: '0.7rem 0.85rem', borderRadius: '10px', border: '1px solid rgba(255,255,255,0.12)', backgroundColor: '#10131b', color: '#ffffff', fontSize: '16px', fontFamily: 'Plus Jakarta Sans', outline: 'none', boxSizing: 'border-box', minHeight: '48px' }}
+                  style={{ width: '100%', padding: '0.7rem 0.85rem', borderRadius: '10px', border: '1px solid rgba(15, 23, 42, 0.14)', backgroundColor: '#f8fafc', color: '#0f172a', fontSize: '16px', fontFamily: 'Plus Jakarta Sans', outline: 'none', boxSizing: 'border-box', minHeight: '48px' }}
                 />
               </div>
 
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
                 <div>
-                  <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 700, color: '#cbd5e1', marginBottom: '0.3rem', fontFamily: 'Plus Jakarta Sans' }}>Price (₦) *</label>
+                  <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 700, color: '#334155', marginBottom: '0.3rem', fontFamily: 'Plus Jakarta Sans' }}>Price (₦) *</label>
                   <input
                     type="number"
                     step="1"
@@ -2775,24 +2804,24 @@ export const AdminDashboard = () => {
                     value={productForm.price}
                     onChange={e => setProductForm({ ...productForm, price: e.target.value })}
                     required
-                    style={{ width: '100%', padding: '0.7rem 0.85rem', borderRadius: '10px', border: '1px solid rgba(255,255,255,0.12)', backgroundColor: '#10131b', color: '#ffffff', fontSize: '16px', fontFamily: 'Plus Jakarta Sans', outline: 'none', boxSizing: 'border-box', minHeight: '48px' }}
+                    style={{ width: '100%', padding: '0.7rem 0.85rem', borderRadius: '10px', border: '1px solid rgba(15, 23, 42, 0.14)', backgroundColor: '#f8fafc', color: '#0f172a', fontSize: '16px', fontFamily: 'Plus Jakarta Sans', outline: 'none', boxSizing: 'border-box', minHeight: '48px' }}
                   />
                 </div>
 
                 <div>
-                  <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 700, color: '#cbd5e1', marginBottom: '0.3rem', fontFamily: 'Plus Jakarta Sans' }}>Badge</label>
+                  <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 700, color: '#334155', marginBottom: '0.3rem', fontFamily: 'Plus Jakarta Sans' }}>Badge</label>
                   <input
                     type="text"
                     placeholder="Bestseller / New"
                     value={productForm.badge}
                     onChange={e => setProductForm({ ...productForm, badge: e.target.value })}
-                    style={{ width: '100%', padding: '0.7rem 0.85rem', borderRadius: '10px', border: '1px solid rgba(255,255,255,0.12)', backgroundColor: '#10131b', color: '#ffffff', fontSize: '16px', fontFamily: 'Plus Jakarta Sans', outline: 'none', boxSizing: 'border-box', minHeight: '48px' }}
+                    style={{ width: '100%', padding: '0.7rem 0.85rem', borderRadius: '10px', border: '1px solid rgba(15, 23, 42, 0.14)', backgroundColor: '#f8fafc', color: '#0f172a', fontSize: '16px', fontFamily: 'Plus Jakarta Sans', outline: 'none', boxSizing: 'border-box', minHeight: '48px' }}
                   />
                 </div>
               </div>
 
               <div>
-                <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 700, color: '#cbd5e1', marginBottom: '0.3rem', fontFamily: 'Plus Jakarta Sans' }}>Rating (1.0 – 5.0)</label>
+                <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 700, color: '#334155', marginBottom: '0.3rem', fontFamily: 'Plus Jakarta Sans' }}>Rating (1.0 – 5.0)</label>
                 <input
                   type="number"
                   step="0.1"
@@ -2800,18 +2829,18 @@ export const AdminDashboard = () => {
                   max="5"
                   value={productForm.rating}
                   onChange={e => setProductForm({ ...productForm, rating: e.target.value })}
-                  style={{ width: '100%', padding: '0.7rem 0.85rem', borderRadius: '10px', border: '1px solid rgba(255,255,255,0.12)', backgroundColor: '#10131b', color: '#ffffff', fontSize: '16px', fontFamily: 'Plus Jakarta Sans', outline: 'none', boxSizing: 'border-box', minHeight: '48px' }}
+                  style={{ width: '100%', padding: '0.7rem 0.85rem', borderRadius: '10px', border: '1px solid rgba(15, 23, 42, 0.14)', backgroundColor: '#f8fafc', color: '#0f172a', fontSize: '16px', fontFamily: 'Plus Jakarta Sans', outline: 'none', boxSizing: 'border-box', minHeight: '48px' }}
                 />
               </div>
 
               <div>
-                <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 700, color: '#cbd5e1', marginBottom: '0.3rem', fontFamily: 'Plus Jakarta Sans' }}>Description</label>
+                <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 700, color: '#334155', marginBottom: '0.3rem', fontFamily: 'Plus Jakarta Sans' }}>Description</label>
                 <textarea
                   rows="3"
                   placeholder="Short product description..."
                   value={productForm.desc}
                   onChange={e => setProductForm({ ...productForm, desc: e.target.value })}
-                  style={{ width: '100%', padding: '0.7rem 0.85rem', borderRadius: '10px', border: '1px solid rgba(255,255,255,0.12)', backgroundColor: '#10131b', color: '#ffffff', fontSize: '16px', fontFamily: 'Plus Jakarta Sans', outline: 'none', boxSizing: 'border-box', resize: 'vertical' }}
+                  style={{ width: '100%', padding: '0.7rem 0.85rem', borderRadius: '10px', border: '1px solid rgba(15, 23, 42, 0.14)', backgroundColor: '#f8fafc', color: '#0f172a', fontSize: '16px', fontFamily: 'Plus Jakarta Sans', outline: 'none', boxSizing: 'border-box', resize: 'vertical' }}
                 />
               </div>
 
@@ -2819,14 +2848,14 @@ export const AdminDashboard = () => {
                 <button
                   type="button"
                   onClick={() => setShowProductModal(false)}
-                  style={{ flex: 1, minHeight: '50px', borderRadius: '12px', backgroundColor: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.12)', color: '#94a3b8', fontWeight: 600, fontSize: '0.88rem', cursor: 'pointer', fontFamily: 'Plus Jakarta Sans' }}
+                  style={{ flex: 1, minHeight: '50px', borderRadius: '12px', backgroundColor: '#f8fafc', border: '1px solid rgba(15, 23, 42, 0.12)', color: '#475569', fontWeight: 700, fontSize: '0.88rem', cursor: 'pointer', fontFamily: 'Plus Jakarta Sans' }}
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={updatingId === 'product_submit'}
-                  style={{ flex: 1, minHeight: '50px', borderRadius: '12px', backgroundColor: '#d4af37', border: 'none', color: '#0c0e14', fontWeight: 800, fontSize: '0.88rem', cursor: 'pointer', fontFamily: 'Plus Jakarta Sans' }}
+                  style={{ flex: 1, minHeight: '50px', borderRadius: '12px', backgroundColor: '#f5b942', border: 'none', color: '#0f172a', fontWeight: 800, fontSize: '0.88rem', cursor: 'pointer', fontFamily: 'Plus Jakarta Sans' }}
                 >
                   {updatingId === 'product_submit' ? 'Saving...' : editingProduct ? 'Save Changes' : 'Upload Product'}
                 </button>
@@ -2840,43 +2869,44 @@ export const AdminDashboard = () => {
       {productToDelete && (
         <div
           onClick={() => setProductToDelete(null)}
-          style={{ position: 'fixed', inset: 0, backgroundColor: 'rgba(0,0,0,0.7)', backdropFilter: 'blur(8px)', zIndex: 9999, display: 'flex', alignItems: isMobile ? 'flex-end' : 'center', justifyContent: 'center', padding: isMobile ? '0' : '1rem' }}
+          style={{ position: 'fixed', inset: 0, backgroundColor: 'rgba(15, 23, 42, 0.48)', backdropFilter: 'blur(8px)', zIndex: 9999, display: 'flex', alignItems: isMobile ? 'flex-end' : 'center', justifyContent: 'center', padding: isMobile ? '0' : '1rem' }}
         >
           <div
             onClick={e => e.stopPropagation()}
             style={{
-              backgroundColor: '#151822',
+              backgroundColor: '#ffffff',
               borderRadius: isMobile ? '20px 20px 0 0' : '20px',
-              border: '1px solid rgba(239,68,68,0.3)',
+              border: '1px solid rgba(239,68,68,0.28)',
               width: '100%', maxWidth: isMobile ? '100%' : '420px',
               padding: isMobile ? '1.5rem 1.5rem calc(1.5rem + env(safe-area-inset-bottom, 0px))' : '1.5rem',
-              textAlign: 'center', boxShadow: '0 -8px 40px rgba(0,0,0,0.5)',
+              textAlign: 'center', boxShadow: '0 -8px 40px rgba(15, 23, 42, 0.16)',
             }}
           >
-            {isMobile && <div style={{ width: '36px', height: '4px', borderRadius: '2px', backgroundColor: 'rgba(255,255,255,0.2)', margin: '0 auto 1.25rem' }} />}
+            {isMobile && <div style={{ width: '36px', height: '4px', borderRadius: '2px', backgroundColor: 'rgba(15, 23, 42, 0.18)', margin: '0 auto 1.25rem' }} />}
 
-            <div style={{ width: '54px', height: '54px', borderRadius: '50%', backgroundColor: 'rgba(239,68,68,0.15)', color: '#f87171', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 1rem' }}>
+            <div style={{ width: '54px', height: '54px', borderRadius: '50%', backgroundColor: 'rgba(239,68,68,0.1)', color: '#dc2626', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 1rem' }}>
               <AlertTriangle size={28} />
             </div>
 
-            <h3 style={{ color: '#ffffff', fontFamily: 'Plus Jakarta Sans', fontWeight: 800, margin: '0 0 0.5rem', fontSize: '1.15rem' }}>
+            <h3 style={{ color: '#0f172a', fontFamily: 'Plus Jakarta Sans', fontWeight: 800, margin: '0 0 0.5rem', fontSize: '1.15rem' }}>
               Delete Product?
             </h3>
 
-            <p style={{ color: '#94a3b8', fontSize: '0.85rem', lineHeight: 1.6, marginBottom: '1.5rem' }}>
-              Are you sure you want to remove <strong style={{ color: '#ffffff' }}>"{productToDelete.title}"</strong> from the public store page?
+            <p style={{ color: '#475569', fontSize: '0.85rem', lineHeight: 1.6, marginBottom: '1.5rem' }}>
+              Are you sure you want to remove <strong style={{ color: '#0f172a' }}>"{productToDelete.title}"</strong> from the public store page?
             </p>
 
             <div style={{ display: 'flex', gap: '0.65rem' }}>
               <button
                 onClick={() => setProductToDelete(null)}
-                style={{ flex: 1, minHeight: '50px', borderRadius: '12px', backgroundColor: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.12)', color: '#94a3b8', fontWeight: 600, fontSize: '0.88rem', cursor: 'pointer', fontFamily: 'Plus Jakarta Sans' }}
+                style={{ flex: 1, minHeight: '50px', borderRadius: '12px', backgroundColor: '#f8fafc', border: '1px solid rgba(15, 23, 42, 0.12)', color: '#475569', fontWeight: 700, fontSize: '0.88rem', cursor: 'pointer', fontFamily: 'Plus Jakarta Sans' }}
               >
                 Cancel
               </button>
               <button
                 disabled={updatingId === productToDelete._id}
                 onClick={() => handleDeleteProduct(productToDelete)}
+                className="keep-white"
                 style={{ flex: 1, minHeight: '50px', borderRadius: '12px', backgroundColor: '#ef4444', border: 'none', color: '#ffffff', fontWeight: 800, fontSize: '0.88rem', cursor: 'pointer', fontFamily: 'Plus Jakarta Sans' }}
               >
                 {updatingId === productToDelete._id ? 'Deleting...' : 'Delete Permanently'}
@@ -2913,37 +2943,37 @@ export const AdminDashboard = () => {
       {rejectionModalWithdrawal && (
         <div
           onClick={() => setRejectionModalWithdrawal(null)}
-          style={{ position: 'fixed', inset: 0, backgroundColor: 'rgba(0,0,0,0.7)', backdropFilter: 'blur(8px)', zIndex: 9999, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem' }}
+          style={{ position: 'fixed', inset: 0, backgroundColor: 'rgba(15, 23, 42, 0.48)', backdropFilter: 'blur(8px)', zIndex: 9999, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem' }}
         >
           <div
             onClick={e => e.stopPropagation()}
             style={{
-              backgroundColor: '#151822', borderRadius: '20px', border: '1px solid rgba(255,255,255,0.12)',
-              width: '100%', maxWidth: '460px', padding: '1.5rem', boxShadow: '0 20px 40px rgba(0,0,0,0.5)'
+              backgroundColor: '#ffffff', borderRadius: '20px', border: '1px solid rgba(15, 23, 42, 0.1)',
+              width: '100%', maxWidth: '460px', padding: '1.5rem', boxShadow: '0 20px 40px rgba(15, 23, 42, 0.18)'
             }}
           >
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                <div style={{ width: '36px', height: '36px', borderRadius: '10px', backgroundColor: 'rgba(239,68,68,0.15)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                  <AlertTriangle size={18} color="#f87171" />
+                <div style={{ width: '36px', height: '36px', borderRadius: '10px', backgroundColor: 'rgba(239,68,68,0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                  <AlertTriangle size={18} color="#dc2626" />
                 </div>
-                <h3 style={{ color: '#ffffff', fontFamily: 'Plus Jakarta Sans', fontWeight: 800, margin: 0, fontSize: '1.1rem' }}>Decline Payout Request</h3>
+                <h3 style={{ color: '#0f172a', fontFamily: 'Plus Jakarta Sans', fontWeight: 800, margin: 0, fontSize: '1.1rem' }}>Decline Payout Request</h3>
               </div>
               <button
                 onClick={() => setRejectionModalWithdrawal(null)}
-                style={{ background: 'rgba(255,255,255,0.06)', border: 'none', color: '#94a3b8', cursor: 'pointer', borderRadius: '50%', width: '32px', height: '32px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+                style={{ background: '#f1f5f9', border: 'none', color: '#475569', cursor: 'pointer', borderRadius: '50%', width: '32px', height: '32px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
               >✕</button>
             </div>
 
-            <p style={{ fontSize: '0.84rem', color: '#cbd5e1', lineHeight: 1.5, margin: '0 0 1rem' }}>
-              You are declining the payout of <strong style={{ color: '#f5b942' }}>₦{Number(rejectionModalWithdrawal.amount).toLocaleString()}</strong> for <strong style={{ color: '#ffffff' }}>{rejectionModalWithdrawal.expertName}</strong>.
+            <p style={{ fontSize: '0.84rem', color: '#475569', lineHeight: 1.5, margin: '0 0 1rem' }}>
+              You are declining the payout of <strong style={{ color: '#9a6404' }}>₦{Number(rejectionModalWithdrawal.amount).toLocaleString()}</strong> for <strong style={{ color: '#0f172a' }}>{rejectionModalWithdrawal.expertName}</strong>.
             </p>
 
-            <div style={{ backgroundColor: 'rgba(34,197,94,0.12)', border: '1px solid rgba(34,197,94,0.3)', padding: '0.75rem', borderRadius: '10px', marginBottom: '1rem', fontSize: '0.78rem', color: '#4ade80' }}>
+            <div style={{ backgroundColor: '#ecfdf5', border: '1px solid rgba(22,163,74,0.28)', padding: '0.75rem', borderRadius: '10px', marginBottom: '1rem', fontSize: '0.78rem', color: '#15803d' }}>
               💡 <strong>Automatic Wallet Refund:</strong> ₦{Number(rejectionModalWithdrawal.amount).toLocaleString()} will be automatically credited back into their Atelier Wallet balance immediately.
             </div>
 
-            <label className="app-label" style={{ display: 'block', fontSize: '0.75rem', fontWeight: 700, color: '#f5b942', marginBottom: '0.35rem' }}>
+            <label className="app-label" style={{ display: 'block', fontSize: '0.75rem', fontWeight: 700, color: '#9a6404', marginBottom: '0.35rem' }}>
               Reason for Declining (Sent to Expert)
             </label>
             <textarea
@@ -2953,7 +2983,7 @@ export const AdminDashboard = () => {
               placeholder="e.g. Account name mismatch with NUBAN, incorrect bank, or specialist cancelled request..."
               style={{
                 width: '100%', padding: '0.65rem 0.85rem', borderRadius: '10px',
-                border: '1px solid rgba(255,255,255,0.12)', backgroundColor: '#10131b', color: '#ffffff',
+                border: '1px solid rgba(15, 23, 42, 0.14)', backgroundColor: '#f8fafc', color: '#0f172a',
                 fontSize: '0.82rem', fontFamily: 'Plus Jakarta Sans', outline: 'none', boxSizing: 'border-box', resize: 'vertical', marginBottom: '1.25rem'
               }}
             />
@@ -2963,8 +2993,8 @@ export const AdminDashboard = () => {
                 type="button"
                 onClick={() => setRejectionModalWithdrawal(null)}
                 style={{
-                  padding: '0.6rem 1.1rem', borderRadius: '10px', backgroundColor: 'rgba(255,255,255,0.06)',
-                  border: '1px solid rgba(255,255,255,0.12)', color: '#94a3b8', fontWeight: 700, fontSize: '0.82rem', cursor: 'pointer', fontFamily: 'Plus Jakarta Sans'
+                  padding: '0.6rem 1.1rem', borderRadius: '10px', backgroundColor: '#f8fafc',
+                  border: '1px solid rgba(15, 23, 42, 0.12)', color: '#475569', fontWeight: 700, fontSize: '0.82rem', cursor: 'pointer', fontFamily: 'Plus Jakarta Sans'
                 }}
               >
                 Cancel
@@ -2973,10 +3003,11 @@ export const AdminDashboard = () => {
                 type="button"
                 disabled={updatingId === rejectionModalWithdrawal._id}
                 onClick={handleConfirmRejectPayout}
+                className="keep-white"
                 style={{
                   padding: '0.6rem 1.1rem', borderRadius: '10px', backgroundColor: '#ef4444',
                   border: 'none', color: '#ffffff', fontWeight: 800, fontSize: '0.82rem', cursor: 'pointer', fontFamily: 'Plus Jakarta Sans',
-                  boxShadow: '0 4px 12px rgba(239,68,68,0.3)'
+                  boxShadow: '0 4px 12px rgba(239,68,68,0.25)'
                 }}
               >
                 {updatingId === rejectionModalWithdrawal._id ? 'Declining...' : 'Confirm Decline & Refund'}
@@ -2992,7 +3023,7 @@ export const AdminDashboard = () => {
           onClick={() => setActiveBannerModal(null)}
           style={{
             position: 'fixed', inset: 0, zIndex: 9999,
-            backgroundColor: 'rgba(5, 6, 8, 0.9)', backdropFilter: 'blur(16px)', WebkitBackdropFilter: 'blur(16px)',
+            backgroundColor: 'rgba(15, 23, 42, 0.52)', backdropFilter: 'blur(12px)', WebkitBackdropFilter: 'blur(12px)',
             display: 'flex', alignItems: 'center', justifyContent: 'center',
             padding: isMobile ? '0.35rem 0.25rem' : '1.5rem',
             boxSizing: 'border-box',
@@ -3001,8 +3032,8 @@ export const AdminDashboard = () => {
           <div
             onClick={e => e.stopPropagation()}
             style={{
-              backgroundColor: '#0c0e14',
-              border: '1.5px solid rgba(245, 185, 66, 0.45)',
+              backgroundColor: '#ffffff',
+              border: '1.5px solid rgba(212, 175, 55, 0.45)',
               borderRadius: isMobile ? '16px' : '28px',
               width: '100%',
               maxWidth: activeBannerModal === 'billboard' ? '820px' : '520px',
@@ -3010,16 +3041,16 @@ export const AdminDashboard = () => {
               display: 'flex',
               flexDirection: 'column',
               overflow: 'hidden',
-              boxShadow: '0 25px 60px rgba(0, 0, 0, 0.85), 0 0 35px rgba(245, 185, 66, 0.15)',
+              boxShadow: '0 25px 60px rgba(15, 23, 42, 0.22)',
               boxSizing: 'border-box',
             }}
           >
             {/* Modal Header */}
             <div style={{
               padding: isMobile ? '0.65rem 0.85rem' : '1rem 1.4rem',
-              borderBottom: '1px solid rgba(255,255,255,0.08)',
+              borderBottom: '1px solid rgba(15, 23, 42, 0.08)',
               display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-              backgroundColor: '#10131b',
+              backgroundColor: '#f8fafc',
               flexShrink: 0,
             }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', minWidth: 0 }}>
@@ -3029,14 +3060,14 @@ export const AdminDashboard = () => {
                   style={{ width: isMobile ? '24px' : '28px', height: isMobile ? '24px' : '28px', borderRadius: '6px', objectFit: 'cover', flexShrink: 0 }}
                 />
                 <div style={{ minWidth: 0 }}>
-                  <div style={{ fontSize: isMobile ? '0.82rem' : '1rem', fontWeight: 800, color: '#ffffff', fontFamily: 'Plus Jakarta Sans', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                  <div style={{ fontSize: isMobile ? '0.82rem' : '1rem', fontWeight: 800, color: '#0f172a', fontFamily: 'Plus Jakarta Sans', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                     {activeBannerModal === 'billboard' && '1. Landscape Billboard (16:9 Format)'}
                     {activeBannerModal === 'street' && '2. Street Flyer (4:5 / 9:16 Portrait)'}
                     {activeBannerModal === 'recruit' && '3. Recruitment Poster (Pro Onboarding)'}
                   </div>
                   <div style={{
                     fontSize: '0.65rem',
-                    color: activeBannerModal === 'street' ? '#c084fc' : activeBannerModal === 'recruit' ? '#4ade80' : '#f5b942',
+                    color: activeBannerModal === 'street' ? '#7e22ce' : activeBannerModal === 'recruit' ? '#15803d' : '#9a6404',
                     fontWeight: 600
                   }}>
                     {activeBannerModal === 'recruit' ? 'stylecorner.world/role-selection' : 'www.stylecorner.world'}
@@ -3048,7 +3079,7 @@ export const AdminDashboard = () => {
                 type="button"
                 onClick={() => setActiveBannerModal(null)}
                 style={{
-                  background: 'rgba(255,255,255,0.08)', border: 'none', color: '#94a3b8',
+                  background: '#e2e8f0', border: 'none', color: '#475569',
                   cursor: 'pointer', borderRadius: '50%', width: '30px', height: '30px',
                   display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0,
                 }}
@@ -3056,7 +3087,7 @@ export const AdminDashboard = () => {
             </div>
 
             {/* Modal Body / Scrollable Banner Display */}
-            <div ref={bannerModalRef} style={{ padding: isMobile ? '0.4rem 0.3rem' : '1.5rem', overflowY: 'auto', overflowX: 'hidden', flex: 1, boxSizing: 'border-box' }}>
+            <div ref={bannerModalRef} className="keep-white" style={{ padding: isMobile ? '0.4rem 0.3rem' : '1.5rem', overflowY: 'auto', overflowX: 'hidden', flex: 1, boxSizing: 'border-box', backgroundColor: '#f4f6fb' }}>
               {/* 1. Landscape Billboard */}
               {activeBannerModal === 'billboard' && (
                 <div style={{
@@ -3222,9 +3253,9 @@ export const AdminDashboard = () => {
             {/* Modal Actions Footer */}
             <div style={{
               padding: isMobile ? '0.7rem 0.85rem' : '1rem 1.4rem',
-              borderTop: '1px solid rgba(255,255,255,0.08)',
+              borderTop: '1px solid rgba(15, 23, 42, 0.08)',
               display: 'flex', gap: '0.5rem', flexWrap: 'wrap',
-              backgroundColor: '#10131b',
+              backgroundColor: '#f8fafc',
               justifyContent: 'flex-end',
               flexShrink: 0,
             }}>
@@ -3240,8 +3271,8 @@ export const AdminDashboard = () => {
                   minHeight: '40px',
                   display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '0.35rem',
                   padding: '0.5rem 0.85rem', borderRadius: '10px', fontSize: '0.75rem', fontWeight: 700,
-                  backgroundColor: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.12)',
-                  color: '#cbd5e1', cursor: 'pointer', fontFamily: 'Plus Jakarta Sans',
+                  backgroundColor: '#ffffff', border: '1px solid rgba(15, 23, 42, 0.12)',
+                  color: '#475569', cursor: 'pointer', fontFamily: 'Plus Jakarta Sans',
                 }}
               >
                 <Copy size={13} /> Copy Link
@@ -3258,8 +3289,8 @@ export const AdminDashboard = () => {
                   minHeight: '40px',
                   display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '0.35rem',
                   padding: '0.5rem 0.85rem', borderRadius: '10px', fontSize: '0.75rem', fontWeight: 700,
-                  backgroundColor: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.12)',
-                  color: '#ffffff', cursor: 'pointer', fontFamily: 'Plus Jakarta Sans',
+                  backgroundColor: '#ffffff', border: '1px solid rgba(15, 23, 42, 0.12)',
+                  color: '#0f172a', cursor: 'pointer', fontFamily: 'Plus Jakarta Sans',
                 }}
               >
                 <ExternalLink size={13} /> View Full Screen
@@ -3275,9 +3306,9 @@ export const AdminDashboard = () => {
                   padding: '0.55rem 1.15rem', borderRadius: '10px', fontSize: '0.8rem', fontWeight: 800,
                   background: 'linear-gradient(135deg, #d4af37, #f5b942)',
                   border: 'none',
-                  color: '#08090C',
+                  color: '#0f172a',
                   cursor: 'pointer', fontFamily: 'Plus Jakarta Sans',
-                  boxShadow: '0 4px 14px rgba(245,185,66,0.35)',
+                  boxShadow: '0 4px 14px rgba(245,185,66,0.28)',
                 }}
               >
                 <ImageIcon size={14} /> Save PNG

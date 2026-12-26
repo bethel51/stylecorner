@@ -4166,8 +4166,8 @@ export const VideoAdsStudio = ({ adVideos, onAddCustomVideo, showToast, isMobile
 
       {/* Studio Header Banner */}
       <div style={{
-        background: 'linear-gradient(135deg, rgba(245,185,66,0.18) 0%, rgba(56,189,248,0.12) 60%, rgba(232,121,249,0.12) 100%)',
-        border: '1.5px solid rgba(245,185,66,0.4)',
+        background: 'linear-gradient(135deg, #fffaf0 0%, #f0f9ff 60%, #fdf4ff 100%)',
+        border: '1.5px solid rgba(212,175,55,0.38)',
         borderRadius: '24px',
         padding: isMobile ? '1.25rem 1rem' : '1.75rem 2rem',
         marginBottom: '1.5rem',
@@ -4177,37 +4177,37 @@ export const VideoAdsStudio = ({ adVideos, onAddCustomVideo, showToast, isMobile
         <div style={{ position: 'relative', zIndex: 2 }}>
           <div style={{
             display: 'inline-flex', alignItems: 'center', gap: '0.4rem',
-            background: 'rgba(245,185,66,0.2)', border: '1px solid rgba(245,185,66,0.4)',
+            background: 'rgba(245,185,66,0.16)', border: '1px solid rgba(212,175,55,0.4)',
             borderRadius: '50px', padding: '0.3rem 0.85rem', marginBottom: '0.75rem',
-            fontSize: '0.74rem', fontWeight: 800, color: '#f5b942',
+            fontSize: '0.74rem', fontWeight: 800, color: '#9a6404',
             textTransform: 'uppercase', fontFamily: 'Plus Jakarta Sans', letterSpacing: '0.04em',
           }}>
             <Sparkles size={13} /> AI Video Commercials Studio
           </div>
 
-          <h2 style={{ fontSize: isMobile ? '1.3rem' : '1.75rem', fontWeight: 900, color: '#ffffff', margin: '0 0 0.5rem', fontFamily: 'Plus Jakarta Sans' }}>
+          <h2 style={{ fontSize: isMobile ? '1.3rem' : '1.75rem', fontWeight: 900, color: '#0f172a', margin: '0 0 0.5rem', fontFamily: 'Plus Jakarta Sans' }}>
             11 StyleCorner Video Ads &amp; Cinematic Commercials
           </h2>
 
-          <p style={{ fontSize: '0.86rem', color: '#94a3b8', lineHeight: 1.6, margin: 0, maxWidth: '750px' }}>
+          <p style={{ fontSize: '0.86rem', color: '#475569', lineHeight: 1.6, margin: 0, maxWidth: '750px' }}>
             Watch each video live directly on this screen or download high-definition commercials to your device.
-            Featuring the <strong style={{ color: '#f5b942' }}>👑 Flagship 60s Cinematic Brand Film (Director's Cut)</strong>, the <strong style={{ color: '#f5b942' }}>Official StyleCorner Squircle Emblem</strong> across every video, <strong style={{ color: '#f5b942' }}>2 live animated human commercials</strong>, and <strong style={{ color: '#e879f9' }}>3 kinetic motion graphics commercials</strong>.
+            Featuring the <strong style={{ color: '#9a6404' }}>👑 Flagship 60s Cinematic Brand Film (Director's Cut)</strong>, the <strong style={{ color: '#9a6404' }}>Official StyleCorner Squircle Emblem</strong> across every video, <strong style={{ color: '#9a6404' }}>2 live animated human commercials</strong>, and <strong style={{ color: '#a21caf' }}>3 kinetic motion graphics commercials</strong>.
           </p>
 
           <div style={{ display: 'flex', gap: '1rem', marginTop: '0.85rem', flexWrap: 'wrap' }}>
-            <span style={{ fontSize: '0.74rem', color: '#f5b942', fontWeight: 800, display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-              <Play size={12} fill="#f5b942" /> Tap Any Card to Watch Live
+            <span style={{ fontSize: '0.74rem', color: '#9a6404', fontWeight: 800, display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+              <Play size={12} fill="#b47806" /> Tap Any Card to Watch Live
             </span>
-            <span style={{ fontSize: '0.74rem', color: '#f5b942', fontWeight: 800, display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+            <span style={{ fontSize: '0.74rem', color: '#9a6404', fontWeight: 800, display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
               👑 Flagship 60s Brand Film
             </span>
-            <span style={{ fontSize: '0.74rem', color: '#e879f9', fontWeight: 800, display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+            <span style={{ fontSize: '0.74rem', color: '#a21caf', fontWeight: 800, display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
               🧑 2 Animated Human Character Ads
             </span>
-            <span style={{ fontSize: '0.74rem', color: '#38bdf8', fontWeight: 800, display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+            <span style={{ fontSize: '0.74rem', color: '#0284c7', fontWeight: 800, display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
               <Sparkles size={12} /> 3 Motion Graphics Commercials
             </span>
-            <span style={{ fontSize: '0.74rem', color: '#34d399', fontWeight: 800, display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+            <span style={{ fontSize: '0.74rem', color: '#059669', fontWeight: 800, display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
               <Download size={12} /> Direct MP4 File Export
             </span>
           </div>
@@ -4216,15 +4216,16 @@ export const VideoAdsStudio = ({ adVideos, onAddCustomVideo, showToast, isMobile
 
       {/* Custom Prompt Generator */}
       <form onSubmit={handleCustomAd} style={{
-        background: '#151822',
-        border: '1px solid rgba(255,255,255,0.08)',
+        background: '#ffffff',
+        border: '1px solid rgba(15, 23, 42, 0.08)',
         borderRadius: '20px',
         padding: '1.25rem',
         marginBottom: '1.5rem',
+        boxShadow: '0 4px 16px rgba(15, 23, 42, 0.04)',
       }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', marginBottom: '0.75rem' }}>
-          <Video size={17} color="#f5b942" />
-          <h3 style={{ fontSize: '0.95rem', fontWeight: 800, color: '#ffffff', margin: 0, fontFamily: 'Plus Jakarta Sans' }}>
+          <Video size={17} color="#b47806" />
+          <h3 style={{ fontSize: '0.95rem', fontWeight: 800, color: '#0f172a', margin: 0, fontFamily: 'Plus Jakarta Sans' }}>
             Generate Custom Ad From Your Prompt
           </h3>
         </div>
@@ -4258,9 +4259,9 @@ export const VideoAdsStudio = ({ adVideos, onAddCustomVideo, showToast, isMobile
                 fontSize: '0.72rem',
                 fontWeight: 700,
                 fontFamily: 'Plus Jakarta Sans',
-                background: 'rgba(255,255,255,0.05)',
-                border: '1px solid rgba(255,255,255,0.1)',
-                color: '#e4e4e7',
+                background: '#f8fafc',
+                border: '1px solid rgba(15, 23, 42, 0.1)',
+                color: '#334155',
                 cursor: 'pointer',
                 transition: 'all 0.15s ease',
               }}
@@ -4277,8 +4278,8 @@ export const VideoAdsStudio = ({ adVideos, onAddCustomVideo, showToast, isMobile
             onChange={(e) => setPromptText(e.target.value)}
             placeholder="e.g. Master barber precision beard trim promo — Ikeja, Lagos..."
             style={{
-              flex: 1, background: '#0c0e14', border: '1px solid rgba(255,255,255,0.1)',
-              borderRadius: '12px', padding: '0.75rem 1rem', color: '#ffffff',
+              flex: 1, background: '#f8fafc', border: '1px solid rgba(15, 23, 42, 0.12)',
+              borderRadius: '12px', padding: '0.75rem 1rem', color: '#0f172a',
               fontSize: '0.85rem', fontFamily: 'Plus Jakarta Sans', outline: 'none', minHeight: '44px',
             }}
           />
@@ -4286,8 +4287,8 @@ export const VideoAdsStudio = ({ adVideos, onAddCustomVideo, showToast, isMobile
             value={selectedFormat}
             onChange={(e) => setSelectedFormat(e.target.value)}
             style={{
-              background: '#0c0e14', border: '1px solid rgba(255,255,255,0.1)',
-              borderRadius: '12px', padding: '0 0.85rem', color: '#ffffff',
+              background: '#f8fafc', border: '1px solid rgba(15, 23, 42, 0.12)',
+              borderRadius: '12px', padding: '0 0.85rem', color: '#0f172a',
               fontSize: '0.82rem', fontFamily: 'Plus Jakarta Sans', minHeight: '44px', minWidth: '160px',
             }}
           >
@@ -4335,9 +4336,9 @@ export const VideoAdsStudio = ({ adVideos, onAddCustomVideo, showToast, isMobile
             onClick={() => setActiveFilter(tab.id)}
             style={{
               padding: '0.42rem 0.95rem', borderRadius: '50px', whiteSpace: 'nowrap', flexShrink: 0,
-              border: activeFilter === tab.id ? '1.5px solid #f5b942' : '1px solid rgba(255,255,255,0.08)',
-              background: activeFilter === tab.id ? '#f5b942' : '#151822',
-              color: activeFilter === tab.id ? '#0c0e14' : '#94a3b8',
+              border: activeFilter === tab.id ? '1.5px solid #d4af37' : '1px solid rgba(15, 23, 42, 0.1)',
+              background: activeFilter === tab.id ? '#f5b942' : '#ffffff',
+              color: activeFilter === tab.id ? '#0f172a' : '#475569',
               fontSize: '0.78rem', fontWeight: 800, fontFamily: 'Plus Jakarta Sans', cursor: 'pointer',
               transition: 'all 0.15s ease',
             }}
@@ -4359,18 +4360,19 @@ export const VideoAdsStudio = ({ adVideos, onAddCustomVideo, showToast, isMobile
             <div
               key={ad.id}
               style={{
-                background: '#151822',
-                border: `1.5px solid ${isRend ? ad.themeColor : 'rgba(255,255,255,0.08)'}`,
+                background: '#ffffff',
+                border: `1.5px solid ${isRend ? ad.themeColor : 'rgba(15, 23, 42, 0.08)'}`,
                 borderRadius: '24px',
                 overflow: 'hidden',
                 display: 'flex',
                 flexDirection: 'column',
-                boxShadow: '0 10px 30px rgba(0,0,0,0.4)',
+                boxShadow: '0 8px 24px rgba(15, 23, 42, 0.06)',
                 transition: 'border-color 0.2s ease',
               }}
             >
               {/* Clickable Animated Thumbnail Strip */}
               <div
+                className="keep-white"
                 onClick={() => setSelectedVideoToWatch(ad)}
                 title="Tap to watch commercial"
                 style={{
@@ -4441,22 +4443,22 @@ export const VideoAdsStudio = ({ adVideos, onAddCustomVideo, showToast, isMobile
                 flexDirection: 'column', justifyContent: 'space-between', gap: '0.9rem',
               }}>
                 <div>
-                  <p style={{ fontSize: '0.78rem', color: '#94a3b8', lineHeight: 1.5, margin: '0 0 0.65rem' }}>
+                  <p style={{ fontSize: '0.78rem', color: '#475569', lineHeight: 1.5, margin: '0 0 0.65rem' }}>
                     {ad.description}
                   </p>
 
                   <div style={{
-                    background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.06)',
+                    background: '#f8fafc', border: '1px solid rgba(15, 23, 42, 0.08)',
                     borderRadius: '12px', padding: '0.65rem 0.85rem',
                   }}>
                     <div style={{
                       fontSize: '0.65rem', color: '#64748b', textTransform: 'uppercase',
                       fontWeight: 800, marginBottom: '0.2rem', display: 'flex', alignItems: 'center', gap: '0.3rem',
                     }}>
-                      {ad.hasVoice ? <Mic size={11} color="#f5b942" /> : <Volume2 size={11} color="#38bdf8" />}
+                      {ad.hasVoice ? <Mic size={11} color="#b47806" /> : <Volume2 size={11} color="#0284c7" />}
                       {ad.hasVoice ? 'Voice Script Preview' : 'Commercial Hook'}
                     </div>
-                    <div style={{ fontSize: '0.75rem', color: '#e2e8f0', fontWeight: 600, lineHeight: 1.45 }}>
+                    <div style={{ fontSize: '0.75rem', color: '#0f172a', fontWeight: 600, lineHeight: 1.45 }}>
                       "{(ad.hook || '').slice(0, 110)}…"
                     </div>
                   </div>
@@ -4464,7 +4466,7 @@ export const VideoAdsStudio = ({ adVideos, onAddCustomVideo, showToast, isMobile
 
                 {/* Progress bar during export */}
                 {isRend && (
-                  <div style={{ background: 'rgba(255,255,255,0.06)', borderRadius: '50px', height: '6px', overflow: 'hidden' }}>
+                  <div style={{ background: '#e2e8f0', borderRadius: '50px', height: '6px', overflow: 'hidden' }}>
                     <div style={{ background: `linear-gradient(90deg, #c8930a, ${ad.themeColor})`, height: '100%', width: `${generatingProgress}%`, transition: 'width 0.2s ease', borderRadius: '50px' }} />
                   </div>
                 )}
@@ -4476,13 +4478,13 @@ export const VideoAdsStudio = ({ adVideos, onAddCustomVideo, showToast, isMobile
                     onClick={() => setSelectedVideoToWatch(ad)}
                     style={{
                       minHeight: '44px', borderRadius: '12px',
-                      backgroundColor: 'rgba(255,255,255,0.07)',
-                      border: '1px solid rgba(255,255,255,0.15)',
-                      color: '#ffffff', fontFamily: 'Plus Jakarta Sans', fontWeight: 800, fontSize: '0.8rem',
+                      backgroundColor: '#f8fafc',
+                      border: '1px solid rgba(15, 23, 42, 0.14)',
+                      color: '#0f172a', fontFamily: 'Plus Jakarta Sans', fontWeight: 800, fontSize: '0.8rem',
                       cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.35rem',
                     }}
                   >
-                    <Play size={14} fill="#ffffff" /> Watch Ad
+                    <Play size={14} fill="#0f172a" /> Watch Ad
                   </button>
 
                   <button
