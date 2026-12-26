@@ -104,13 +104,18 @@ export const ExpertProfile = () => {
 
     if (isViewingMyself) {
       const userServices = normalizeServices(user.services, user.specialties);
+      const userBaseAddr = user.businessAddress || user.address || user.location || '';
+      const userState = (user.state || '').trim();
+      const userFormattedLoc = userBaseAddr
+        ? (userState && !userBaseAddr.toLowerCase().includes(userState.toLowerCase()) ? `${userBaseAddr}, ${userState}` : userBaseAddr)
+        : userState;
       const userProfile = {
         id: user._id || searchLower.replace(/\s+/g, '-'),
         name: `${user.firstname || ''} ${user.lastname || ''}`.trim() || 'Verified Specialist',
         role: user.title || 'Certified Style Specialist',
         rating: 5.0,
         reviewsCount: 12,
-        location: user.businessAddress || user.address || user.location || '',
+        location: userFormattedLoc,
         experience: 'Verified Atelier Expert',
         bio: user.bio || 'Specialized in bespoke styling and executive client care.',
         avatar: user.avatarUrl || '',
@@ -135,7 +140,11 @@ export const ExpertProfile = () => {
               (s.role === 'staff' || s.role === 'expert') &&
               s.role !== 'customer' &&
               s.isActivated === true &&
-              s.isVerified === true
+              s.isVerified === true &&
+              (s.activationAmount === undefined ||
+                s.activationAmount === null ||
+                Number(s.activationAmount) === 0 ||
+                Number(s.activationAmount) >= 3000)
           );
 
           let matched = null;
@@ -173,6 +182,11 @@ export const ExpertProfile = () => {
           if (matched) {
             const fullName = `${matched.firstname || ''} ${matched.lastname || ''}`.trim() || 'Verified Specialist';
             const specs = normalizeServices(matched.services, matched.specialties);
+            const matchedBaseAddr = matched.businessAddress || matched.address || matched.location || '';
+            const matchedState = (matched.state || '').trim();
+            const matchedFormattedLoc = matchedBaseAddr
+              ? (matchedState && !matchedBaseAddr.toLowerCase().includes(matchedState.toLowerCase()) ? `${matchedBaseAddr}, ${matchedState}` : matchedBaseAddr)
+              : ([matched.lga, matchedState].filter(Boolean).join(', ') || 'Studio Address Provided');
             
             const dynamicProfile = {
               id: matched._id || fullName.toLowerCase().replace(/\s+/g, '-'),
@@ -180,7 +194,7 @@ export const ExpertProfile = () => {
               role: matched.title || 'Certified Master Specialist',
               rating: matched.rating || 5.0,
               reviewsCount: matched.reviewsCount || 0,
-              location: matched.businessAddress || matched.address || matched.location || [matched.lga, matched.state].filter(Boolean).join(', ') || 'Studio Address Provided',
+              location: matchedFormattedLoc,
               experience: 'Verified Atelier Expert',
               bio: matched.bio || 'Specialized in premium styling and client care.',
               avatar: matched.avatarUrl || '',
@@ -339,6 +353,7 @@ export const ExpertProfile = () => {
           firstname: editForm.name.split(' ')[0] || user.firstname,
           lastname: editForm.name.split(' ').slice(1).join(' ') || user.lastname,
           title: editForm.role,
+          state: user.state || '',
           location: editForm.location,
           address: editForm.location,
           businessAddress: editForm.location,

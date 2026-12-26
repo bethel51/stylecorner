@@ -331,7 +331,11 @@ export const Booking = () => {
               (s.role === 'staff' || s.role === 'expert') &&
               s.role !== 'customer' &&
               s.isActivated === true &&
-              s.isVerified === true
+              s.isVerified === true &&
+              (s.activationAmount === undefined ||
+                s.activationAmount === null ||
+                Number(s.activationAmount) === 0 ||
+                Number(s.activationAmount) >= 3000)
           );
           const mapped = pool.map((s) => {
             const categories = detectSpecialistCategories(s);
@@ -1209,12 +1213,16 @@ export const Booking = () => {
 
                   const isMatchingCategory = specialistMatchesService(sp, currentCategory);
 
-                  // Compute proximity label from manual address / area
+                  // Compute proximity label from manual address / area & state
                   const userAddress = formatUserAddress(user);
-                  const spAddress = sp.address || [sp.lga, sp.state].filter(Boolean).join(', ');
+                  const spBaseAddr = sp.address || '';
+                  const spState = (sp.state || '').trim();
+                  const spAddress = spBaseAddr
+                    ? (spState && !spBaseAddr.toLowerCase().includes(spState.toLowerCase()) ? `${spBaseAddr}, ${spState}` : spBaseAddr)
+                    : ([sp.lga, spState].filter(Boolean).join(', ') || '');
                   const isNearestLga = Boolean(user && (isMatchingAddress(userAddress, spAddress) || (sp.lga && isSameLga(user.lga, sp.lga))));
                   const isNearestState = !isNearestLga && user && sp.state && isSameState(user.state, sp.state);
-                  const proximityLabel = isNearestLga ? 'Near You' : isNearestState ? 'Nearby' : null;
+                  const proximityLabel = isNearestLga ? 'Near You' : isNearestState ? 'Same State' : null;
                   const locationDisplay = spAddress;
 
                   return (

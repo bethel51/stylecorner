@@ -81,9 +81,18 @@ export const ExpertAppointmentsPage = () => {
     fetchBookings();
   }, [fetchBookings]);
 
+  const isExpertActivated =
+    user?.role === 'admin' ||
+    (user?.isActivated === true &&
+      user?.isVerified === true &&
+      (user?.activationAmount === undefined ||
+        user?.activationAmount === null ||
+        Number(user?.activationAmount) === 0 ||
+        Number(user?.activationAmount) >= 3000));
+
   // Update Status Handler (Accept, Reject, Complete)
   const handleUpdateStatus = async (bookingId, newStatus) => {
-    if (newStatus === 'accepted' && user?.role !== 'admin' && (!user?.isActivated || !user?.isVerified)) {
+    if (newStatus === 'accepted' && !isExpertActivated) {
       showToast('Please complete your ₦3,000 specialist account activation before accepting bookings.', 'error');
       return;
     }
@@ -391,6 +400,49 @@ export const ExpertAppointmentsPage = () => {
             </button>
           </div>
         </div>
+
+        {/* ── ₦3,000 Account Activation Guard Banner ── */}
+        {!isExpertActivated && (
+          <div
+            style={{
+              background: isDark ? 'rgba(245, 185, 66, 0.1)' : '#fffbeb',
+              border: '1.5px solid rgba(245, 185, 66, 0.45)',
+              borderRadius: '16px',
+              padding: '0.95rem 1.15rem',
+              marginBottom: '1.25rem',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: '0.85rem',
+              flexWrap: 'wrap',
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', minWidth: 0 }}>
+              <AlertCircle size={18} color="#f5b942" style={{ flexShrink: 0 }} />
+              <div style={{ fontSize: '0.82rem', fontWeight: 700, color: textPrimary, fontFamily: 'Plus Jakarta Sans' }}>
+                Account Activation Required (₦3,000): You cannot appear in AI Matcher or accept bookings until your specialist account is activated.
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => navigate('/expert-dashboard')}
+              style={{
+                background: 'linear-gradient(135deg, #f5b942 0%, #d49617 100%)',
+                border: 'none',
+                color: '#0b0f1c',
+                borderRadius: '10px',
+                padding: '0.5rem 1rem',
+                fontFamily: 'Plus Jakarta Sans',
+                fontSize: '0.78rem',
+                fontWeight: 900,
+                cursor: 'pointer',
+                flexShrink: 0,
+              }}
+            >
+              Activate Now (₦3,000)
+            </button>
+          </div>
+        )}
 
         {/* ── KPI Metrics Bar ── */}
         <div
@@ -1010,26 +1062,28 @@ export const ExpertAppointmentsPage = () => {
                         <>
                           <button
                             type="button"
-                            disabled={isUpdating}
+                            disabled={isUpdating || !isExpertActivated}
                             onClick={() => handleUpdateStatus(b._id, 'accepted')}
                             style={{
-                              background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)',
-                              border: 'none',
-                              color: '#ffffff',
+                              background: !isExpertActivated
+                                ? 'rgba(245, 185, 66, 0.16)'
+                                : 'linear-gradient(135deg, #10b981 0%, #059669 100%)',
+                              border: !isExpertActivated ? '1px solid rgba(245, 185, 66, 0.4)' : 'none',
+                              color: !isExpertActivated ? '#f5b942' : '#ffffff',
                               borderRadius: '10px',
                               padding: '0.5rem 1.15rem',
                               fontFamily: 'Plus Jakarta Sans',
                               fontSize: '0.8rem',
                               fontWeight: 800,
-                              cursor: isUpdating ? 'wait' : 'pointer',
+                              cursor: !isExpertActivated ? 'not-allowed' : isUpdating ? 'wait' : 'pointer',
                               display: 'inline-flex',
                               alignItems: 'center',
                               gap: '0.35rem',
-                              boxShadow: '0 4px 12px rgba(16, 185, 129, 0.3)',
+                              boxShadow: !isExpertActivated ? 'none' : '0 4px 12px rgba(16, 185, 129, 0.3)',
                             }}
                           >
                             <CheckCircle size={14} />
-                            <span>{isUpdating ? 'Updating…' : 'Accept Appointment'}</span>
+                            <span>{!isExpertActivated ? 'Activation Required (₦3,000)' : isUpdating ? 'Updating…' : 'Accept Appointment'}</span>
                           </button>
                           <button
                             type="button"

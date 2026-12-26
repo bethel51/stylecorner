@@ -952,8 +952,8 @@ app.put('/api/users/profile', authenticateToken, async (req, res) => {
     if (title !== undefined) updatePayload.title = String(title).trim();
     if (bio !== undefined) updatePayload.bio = String(bio).trim();
     if (location !== undefined) updatePayload.location = String(location).trim();
-    if (state !== undefined) updatePayload.state = state;
-    if (lga !== undefined) updatePayload.lga = lga;
+    if (state !== undefined) updatePayload.state = String(state).trim();
+    if (lga !== undefined) updatePayload.lga = String(lga).trim();
     if (street !== undefined) updatePayload.street = String(street).trim();
     if (houseNumber !== undefined) updatePayload.houseNumber = String(houseNumber).trim();
     if (address !== undefined) updatePayload.address = String(address).trim();
@@ -1243,28 +1243,35 @@ app.post('/api/admin/delete-user-by-email', authenticateAdmin, async (req, res) 
   }
 });
 
-// Get all specialists — only activated experts are publicly visible
+// Reusable Mongoose filter for verified & ₦3,000-activated experts
+const ACTIVATED_EXPERT_QUERY = {
+  role: { $in: ['staff', 'expert'] },
+  isVerified: true,
+  isActivated: true,
+  $or: [
+    { activationAmount: { $gte: 3000 } },
+    { activationAmount: { $exists: false } },
+    { activationAmount: 0 },
+    { activationAmount: null }
+  ]
+};
+
+// Get all specialists — only ₦3,000-activated experts are publicly visible
 app.get('/api/specialists', async (req, res) => {
   try {
-    const specialists = await User.find({
-      role: { $in: ['staff', 'expert'] },
-      isVerified: true,
-      isActivated: true
-    }).select('-password');
+    const specialists = await User.find(ACTIVATED_EXPERT_QUERY).select('-password');
     res.status(200).json(specialists);
   } catch (error) {
     res.status(500).json({ error: 'Failed to fetch specialists' });
   }
 });
 
-// Get a single specialist by ID (public profile page) — only activated
+// Get a single specialist by ID (public profile page) — only ₦3,000-activated
 app.get('/api/specialists/:id', async (req, res) => {
   try {
     const specialist = await User.findOne({
       _id: req.params.id,
-      role: { $in: ['staff', 'expert'] },
-      isVerified: true,
-      isActivated: true
+      ...ACTIVATED_EXPERT_QUERY
     }).select('-password');
     if (!specialist) return res.status(404).json({ error: 'Specialist not found or not yet activated' });
     res.status(200).json(specialist);
@@ -1291,9 +1298,7 @@ const formatSpecialistAddress = (doc, fallback = 'Verified Studio') => {
 app.get('/api/gallery', async (req, res) => {
   try {
     const verifiedExperts = await User.find({
-      role: { $in: ['staff', 'expert'] },
-      isVerified: true,
-      isActivated: true,
+      ...ACTIVATED_EXPERT_QUERY,
       'portfolio.0': { $exists: true }
     }).select('-password');
 
