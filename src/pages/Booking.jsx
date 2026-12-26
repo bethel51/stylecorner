@@ -940,11 +940,6 @@ export const Booking = () => {
                   selectedService.toLowerCase().includes(s.title.toLowerCase()) ||
                   s.title.toLowerCase().includes(selectedService.toLowerCase()) ||
                   getServiceCategory(selectedService) === s.category;
-                const matchingRates = specialistsList
-                  .filter((sp) => specialistMatchesService(sp, s.category))
-                  .map((sp) => getSpecialistRate(sp, s.category))
-                  .filter((r) => r > 0);
-                const lowestCategoryRate = matchingRates.length > 0 ? Math.min(...matchingRates) : 0;
 
                 return (
                   <div
@@ -992,8 +987,8 @@ export const Booking = () => {
                       <p style={{ fontSize: '0.74rem', color: isDark ? '#94a3b8' : '#64748b', margin: '0.2rem 0 0.4rem', lineHeight: 1.35 }}>
                         {s.desc}
                       </p>
-                      <span style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '0.84rem', fontWeight: 800, color: isDark ? '#f5b942' : '#b47806' }}>
-                        {lowestCategoryRate > 0 ? `From ₦${lowestCategoryRate.toLocaleString()} (by specialist)` : 'Rates set by specialist'}
+                      <span style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '0.8rem', fontWeight: 700, color: isDark ? '#f5b942' : '#b47806' }}>
+                        Pricing set by each specialist
                       </span>
                     </div>
 

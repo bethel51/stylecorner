@@ -1,12 +1,10 @@
-import React, { useState, useEffect } from 'react';
+import React from 'react';
 import { SEOHead } from '../components/common/SEOHead';
 import { useNavigate } from 'react-router-dom';
 import { Sparkles, ChevronRight, ArrowRight } from 'lucide-react';
 import { PageContainer } from '../components/common/PageContainer';
 import { preloadRoute } from '../App';
 import { useTheme } from '../context/ThemeContext';
-import { api } from '../services/api';
-import { detectSpecialistCategories, getSpecialistRate } from '../utils/serviceCategories';
 
 const SERVICES_LIST = [
   {
@@ -80,33 +78,6 @@ const SERVICES_LIST = [
 export const Services = () => {
   const navigate = useNavigate();
   const { isDark } = useTheme();
-  const [categoryMinRates, setCategoryMinRates] = useState({});
-
-  useEffect(() => {
-    api.getSpecialists()
-      .then((data) => {
-        if (!Array.isArray(data)) return;
-        const verified = data.filter(
-          (s) =>
-            (s.role === 'staff' || s.role === 'expert') &&
-            s.role !== 'customer' &&
-            s.isActivated === true &&
-            s.isVerified === true
-        );
-        const minMap = {};
-        SERVICES_LIST.forEach((svc) => {
-          const rates = verified
-            .filter((sp) => detectSpecialistCategories(sp).includes(svc.categoryName))
-            .map((sp) => getSpecialistRate(sp, svc.categoryName))
-            .filter((r) => r > 0);
-          if (rates.length > 0) {
-            minMap[svc.id] = Math.min(...rates);
-          }
-        });
-        setCategoryMinRates(minMap);
-      })
-      .catch(() => {});
-  }, []);
 
   const handleSelectService = (categoryKey) => {
     // Direct navigation to registered specialists matching this category (no modal popup)
@@ -258,10 +229,8 @@ export const Services = () => {
                   <h3 style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '1rem', fontWeight: 800, color: 'var(--color-text-primary, #ffffff)', margin: '0 0 0.2rem' }}>
                     {service.title}
                   </h3>
-                  <p style={{ fontSize: '0.78rem', color: service.color, fontWeight: 800, fontFamily: 'Plus Jakarta Sans', margin: 0 }}>
-                    {categoryMinRates[service.id]
-                      ? `From ₦${categoryMinRates[service.id].toLocaleString()}`
-                      : 'Rates set by specialist'}
+                  <p style={{ fontSize: '0.76rem', color: service.color, fontWeight: 700, fontFamily: 'Plus Jakarta Sans', margin: 0 }}>
+                    Pricing set by each specialist
                   </p>
                 </div>
               </div>
