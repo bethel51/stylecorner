@@ -273,7 +273,7 @@ export const Booking = () => {
     if (isAuthenticated) {
       api.getWalletBalance()
         .then((data) => { if (data && typeof data.walletBalance === 'number') setWalletBalance(data.walletBalance); })
-        .catch(() => {});
+        .catch(() => { });
     }
   }, [isAuthenticated]);
 
@@ -613,7 +613,7 @@ export const Booking = () => {
         sessionStorage.removeItem('sc_pending_order_payload');
         sessionStorage.removeItem('sc_pending_order_amount');
         sessionStorage.removeItem('sc_pending_order_title');
-      } catch (_) {}
+      } catch (_) { }
 
       // Smooth 1.6s transition before entering checkout
       await new Promise((r) => setTimeout(r, 1600));
@@ -642,7 +642,7 @@ export const Booking = () => {
         const d = new Date(parseInt(parts[0], 10), parseInt(parts[1], 10) - 1, parseInt(parts[2], 10));
         return d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
       }
-    } catch {}
+    } catch { }
     return selectedDate;
   }, [selectedDate]);
 
@@ -655,7 +655,7 @@ export const Booking = () => {
         keywords="book haircut, salon appointment, book braider, nail appointment, lash appointment, book stylist online"
       />
       <div style={{ maxWidth: '520px', margin: '0 auto', paddingBottom: 'calc(var(--bottom-nav-height, 70px) + env(safe-area-inset-bottom, 24px) + 3.5rem)' }}>
-        
+
         {/* Top Header */}
         <div style={{ marginBottom: '1.25rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <div>
@@ -1070,8 +1070,8 @@ export const Booking = () => {
                   {matchingSpecialists.length > 0
                     ? `Showing verified ${currentCategory} artists for ${selectedService} (${matchingSpecialists.length} available)`
                     : formatUserAddress(user)
-                    ? `Showing verified artists near you · ${formatUserAddress(user)}`
-                    : `Choose your preferred artist for ${selectedService}`}
+                      ? `Showing verified artists near you · ${formatUserAddress(user)}`
+                      : `Choose your preferred artist for ${selectedService}`}
                 </p>
               </div>
 
@@ -1291,7 +1291,7 @@ export const Booking = () => {
                               by {sp.name}
                             </div>
                           )}
-                          
+
                           <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', marginTop: '0.15rem', flexWrap: 'wrap' }}>
                             <span style={{ fontSize: '0.74rem', color: '#94a3b8' }}>{sp.role}</span>
                             {isMatchingCategory && (
@@ -1650,13 +1650,12 @@ export const Booking = () => {
                               padding: '0.7rem 0.35rem',
                               borderRadius: '12px',
                               background: isSelected ? '#f5b942' : isDisabled ? (isDark ? 'rgba(21, 24, 34, 0.4)' : 'rgba(0, 0, 0, 0.04)') : (isDark ? '#151822' : '#ffffff'),
-                              border: `1.5px solid ${
-                                isSelected
-                                  ? '#f5b942'
-                                  : isDisabled
+                              border: `1.5px solid ${isSelected
+                                ? '#f5b942'
+                                : isDisabled
                                   ? (isDark ? 'rgba(255, 255, 255, 0.04)' : 'rgba(0, 0, 0, 0.04)')
                                   : (isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.08)')
-                              }`,
+                                }`,
                               color: isSelected ? '#0c0e14' : isDisabled ? (isDark ? '#475569' : '#94a3b8') : (isDark ? '#ffffff' : '#0F172A'),
                               fontFamily: 'Plus Jakarta Sans',
                               fontSize: '0.8rem',
