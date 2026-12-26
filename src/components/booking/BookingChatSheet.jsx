@@ -82,12 +82,52 @@ export const BookingChatSheet = ({ booking, currentUserEmail, viewerRole, isOpen
   const [error, setError] = useState(null);
   const [showScrollBtn, setShowScrollBtn] = useState(false);
   const [showBookingDetails, setShowBookingDetails] = useState(false);
+  const [isMobile, setIsMobile] = useState(() =>
+    typeof window !== 'undefined' ? window.innerWidth < 640 : false
+  );
+  const [viewportMetrics, setViewportMetrics] = useState(null);
 
   const messagesEndRef = useRef(null);
   const messagesContainerRef = useRef(null);
   const inputRef = useRef(null);
   const pollingRef = useRef(null);
   const prevMsgCount = useRef(0);
+
+  // Track mobile breakpoint + visualViewport height for smooth iOS/Android keyboard docking
+  useEffect(() => {
+    if (!isOpen || typeof window === 'undefined') return;
+    const mq = window.matchMedia?.('(max-width: 639px)');
+    const updateMobile = () => setIsMobile(mq ? mq.matches : window.innerWidth < 640);
+    updateMobile();
+    if (mq?.addEventListener) mq.addEventListener('change', updateMobile);
+    else mq?.addListener?.(updateMobile);
+
+    const vv = window.visualViewport;
+    const updateViewport = () => {
+      if (!vv) return;
+      setViewportMetrics({ height: vv.height, offsetTop: vv.offsetTop });
+    };
+    if (vv) {
+      updateViewport();
+      vv.addEventListener('resize', updateViewport);
+      vv.addEventListener('scroll', updateViewport);
+    }
+
+    const onEsc = (e) => {
+      if (e.key === 'Escape') onClose?.();
+    };
+    window.addEventListener('keydown', onEsc);
+
+    return () => {
+      if (mq?.removeEventListener) mq.removeEventListener('change', updateMobile);
+      else mq?.removeListener?.(updateMobile);
+      if (vv) {
+        vv.removeEventListener('resize', updateViewport);
+        vv.removeEventListener('scroll', updateViewport);
+      }
+      window.removeEventListener('keydown', onEsc);
+    };
+  }, [isOpen, onClose]);
 
   const scrollToBottom = useCallback((smooth = true) => {
     messagesEndRef.current?.scrollIntoView({ behavior: smooth ? 'smooth' : 'auto' });
@@ -172,7 +212,10 @@ export const BookingChatSheet = ({ booking, currentUserEmail, viewerRole, isOpen
     const text = (typeof customText === 'string' ? customText : inputText).trim();
     if (!text || sending) return;
     setSending(true);
-    if (typeof customText !== 'string') setInputText('');
+    if (typeof customText !== 'string') {
+      setInputText('');
+      if (inputRef.current) inputRef.current.style.height = 'auto';
+    }
 
     const tempId = `temp-${Date.now()}`;
     const optimisticMsg = {
@@ -276,7 +319,10 @@ export const BookingChatSheet = ({ booking, currentUserEmail, viewerRole, isOpen
       aria-label={`Chat with ${otherParty}`}
       style={{
         position: 'fixed',
-        inset: 0,
+        top: viewportMetrics ? `${viewportMetrics.offsetTop}px` : 0,
+        left: 0,
+        right: 0,
+        height: viewportMetrics ? `${viewportMetrics.height}px` : '100dvh',
         zIndex: 99999,
         background: palette.backdrop,
         display: 'flex',
@@ -289,17 +335,17 @@ export const BookingChatSheet = ({ booking, currentUserEmail, viewerRole, isOpen
       <div
         style={{
           width: '100%',
-          maxWidth: '820px',
-          height: '100dvh',
-          maxHeight: '100dvh',
+          maxWidth: isMobile ? '100%' : '820px',
+          height: '100%',
+          maxHeight: '100%',
           background: palette.panelBg,
           display: 'flex',
           flexDirection: 'column',
           overflow: 'hidden',
           position: 'relative',
-          borderLeft: `1px solid ${palette.border}`,
-          borderRight: `1px solid ${palette.border}`,
-          boxShadow: isDark ? '0 24px 60px rgba(0, 0, 0, 0.65)' : '0 24px 60px rgba(15, 23, 42, 0.1)',
+          borderLeft: isMobile ? 'none' : `1px solid ${palette.border}`,
+          borderRight: isMobile ? 'none' : `1px solid ${palette.border}`,
+          boxShadow: isMobile ? 'none' : (isDark ? '0 24px 60px rgba(0, 0, 0, 0.65)' : '0 24px 60px rgba(15, 23, 42, 0.1)'),
         }}
       >
         {/* ── FULL-SCREEN TOP HEADER ── */}
@@ -307,22 +353,22 @@ export const BookingChatSheet = ({ booking, currentUserEmail, viewerRole, isOpen
           style={{
             background: palette.headerBg,
             borderBottom: `1px solid ${palette.border}`,
-            padding: '0.75rem 1rem',
-            paddingTop: 'max(0.75rem, env(safe-area-inset-top))',
+            padding: isMobile ? '0.6rem 0.75rem' : '0.75rem 1rem',
+            paddingTop: isMobile ? 'max(0.6rem, env(safe-area-inset-top))' : '0.75rem',
             flexShrink: 0,
             zIndex: 3,
           }}
         >
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.65rem' }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: isMobile ? '0.45rem' : '0.65rem' }}>
             {/* Back Button + Recipient Identity */}
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', minWidth: 0, flex: 1 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: isMobile ? '0.5rem' : '0.65rem', minWidth: 0, flex: 1 }}>
               <button
                 type="button"
                 onClick={onClose}
                 aria-label="Back to dashboard"
                 style={{
-                  width: '38px',
-                  height: '38px',
+                  width: isMobile ? '36px' : '38px',
+                  height: isMobile ? '36px' : '38px',
                   borderRadius: '12px',
                   background: palette.surfaceMuted,
                   border: `1px solid ${palette.border}`,
@@ -342,7 +388,7 @@ export const BookingChatSheet = ({ booking, currentUserEmail, viewerRole, isOpen
                 <Avatar
                   src={isCustomer ? (booking.stylistAvatar || booking.stylistId?.avatarUrl || '') : (booking.clientAvatar || '')}
                   name={otherParty}
-                  size={40}
+                  size={isMobile ? 36 : 40}
                   borderRadius="50%"
                 />
                 <span
@@ -393,7 +439,7 @@ export const BookingChatSheet = ({ booking, currentUserEmail, viewerRole, isOpen
             </div>
 
             {/* Right Actions: Booking Info Toggle & Manual Refresh */}
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexShrink: 0 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.38rem', flexShrink: 0 }}>
               <button
                 type="button"
                 onClick={() => setShowBookingDetails((prev) => !prev)}
@@ -401,15 +447,16 @@ export const BookingChatSheet = ({ booking, currentUserEmail, viewerRole, isOpen
                   background: showBookingDetails ? palette.accentSoft : palette.surfaceMuted,
                   border: `1px solid ${showBookingDetails ? palette.accentBorder : palette.border}`,
                   borderRadius: '999px',
-                  padding: '0.38rem 0.72rem',
-                  fontSize: '0.72rem',
+                  padding: isMobile ? '0.34rem 0.58rem' : '0.38rem 0.72rem',
+                  fontSize: '0.7rem',
                   fontWeight: 700,
                   fontFamily: 'var(--font-heading, Plus Jakarta Sans)',
                   color: showBookingDetails ? palette.accent : palette.textSecondary,
                   cursor: 'pointer',
                   display: 'inline-flex',
                   alignItems: 'center',
-                  gap: '0.28rem',
+                  gap: '0.25rem',
+                  touchAction: 'manipulation',
                 }}
               >
                 <Scissors size={12} />
@@ -421,9 +468,9 @@ export const BookingChatSheet = ({ booking, currentUserEmail, viewerRole, isOpen
                 onClick={handleManualRefresh}
                 aria-label="Refresh messages"
                 style={{
-                  width: '36px',
-                  height: '36px',
-                  borderRadius: '12px',
+                  width: '34px',
+                  height: '34px',
+                  borderRadius: '11px',
                   background: palette.surfaceMuted,
                   border: `1px solid ${palette.border}`,
                   color: palette.textSecondary,
@@ -431,9 +478,10 @@ export const BookingChatSheet = ({ booking, currentUserEmail, viewerRole, isOpen
                   alignItems: 'center',
                   justifyContent: 'center',
                   cursor: 'pointer',
+                  touchAction: 'manipulation',
                 }}
               >
-                <RefreshCw size={15} style={{ animation: refreshing ? 'bcsSpin 0.8s linear infinite' : 'none' }} />
+                <RefreshCw size={14} style={{ animation: refreshing ? 'bcsSpin 0.8s linear infinite' : 'none' }} />
               </button>
             </div>
           </div>
@@ -442,33 +490,33 @@ export const BookingChatSheet = ({ booking, currentUserEmail, viewerRole, isOpen
           {showBookingDetails && (
             <div
               style={{
-                marginTop: '0.7rem',
+                marginTop: '0.6rem',
                 background: palette.accentSoft,
                 border: `1px solid ${palette.accentBorder}`,
                 borderRadius: '14px',
-                padding: '0.65rem 0.85rem',
+                padding: '0.6rem 0.8rem',
                 display: 'flex',
                 flexWrap: 'wrap',
-                gap: '0.45rem 0.9rem',
+                gap: '0.4rem 0.8rem',
                 alignItems: 'center',
               }}
             >
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem', color: palette.textPrimary, fontSize: '0.76rem', fontWeight: 700 }}>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem', color: palette.textPrimary, fontSize: '0.75rem', fontWeight: 700 }}>
                 <Scissors size={13} color={palette.accent} /> {booking.service || 'Service'}
               </span>
               {booking.date && (
-                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem', color: palette.textSecondary, fontSize: '0.74rem' }}>
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem', color: palette.textSecondary, fontSize: '0.73rem' }}>
                   <Calendar size={12} color={palette.accent} /> {booking.date}
                 </span>
               )}
               {booking.time && (
-                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem', color: palette.textSecondary, fontSize: '0.74rem' }}>
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem', color: palette.textSecondary, fontSize: '0.73rem' }}>
                   <Clock size={12} color={palette.accent} /> {booking.time}
                 </span>
               )}
               {booking.location && (
-                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem', color: palette.textSecondary, fontSize: '0.74rem' }}>
-                  <MapPin size={12} color={palette.accent} /> {booking.location}
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem', color: palette.textSecondary, fontSize: '0.73rem', wordBreak: 'break-word' }}>
+                  <MapPin size={12} color={palette.accent} style={{ flexShrink: 0 }} /> {booking.location}
                 </span>
               )}
               <span
@@ -489,21 +537,23 @@ export const BookingChatSheet = ({ booking, currentUserEmail, viewerRole, isOpen
           )}
         </header>
 
-        {/* ── MESSAGE THREAD AREA ── */}
-        <div
-          ref={messagesContainerRef}
-          onScroll={handleScroll}
-          style={{
-            flex: 1,
-            overflowY: 'auto',
-            WebkitOverflowScrolling: 'touch',
-            background: palette.threadBg,
-            padding: '1rem 1rem 0.75rem',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: '0.35rem',
-          }}
-        >
+        {/* ── MESSAGE THREAD AREA + FLOATING SCROLL FAB ── */}
+        <div style={{ flex: 1, minHeight: 0, position: 'relative', display: 'flex', flexDirection: 'column' }}>
+          <div
+            ref={messagesContainerRef}
+            onScroll={handleScroll}
+            style={{
+              flex: 1,
+              overflowY: 'auto',
+              WebkitOverflowScrolling: 'touch',
+              overscrollBehavior: 'contain',
+              background: palette.threadBg,
+              padding: isMobile ? '0.85rem 0.75rem 0.7rem' : '1rem 1rem 0.75rem',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '0.35rem',
+            }}
+          >
           {loading ? (
             <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
               <StyleCornerLoader
@@ -637,7 +687,7 @@ export const BookingChatSheet = ({ booking, currentUserEmail, viewerRole, isOpen
                   <div
                     className={!isDark && isSelf ? 'keep-white' : undefined}
                     style={{
-                      maxWidth: '78%',
+                      maxWidth: isMobile ? '84%' : '78%',
                       padding: '0.65rem 0.9rem',
                       borderRadius: isSelf ? '18px 18px 4px 18px' : '18px 18px 18px 4px',
                       background: isSelf ? palette.bubbleSentBg : palette.bubbleReceivedBg,
@@ -676,36 +726,38 @@ export const BookingChatSheet = ({ booking, currentUserEmail, viewerRole, isOpen
             })
           )}
           <div ref={messagesEndRef} />
-        </div>
+          </div>
 
-        {/* ── Scroll-to-bottom FAB ── */}
-        {showScrollBtn && (
-          <button
-            type="button"
-            className={!isDark ? 'keep-white' : undefined}
-            onClick={() => scrollToBottom()}
-            aria-label="Scroll to latest message"
-            style={{
-              position: 'absolute',
-              bottom: 122,
-              right: 16,
-              width: 38,
-              height: 38,
-              borderRadius: '50%',
-              background: palette.bubbleSentBg,
-              border: 'none',
-              color: palette.bubbleSentText,
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              boxShadow: '0 6px 18px rgba(212, 175, 55, 0.35)',
-              zIndex: 4,
-            }}
-          >
-            <ChevronDown size={18} />
-          </button>
-        )}
+          {/* ── Scroll-to-bottom FAB (anchored inside thread wrapper so it never overlaps quick replies) ── */}
+          {showScrollBtn && (
+            <button
+              type="button"
+              className={!isDark ? 'keep-white' : undefined}
+              onClick={() => scrollToBottom()}
+              aria-label="Scroll to latest message"
+              style={{
+                position: 'absolute',
+                bottom: 14,
+                right: 14,
+                width: 38,
+                height: 38,
+                borderRadius: '50%',
+                background: palette.bubbleSentBg,
+                border: 'none',
+                color: palette.bubbleSentText,
+                cursor: 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                boxShadow: '0 6px 18px rgba(212, 175, 55, 0.35)',
+                zIndex: 4,
+                touchAction: 'manipulation',
+              }}
+            >
+              <ChevronDown size={18} />
+            </button>
+          )}
+        </div>
 
         {/* ── QUICK REPLIES + INPUT DOCK ── */}
         <div
@@ -753,12 +805,16 @@ export const BookingChatSheet = ({ booking, currentUserEmail, viewerRole, isOpen
           </div>
 
           {/* Input Row */}
-          <div style={{ display: 'flex', alignItems: 'flex-end', gap: '0.55rem', padding: '0.35rem 0.9rem 0' }}>
+          <div style={{ display: 'flex', alignItems: 'flex-end', gap: '0.5rem', padding: isMobile ? '0.3rem 0.75rem 0' : '0.35rem 0.9rem 0' }}>
             <textarea
               ref={inputRef}
               className="bcs-composer-input"
               value={inputText}
-              onChange={(e) => setInputText(e.target.value)}
+              onChange={(e) => {
+                setInputText(e.target.value);
+                e.target.style.height = 'auto';
+                e.target.style.height = `${Math.min(e.target.scrollHeight, 110)}px`;
+              }}
               onKeyDown={handleKeyDown}
               placeholder={`Message ${otherParty}…`}
               rows={1}
