@@ -33,39 +33,41 @@ const SIZES = {
 
 const ensureLoaderStyles = () => {
   if (typeof document === 'undefined') return;
-  const styleId = 'sc-circulating-loader-styles-v2';
+  const styleId = 'sc-circulating-loader-styles-v3';
   if (document.getElementById(styleId)) return;
-  const old = document.getElementById('sc-circulating-loader-styles');
-  if (old) old.remove();
+  ['sc-circulating-loader-styles', 'sc-circulating-loader-styles-v2'].forEach((id) => {
+    const old = document.getElementById(id);
+    if (old) old.remove();
+  });
 
   const style = document.createElement('style');
   style.id = styleId;
   style.textContent = `
     @keyframes scOrbitRotate {
-      0% { transform: rotate(0deg); }
-      100% { transform: rotate(360deg); }
+      0% { transform: rotate3d(0, 0, 1, 0deg); }
+      100% { transform: rotate3d(0, 0, 1, 360deg); }
     }
     @keyframes scOrbitCounter {
-      0% { transform: rotate(360deg); }
-      100% { transform: rotate(0deg); }
+      0% { transform: rotate3d(0, 0, 1, 360deg); }
+      100% { transform: rotate3d(0, 0, 1, 0deg); }
     }
     @keyframes scLogoBreathe {
-      0%, 100% { transform: scale(1); }
-      50% { transform: scale(1.035); }
+      0%, 100% { transform: translateZ(0) scale(1); }
+      50% { transform: translateZ(0) scale(1.028); }
     }
     @keyframes scBarGlideSmooth {
-      0% { transform: translateX(-45%) scaleX(0.75); }
-      50% { transform: translateX(75%) scaleX(1.1); }
-      100% { transform: translateX(-45%) scaleX(0.75); }
+      0% { transform: translate3d(-55%, 0, 0) scaleX(0.7); }
+      50% { transform: translate3d(85%, 0, 0) scaleX(1.05); }
+      100% { transform: translate3d(-55%, 0, 0) scaleX(0.7); }
     }
     @keyframes scBarFillDeterminate {
-      0% { transform: scaleX(0.06); opacity: 0.85; }
-      70% { transform: scaleX(0.86); opacity: 1; }
-      100% { transform: scaleX(1); opacity: 1; }
+      0% { transform: scaleX(0.06) translateZ(0); opacity: 0.85; }
+      70% { transform: scaleX(0.86) translateZ(0); opacity: 1; }
+      100% { transform: scaleX(1) translateZ(0); opacity: 1; }
     }
     @keyframes scCrispEnter {
-      from { opacity: 0; transform: translateY(6px) scale(0.97); }
-      to { opacity: 1; transform: translateY(0) scale(1); }
+      from { opacity: 0; transform: translate3d(0, 5px, 0) scale(0.98); }
+      to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
     }
   `;
   document.head.appendChild(style);
@@ -80,17 +82,18 @@ export const StyleCornerSquareEmblem = ({ size = 'md' }) => {
   }, []);
 
   const cfg = SIZES[size] || SIZES.md;
-  const rOuter = 44.5;
+  const rOuter = 46.2;
   const circOuter = 2 * Math.PI * rOuter;
-  const arcOuter = circOuter * 0.46;
+  const arcOuter = circOuter * 0.42;
 
-  const rInnerTrack = 39.5;
+  const rInnerTrack = 42.2;
   const circInner = 2 * Math.PI * rInnerTrack;
-  const arcInner = circInner * 0.22;
+  const arcInner = circInner * 0.18;
 
-  const trackColor = isDark ? 'rgba(255, 255, 255, 0.09)' : 'rgba(15, 23, 42, 0.08)';
-  const startStop = isDark ? '#ffffff' : '#0f172a';
-  const endStop = '#f5b942';
+  const trackColor = isDark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(15, 23, 42, 0.06)';
+  const startStop = isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(15, 23, 42, 0.08)';
+  const midStop = '#f5b942';
+  const endStop = isDark ? '#ffffff' : '#0f172a';
 
   return (
     <div
@@ -102,23 +105,24 @@ export const StyleCornerSquareEmblem = ({ size = 'md' }) => {
         alignItems: 'center',
         justifyContent: 'center',
         flexShrink: 0,
+        transform: 'translateZ(0)',
       }}
     >
-      {/* Soft ambient aura behind the rotating ring */}
+      {/* Subtle ambient glow behind the ring */}
       <div
         aria-hidden="true"
         style={{
           position: 'absolute',
-          inset: '6px',
+          inset: '10px',
           borderRadius: '50%',
           background: isDark
-            ? 'radial-gradient(circle, rgba(245, 185, 66, 0.14) 0%, rgba(245, 185, 66, 0) 70%)'
-            : 'radial-gradient(circle, rgba(245, 185, 66, 0.16) 0%, rgba(15, 23, 42, 0.03) 55%, rgba(255,255,255,0) 75%)',
+            ? 'radial-gradient(circle, rgba(245, 185, 66, 0.1) 0%, rgba(245, 185, 66, 0) 72%)'
+            : 'radial-gradient(circle, rgba(245, 185, 66, 0.12) 0%, rgba(255,255,255,0) 74%)',
           pointerEvents: 'none',
         }}
       />
 
-      {/* Primary Smooth SVG Circulating Dual-Tone Comet Arc */}
+      {/* Primary Smooth Thin SVG Circulating Arc */}
       <svg
         viewBox="0 0 100 100"
         width={cfg.ring}
@@ -126,15 +130,16 @@ export const StyleCornerSquareEmblem = ({ size = 'md' }) => {
         style={{
           position: 'absolute',
           inset: 0,
-          animation: 'scOrbitRotate 0.88s linear infinite',
+          animation: 'scOrbitRotate 0.96s linear infinite',
           willChange: 'transform',
+          backfaceVisibility: 'hidden',
         }}
       >
         <defs>
           <linearGradient id={`scRingGrad-${gradId}`} x1="0%" y1="0%" x2="100%" y2="0%">
             <stop offset="0%" stopColor={startStop} />
-            <stop offset="52%" stopColor={endStop} />
-            <stop offset="100%" stopColor="#d99a1e" />
+            <stop offset="48%" stopColor={midStop} />
+            <stop offset="100%" stopColor={endStop} />
           </linearGradient>
         </defs>
         <circle
@@ -143,7 +148,7 @@ export const StyleCornerSquareEmblem = ({ size = 'md' }) => {
           r={rOuter}
           fill="none"
           stroke={trackColor}
-          strokeWidth="3.4"
+          strokeWidth="1.35"
         />
         <circle
           cx="50"
@@ -151,7 +156,7 @@ export const StyleCornerSquareEmblem = ({ size = 'md' }) => {
           r={rOuter}
           fill="none"
           stroke={`url(#scRingGrad-${gradId})`}
-          strokeWidth="4.4"
+          strokeWidth="2.1"
           strokeLinecap="round"
           strokeDasharray={`${arcOuter} ${circOuter}`}
         />
@@ -165,8 +170,9 @@ export const StyleCornerSquareEmblem = ({ size = 'md' }) => {
         style={{
           position: 'absolute',
           inset: 0,
-          animation: 'scOrbitCounter 1.7s linear infinite',
+          animation: 'scOrbitCounter 2.1s linear infinite',
           willChange: 'transform',
+          backfaceVisibility: 'hidden',
           pointerEvents: 'none',
         }}
       >
@@ -176,8 +182,8 @@ export const StyleCornerSquareEmblem = ({ size = 'md' }) => {
           r={rInnerTrack}
           fill="none"
           stroke="#f5b942"
-          strokeWidth="1.6"
-          strokeOpacity={isDark ? 0.36 : 0.42}
+          strokeWidth="1"
+          strokeOpacity={isDark ? 0.3 : 0.36}
           strokeLinecap="round"
           strokeDasharray={`${arcInner} ${circInner}`}
         />
@@ -189,13 +195,13 @@ export const StyleCornerSquareEmblem = ({ size = 'md' }) => {
           width: `${cfg.innerCircle}px`,
           height: `${cfg.innerCircle}px`,
           borderRadius: '50%',
-          background: isDark ? '#0f121b' : '#ffffff',
+          background: isDark ? '#0e111a' : '#ffffff',
           border: isDark
-            ? '1.5px solid rgba(245, 185, 66, 0.34)'
-            : '1.5px solid rgba(245, 185, 66, 0.38)',
+            ? '1px solid rgba(245, 185, 66, 0.22)'
+            : '1px solid rgba(245, 185, 66, 0.28)',
           boxShadow: isDark
-            ? '0 10px 26px rgba(0, 0, 0, 0.58), inset 0 0 0 1px rgba(255,255,255,0.03)'
-            : '0 8px 24px rgba(15, 23, 42, 0.08), inset 0 0 0 1px rgba(245,185,66,0.08)',
+            ? '0 6px 18px rgba(0, 0, 0, 0.45)'
+            : '0 6px 18px rgba(15, 23, 42, 0.06)',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
@@ -209,18 +215,20 @@ export const StyleCornerSquareEmblem = ({ size = 'md' }) => {
             borderRadius: `${cfg.logoRadius}px`,
             background: '#07080b',
             overflow: 'hidden',
-            border: '1px solid rgba(245, 185, 66, 0.48)',
-            boxShadow: '0 3px 10px rgba(0, 0, 0, 0.28)',
+            border: '1px solid rgba(245, 185, 66, 0.4)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            animation: 'scLogoBreathe 1.5s ease-in-out infinite',
+            animation: 'scLogoBreathe 2s ease-in-out infinite',
             willChange: 'transform',
+            backfaceVisibility: 'hidden',
           }}
         >
           <img
             src="/pwa-icon-192.png"
             alt="StyleCorner Logo"
+            decoding="async"
+            loading="eager"
             style={{
               width: '100%',
               height: '100%',
@@ -323,9 +331,9 @@ export const StyleCornerLoader = ({
         <div
           style={{
             width: `${cfg.barWidth}px`,
-            height: '4px',
+            height: '2.5px',
             borderRadius: '999px',
-            background: isDark ? 'rgba(255, 255, 255, 0.09)' : 'rgba(15, 23, 42, 0.08)',
+            background: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(15, 23, 42, 0.07)',
             overflow: 'hidden',
             position: 'relative',
             marginTop: '0.15rem',
@@ -343,6 +351,7 @@ export const StyleCornerLoader = ({
                   : 'linear-gradient(90deg, #0f172a 0%, #c8930a 54%, #f5b942 100%)',
                 animation: `scBarFillDeterminate ${durationMs}ms cubic-bezier(0.22, 1, 0.36, 1) forwards`,
                 willChange: 'transform, opacity',
+                backfaceVisibility: 'hidden',
               }}
             />
           ) : (
@@ -354,8 +363,9 @@ export const StyleCornerLoader = ({
                 background: isDark
                   ? 'linear-gradient(90deg, rgba(255,255,255,0.88) 0%, #f5b942 58%, #e0a32d 100%)'
                   : 'linear-gradient(90deg, #0f172a 0%, #c8930a 54%, #f5b942 100%)',
-                animation: 'scBarGlideSmooth 1.35s ease-in-out infinite',
+                animation: 'scBarGlideSmooth 1.4s cubic-bezier(0.4, 0, 0.2, 1) infinite',
                 willChange: 'transform',
+                backfaceVisibility: 'hidden',
               }}
             />
           )}

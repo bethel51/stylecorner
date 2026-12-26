@@ -22,6 +22,7 @@ import { useAuth } from '../context/AuthContext';
 import { isFavorite, toggleFavorite } from '../utils/favorites';
 import { CartSheet } from '../components/store/CartSheet';
 import { OptimizedImage } from '../components/common/OptimizedImage';
+import { StyleCornerLoader } from '../components/common/StyleCornerLoader';
 import { preloadRoute } from '../App';
 import { api } from '../services/api';
 
@@ -179,10 +180,7 @@ export const ProductDetail = () => {
   if (loading || !product) {
     return (
       <PageContainer title="Product Details">
-        <div style={{ textAlign: 'center', padding: '4rem 1rem' }}>
-          <RefreshCw size={32} color="#d4af37" style={{ animation: 'spin 1s linear infinite', marginBottom: '1rem' }} />
-          <p style={{ fontFamily: 'Plus Jakarta Sans', color: '#6b7280' }}>Loading product details...</p>
-        </div>
+        <StyleCornerLoader size="md" label="StyleCorner" sublabel="Loading Product..." minHeight="55vh" />
       </PageContainer>
     );
   }

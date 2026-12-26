@@ -1,9 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { Wallet, CreditCard, Landmark, ShieldCheck, CheckCircle2, Lock, ArrowLeft, Plus, Sparkles } from 'lucide-react';
+import { Wallet, CreditCard, Landmark, ShieldCheck, CheckCircle2, Lock, Plus, Sparkles, PackageCheck, ArrowRight, ShoppingBag } from 'lucide-react';
 import { PageContainer } from '../components/common/PageContainer';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
+import { useTheme } from '../context/ThemeContext';
 import { api } from '../services/api';
 
 const safeReadSessionJson = (key) => {
@@ -33,6 +34,7 @@ export const Payment = () => {
   const location = useLocation();
   const { showToast, user } = useAuth();
   const { clearCart = () => {} } = useCart() || {};
+  const { isDark } = useTheme();
 
   const checkoutData = location.state || {
     title: 'Grooming Store Checkout',
@@ -108,6 +110,29 @@ export const Payment = () => {
   const [expiry, setExpiry] = useState('');
   const [cvv, setCvv] = useState('');
 
+  // Store Item Purchase Thank-You Confirmation State
+  const [purchaseSuccess, setPurchaseSuccess] = useState(null);
+
+  const showStoreThankYouScreen = ({ res = null, reference = null, paymentMethod = 'Paystack' } = {}) => {
+    setPurchaseSuccess({
+      orderId: res?.orderId || res?.order?._id || effectiveOrderId || null,
+      reference: res?.reference || reference || null,
+      amount,
+      itemsDescription:
+        effectiveOrderData?.item ||
+        checkoutData.description ||
+        displayTitle ||
+        'Atelier Store Order',
+      deliveryAddress: effectiveOrderData?.address || '',
+      paymentMethod,
+      paidAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+    });
+    setSubmitting(false);
+    try {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } catch (_) {}
+  };
+
   const fetchWallet = async () => {
     try {
       const data = await api.getWalletBalance();
@@ -130,7 +155,7 @@ export const Payment = () => {
     }
     setSubmitting(true);
     try {
-      await api.verifyPaystackPayment({
+      const res = await api.verifyPaystackPayment({
         reference: cleanRef,
         bookingId: effectiveBookingId,
         bookingData: effectiveBookingData,
@@ -140,16 +165,16 @@ export const Payment = () => {
       });
       if (isOrder) clearCart();
       clearPendingCheckoutStorage();
-      showToast(
-        isBooking
-          ? '🎉 Booking payment verified via Paystack! Request sent to specialist to accept.'
-          : '🎉 Order payment verified via Paystack! Sent to store admin.',
-        'success'
-      );
       try {
         window.history.replaceState({}, document.title, window.location.pathname);
       } catch (e) {}
-      navigate('/customer-dashboard', { replace: true });
+      if (isBooking) {
+        showToast('🎉 Booking payment verified via Paystack! Request sent to specialist to accept.', 'success');
+        navigate('/customer-dashboard', { replace: true });
+      } else {
+        showToast('🎉 Payment verified completely! Thank you for your purchase.', 'success');
+        showStoreThankYouScreen({ res, reference: cleanRef, paymentMethod: 'Paystack' });
+      }
     } catch (err) {
       showToast(err.message || 'Payment verification failed. Please check the reference or contact support.', 'error');
     } finally {
@@ -177,7 +202,7 @@ export const Payment = () => {
 
     setSubmitting(true);
     try {
-      await api.payWithWallet(
+      const res = await api.payWithWallet(
         amount,
         effectiveOrderId,
         effectiveBookingId,
@@ -189,8 +214,13 @@ export const Payment = () => {
       );
       if (isOrder) clearCart();
       clearPendingCheckoutStorage();
-      showToast(isBooking ? 'Payment verified! Request sent to specialist to accept.' : 'Order payment verified via Atelier Wallet! 🎉', 'success');
-      navigate('/customer-dashboard', { replace: true });
+      if (isBooking) {
+        showToast('Payment verified! Request sent to specialist to accept.', 'success');
+        navigate('/customer-dashboard', { replace: true });
+      } else {
+        showToast('Order payment verified via Atelier Wallet! 🎉', 'success');
+        showStoreThankYouScreen({ res, reference: res?.reference, paymentMethod: 'Atelier Wallet' });
+      }
     } catch (err) {
       showToast(err.message || 'Payment failed', 'error');
     } finally {
@@ -222,7 +252,7 @@ export const Payment = () => {
         callback: function(response) {
           (async () => {
             try {
-              await api.verifyPaystackPayment({
+              const res = await api.verifyPaystackPayment({
                 reference: response.reference,
                 bookingId: effectiveBookingId,
                 bookingData: effectiveBookingData,
@@ -241,7 +271,7 @@ export const Payment = () => {
                 navigate('/customer-dashboard', { replace: true });
               } else {
                 showToast('Order payment verified via Paystack! Sent to store admin. 🎉', 'success');
-                navigate('/customer-dashboard', { replace: true });
+                showStoreThankYouScreen({ res, reference: response.reference, paymentMethod: 'Paystack' });
               }
             } catch (err) {
               showToast(err.message || 'Payment verification failed', 'error');
@@ -316,12 +346,359 @@ export const Payment = () => {
     }
   };
 
+  if (purchaseSuccess) {
+    const shortOrderCode = purchaseSuccess.orderId
+      ? `#SC-${String(purchaseSuccess.orderId).slice(-6).toUpperCase()}`
+      : purchaseSuccess.reference
+      ? `#${String(purchaseSuccess.reference).slice(-8).toUpperCase()}`
+      : 'CONFIRMED';
+
+    return (
+      <PageContainer title="Order Confirmed" showBack={false}>
+        <style>{`
+          @keyframes scThankYouFadeUp {
+            from { opacity: 0; transform: translate3d(0, 14px, 0) scale(0.97); }
+            to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+          }
+          @keyframes scCheckBadgePop {
+            0% { opacity: 0; transform: scale(0.55) translateZ(0); }
+            70% { opacity: 1; transform: scale(1.06) translateZ(0); }
+            100% { opacity: 1; transform: scale(1) translateZ(0); }
+          }
+          @keyframes scCheckHalo {
+            0% { opacity: 0.55; transform: scale(0.88) translateZ(0); }
+            100% { opacity: 0; transform: scale(1.42) translateZ(0); }
+          }
+          @keyframes scCheckStrokeDraw {
+            from { stroke-dashoffset: 48; }
+            to { stroke-dashoffset: 0; }
+          }
+        `}</style>
+
+        <div
+          style={{
+            maxWidth: '460px',
+            margin: '0 auto',
+            paddingTop: '0.85rem',
+            paddingBottom: 'calc(6.5rem + env(safe-area-inset-bottom, 0px))',
+            animation: 'scThankYouFadeUp 0.42s cubic-bezier(0.22, 1, 0.36, 1) forwards',
+            willChange: 'transform, opacity',
+          }}
+        >
+          {/* Main Celebration Card */}
+          <div
+            style={{
+              background: isDark ? '#151822' : '#ffffff',
+              borderRadius: '28px',
+              padding: '2.1rem 1.45rem 1.65rem',
+              border: isDark ? '1px solid rgba(16, 185, 129, 0.25)' : '1px solid rgba(16, 185, 129, 0.22)',
+              boxShadow: isDark
+                ? '0 22px 48px rgba(0, 0, 0, 0.42)'
+                : '0 18px 42px rgba(15, 23, 42, 0.08)',
+              textAlign: 'center',
+              position: 'relative',
+              overflow: 'hidden',
+            }}
+          >
+            {/* Subtle top radial emerald glow */}
+            <div
+              aria-hidden="true"
+              style={{
+                position: 'absolute',
+                top: '-50px',
+                left: '50%',
+                transform: 'translateX(-50%)',
+                width: '260px',
+                height: '160px',
+                background: 'radial-gradient(circle, rgba(16, 185, 129, 0.16) 0%, rgba(16, 185, 129, 0) 72%)',
+                pointerEvents: 'none',
+              }}
+            />
+
+            {/* Animated Green Check Good Mark */}
+            <div
+              style={{
+                position: 'relative',
+                width: '86px',
+                height: '86px',
+                margin: '0 auto 1.2rem',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              <div
+                aria-hidden="true"
+                style={{
+                  position: 'absolute',
+                  inset: 0,
+                  borderRadius: '50%',
+                  border: '2px solid rgba(16, 185, 129, 0.45)',
+                  animation: 'scCheckHalo 1.5s cubic-bezier(0.22, 1, 0.36, 1) forwards',
+                }}
+              />
+              <div
+                style={{
+                  position: 'relative',
+                  width: '78px',
+                  height: '78px',
+                  borderRadius: '50%',
+                  background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)',
+                  boxShadow: '0 12px 28px rgba(16, 185, 129, 0.36), inset 0 1px 1px rgba(255, 255, 255, 0.35)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  animation: 'scCheckBadgePop 0.48s cubic-bezier(0.22, 1, 0.36, 1) forwards',
+                  willChange: 'transform, opacity',
+                }}
+              >
+                <svg width="38" height="38" viewBox="0 0 38 38" fill="none" aria-label="Payment Successful">
+                  <path
+                    d="M9.5 19.5L16 26L28.5 13"
+                    stroke="#ffffff"
+                    strokeWidth="3.4"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeDasharray="48"
+                    style={{
+                      animation: 'scCheckStrokeDraw 0.46s 0.16s cubic-bezier(0.22, 1, 0.36, 1) both',
+                    }}
+                  />
+                </svg>
+              </div>
+            </div>
+
+            {/* Verified Payment Pill */}
+            <div
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '0.35rem',
+                padding: '0.32rem 0.85rem',
+                borderRadius: '999px',
+                background: isDark ? 'rgba(16, 185, 129, 0.14)' : 'rgba(16, 185, 129, 0.1)',
+                border: '1px solid rgba(16, 185, 129, 0.28)',
+                color: '#10b981',
+                fontFamily: 'Plus Jakarta Sans',
+                fontSize: '0.72rem',
+                fontWeight: 800,
+                letterSpacing: '0.04em',
+                textTransform: 'uppercase',
+                marginBottom: '0.85rem',
+              }}
+            >
+              <ShieldCheck size={13} /> Payment Verified & Complete
+            </div>
+
+            {/* Thank You Headline */}
+            <h1
+              style={{
+                fontFamily: 'Plus Jakarta Sans',
+                fontSize: '1.58rem',
+                fontWeight: 900,
+                color: isDark ? '#ffffff' : '#0f172a',
+                margin: '0 0 0.5rem',
+                letterSpacing: '-0.025em',
+                lineHeight: 1.2,
+              }}
+            >
+              Thank You for Your Purchase!
+            </h1>
+
+            <p
+              style={{
+                fontSize: '0.86rem',
+                color: isDark ? '#94a3b8' : '#64748b',
+                margin: '0 auto 1.45rem',
+                maxWidth: '340px',
+                lineHeight: 1.55,
+              }}
+            >
+              Your order has been paid completely and dispatched to our atelier team. You can track live delivery progress anytime.
+            </p>
+
+            {/* Clean Receipt Breakdown Card */}
+            <div
+              style={{
+                background: isDark ? 'rgba(255, 255, 255, 0.035)' : '#f8fafc',
+                border: isDark ? '1px solid rgba(255, 255, 255, 0.08)' : '1px solid rgba(15, 23, 42, 0.08)',
+                borderRadius: '20px',
+                padding: '1.1rem',
+                textAlign: 'left',
+                marginBottom: '1.4rem',
+              }}
+            >
+              <div
+                style={{
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  paddingBottom: '0.7rem',
+                  marginBottom: '0.75rem',
+                  borderBottom: isDark ? '1px solid rgba(255, 255, 255, 0.07)' : '1px solid rgba(15, 23, 42, 0.07)',
+                }}
+              >
+                <span style={{ fontSize: '0.72rem', fontWeight: 800, color: isDark ? '#94a3b8' : '#64748b', letterSpacing: '0.08em', textTransform: 'uppercase' }}>
+                  Order Receipt
+                </span>
+                <span
+                  style={{
+                    fontSize: '0.72rem',
+                    fontWeight: 800,
+                    color: '#10b981',
+                    background: 'rgba(16, 185, 129, 0.12)',
+                    padding: '0.2rem 0.6rem',
+                    borderRadius: '999px',
+                  }}
+                >
+                  {shortOrderCode}
+                </span>
+              </div>
+
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.62rem', fontSize: '0.82rem' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', gap: '0.75rem', alignItems: 'flex-start' }}>
+                  <span style={{ color: isDark ? '#94a3b8' : '#64748b', flexShrink: 0 }}>Items</span>
+                  <span style={{ color: isDark ? '#f8fafc' : '#0f172a', fontWeight: 700, textAlign: 'right', lineHeight: 1.35 }}>
+                    {purchaseSuccess.itemsDescription}
+                  </span>
+                </div>
+
+                <div style={{ display: 'flex', justifyContent: 'space-between', gap: '0.75rem', alignItems: 'center' }}>
+                  <span style={{ color: isDark ? '#94a3b8' : '#64748b' }}>Payment Method</span>
+                  <span style={{ color: isDark ? '#f8fafc' : '#0f172a', fontWeight: 700 }}>
+                    {purchaseSuccess.paymentMethod}
+                  </span>
+                </div>
+
+                {purchaseSuccess.deliveryAddress && (
+                  <div style={{ display: 'flex', justifyContent: 'space-between', gap: '0.75rem', alignItems: 'flex-start' }}>
+                    <span style={{ color: isDark ? '#94a3b8' : '#64748b', flexShrink: 0 }}>Delivery To</span>
+                    <span style={{ color: isDark ? '#cbd5e1' : '#334155', fontWeight: 600, textAlign: 'right', lineHeight: 1.35 }}>
+                      {purchaseSuccess.deliveryAddress}
+                    </span>
+                  </div>
+                )}
+
+                {purchaseSuccess.reference && (
+                  <div style={{ display: 'flex', justifyContent: 'space-between', gap: '0.75rem', alignItems: 'center' }}>
+                    <span style={{ color: isDark ? '#94a3b8' : '#64748b' }}>Reference</span>
+                    <span style={{ color: isDark ? '#cbd5e1' : '#475569', fontWeight: 600, fontFamily: 'monospace', fontSize: '0.76rem' }}>
+                      {purchaseSuccess.reference}
+                    </span>
+                  </div>
+                )}
+
+                <div
+                  style={{
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    paddingTop: '0.68rem',
+                    marginTop: '0.2rem',
+                    borderTop: isDark ? '1px dashed rgba(255, 255, 255, 0.1)' : '1px dashed rgba(15, 23, 42, 0.1)',
+                  }}
+                >
+                  <span style={{ color: isDark ? '#ffffff' : '#0f172a', fontWeight: 800, fontSize: '0.88rem' }}>Total Paid</span>
+                  <span style={{ fontFamily: 'Plus Jakarta Sans', fontWeight: 900, fontSize: '1.22rem', color: '#10b981' }}>
+                    ₦{Number(purchaseSuccess.amount || 0).toLocaleString()}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            {/* Action Buttons */}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
+              <button
+                type="button"
+                onClick={() =>
+                  navigate(
+                    purchaseSuccess.orderId ? `/order-tracking/${purchaseSuccess.orderId}` : '/order-tracking',
+                    { replace: true }
+                  )
+                }
+                style={{
+                  width: '100%',
+                  padding: '0.95rem 1.2rem',
+                  borderRadius: '16px',
+                  background: '#F5B942',
+                  color: '#0C0E14',
+                  border: 'none',
+                  fontFamily: 'Plus Jakarta Sans',
+                  fontWeight: 800,
+                  fontSize: '0.92rem',
+                  cursor: 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: '0.5rem',
+                  boxShadow: '0 8px 22px rgba(245, 185, 66, 0.25)',
+                }}
+              >
+                <PackageCheck size={18} />
+                <span>Track My Order</span>
+                <ArrowRight size={16} />
+              </button>
+
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.6rem' }}>
+                <button
+                  type="button"
+                  onClick={() => navigate('/store', { replace: true })}
+                  style={{
+                    padding: '0.8rem 0.75rem',
+                    borderRadius: '14px',
+                    background: isDark ? 'rgba(255, 255, 255, 0.05)' : '#f1f5f9',
+                    border: isDark ? '1px solid rgba(255, 255, 255, 0.09)' : '1px solid rgba(15, 23, 42, 0.08)',
+                    color: isDark ? '#ffffff' : '#0f172a',
+                    fontFamily: 'Plus Jakarta Sans',
+                    fontWeight: 700,
+                    fontSize: '0.82rem',
+                    cursor: 'pointer',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: '0.35rem',
+                  }}
+                >
+                  <ShoppingBag size={15} />
+                  <span>Shop More</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => navigate('/customer-dashboard', { replace: true })}
+                  style={{
+                    padding: '0.8rem 0.75rem',
+                    borderRadius: '14px',
+                    background: isDark ? 'rgba(255, 255, 255, 0.05)' : '#f1f5f9',
+                    border: isDark ? '1px solid rgba(255, 255, 255, 0.09)' : '1px solid rgba(15, 23, 42, 0.08)',
+                    color: isDark ? '#ffffff' : '#0f172a',
+                    fontFamily: 'Plus Jakarta Sans',
+                    fontWeight: 700,
+                    fontSize: '0.82rem',
+                    cursor: 'pointer',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: '0.35rem',
+                  }}
+                >
+                  <span>Dashboard</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </PageContainer>
+    );
+  }
+
   return (
     <PageContainer title="Secure Checkout Payment" showBack={true}>
       <div style={{ maxWidth: '460px', margin: '0 auto', paddingBottom: 'calc(6.5rem + env(safe-area-inset-bottom, 0px))' }}>
         
         {/* Order Summary Box */}
         <div
+          className="keep-white"
           style={{
             background: 'linear-gradient(135deg, #151822 0%, #0C0E14 100%)',
             borderRadius: '24px',
@@ -336,7 +713,7 @@ export const Payment = () => {
               <span style={{ fontSize: '0.65rem', fontFamily: 'Plus Jakarta Sans', fontWeight: 800, color: '#F5B942', textTransform: 'uppercase', letterSpacing: '0.1em' }}>
                 SUMMARY RECEIPT
               </span>
-              <h3 style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '1.1rem', fontWeight: 800, margin: '0.25rem 0 0', color: 'var(--color-text-primary, #FFFFFF)' }}>
+              <h3 style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '1.1rem', fontWeight: 800, margin: '0.25rem 0 0', color: '#FFFFFF' }}>
                 {displayTitle}
               </h3>
               <p style={{ color: '#9AA2B3', fontSize: '0.78rem', margin: '0.2rem 0 0' }}>
@@ -384,8 +761,8 @@ export const Payment = () => {
 
         {/* ── METHOD 1: ATELIER DIGITAL WALLET ── */}
         {activeMethod === 'wallet' && (
-          <div style={{ background: '#151822', borderRadius: '24px', padding: '1.35rem', border: '1px solid rgba(255,255,255,0.06)' }}>
-            <div style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(245,185,66,0.2)', borderRadius: '18px', padding: '1.15rem', marginBottom: '1.25rem' }}>
+          <div style={{ background: 'var(--color-surface, #151822)', borderRadius: '24px', padding: '1.35rem', border: '1px solid var(--color-border, rgba(255,255,255,0.06))' }}>
+            <div style={{ background: 'var(--color-card-surface, rgba(255,255,255,0.04))', border: '1px solid rgba(245,185,66,0.28)', borderRadius: '18px', padding: '1.15rem', marginBottom: '1.25rem' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem' }}>
                 <span style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '0.8rem', fontWeight: 700, color: '#9AA2B3', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
                   <Wallet size={15} color="#F5B942" /> Atelier Wallet Balance
