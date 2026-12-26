@@ -7,6 +7,8 @@ export const SplashScreen = () => {
       style={{
         position: 'fixed',
         inset: 0,
+        width: '100%',
+        minHeight: '100dvh',
         background: 'var(--color-bg, #07080b)',
         color: 'var(--color-text-primary, #ffffff)',
         zIndex: 5000,
@@ -14,7 +16,11 @@ export const SplashScreen = () => {
         flexDirection: 'column',
         alignItems: 'center',
         justifyContent: 'center',
-        padding: '2rem',
+        padding:
+          'calc(1.25rem + env(safe-area-inset-top, 0px)) 1.25rem calc(1.25rem + env(safe-area-inset-bottom, 0px))',
+        boxSizing: 'border-box',
+        overscrollBehavior: 'contain',
+        touchAction: 'none',
         textAlign: 'center',
       }}
     >

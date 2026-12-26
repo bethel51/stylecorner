@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { PageContainer } from '../components/common/PageContainer';
 import { OptimizedImage } from '../components/common/OptimizedImage';
+import { StyleCornerLoadingOverlay } from '../components/common/StyleCornerLoader';
 import { useCart } from '../context/CartContext';
 import { useAuth } from '../context/AuthContext';
 import { formatUserAddress } from '../utils/locations';
@@ -104,6 +105,8 @@ export const Cart = () => {
         sessionStorage.removeItem('sc_pending_booking_title');
       } catch (_) {}
 
+      // Smooth 1.6s transition into secure checkout
+      await new Promise((r) => setTimeout(r, 1600));
       showToast('Proceeding to payment...', 'success');
       navigate('/payment', {
         state: {
@@ -438,6 +441,12 @@ export const Cart = () => {
         )}
 
       </div>
+      <StyleCornerLoadingOverlay
+        visible={submitting}
+        label="StyleCorner"
+        sublabel="Securing your order checkout..."
+        durationMs={1600}
+      />
     </PageContainer>
   );
 };

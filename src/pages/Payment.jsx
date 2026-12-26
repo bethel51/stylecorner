@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { Wallet, CreditCard, Landmark, ShieldCheck, CheckCircle2, Lock, Plus, Sparkles, PackageCheck, ArrowRight, ShoppingBag, CalendarCheck } from 'lucide-react';
 import { PageContainer } from '../components/common/PageContainer';
+import { StyleCornerLoadingOverlay } from '../components/common/StyleCornerLoader';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
 import { useTheme } from '../context/ThemeContext';
@@ -112,6 +113,7 @@ export const Payment = () => {
 
   // Unified Purchase & Booking Thank-You Confirmation State
   const [paymentSuccess, setPaymentSuccess] = useState(null);
+  const [verifyingPayment, setVerifyingPayment] = useState(false);
 
   const showSuccessThankYouScreen = ({ res = null, reference = null, paymentMethod = 'Paystack', type = 'order' } = {}) => {
     const isBkg = type === 'booking';
@@ -161,6 +163,8 @@ export const Payment = () => {
       return;
     }
     setSubmitting(true);
+    setVerifyingPayment(true);
+    const startMs = Date.now();
     try {
       const res = await api.verifyPaystackPayment({
         reference: cleanRef,
@@ -170,6 +174,8 @@ export const Payment = () => {
         orderData: effectiveOrderData,
         amount,
       });
+      const remaining = Math.max(0, 1650 - (Date.now() - startMs));
+      if (remaining > 0) await new Promise((r) => setTimeout(r, remaining));
       if (isOrder) clearCart();
       clearPendingCheckoutStorage();
       try {
@@ -185,6 +191,7 @@ export const Payment = () => {
     } catch (err) {
       showToast(err.message || 'Payment verification failed. Please check the reference or contact support.', 'error');
     } finally {
+      setVerifyingPayment(false);
       setSubmitting(false);
     }
   };
@@ -208,6 +215,8 @@ export const Payment = () => {
     }
 
     setSubmitting(true);
+    setVerifyingPayment(true);
+    const startMs = Date.now();
     try {
       const res = await api.payWithWallet(
         amount,
@@ -219,6 +228,8 @@ export const Payment = () => {
           orderData: effectiveOrderData,
         }
       );
+      const remaining = Math.max(0, 1650 - (Date.now() - startMs));
+      if (remaining > 0) await new Promise((r) => setTimeout(r, remaining));
       if (isOrder) clearCart();
       clearPendingCheckoutStorage();
       if (isBooking) {
@@ -231,6 +242,7 @@ export const Payment = () => {
     } catch (err) {
       showToast(err.message || 'Payment failed', 'error');
     } finally {
+      setVerifyingPayment(false);
       setSubmitting(false);
     }
   };
@@ -258,6 +270,8 @@ export const Payment = () => {
         ref: prefix + Date.now() + '-' + Math.floor(Math.random() * 1000),
         callback: function(response) {
           (async () => {
+            setVerifyingPayment(true);
+            const startMs = Date.now();
             try {
               const res = await api.verifyPaystackPayment({
                 reference: response.reference,
@@ -268,6 +282,8 @@ export const Payment = () => {
                 isTopup,
                 amount
               });
+              const remaining = Math.max(0, 1650 - (Date.now() - startMs));
+              if (remaining > 0) await new Promise((r) => setTimeout(r, remaining));
               if (isOrder) clearCart();
               clearPendingCheckoutStorage();
               if (isTopup) {
@@ -283,6 +299,8 @@ export const Payment = () => {
             } catch (err) {
               showToast(err.message || 'Payment verification failed', 'error');
               setSubmitting(false);
+            } finally {
+              setVerifyingPayment(false);
             }
           })();
         },
@@ -1113,6 +1131,12 @@ export const Payment = () => {
           </div>
         </div>
       )}
+      <StyleCornerLoadingOverlay
+        visible={verifyingPayment}
+        label="StyleCorner"
+        sublabel="Verifying & confirming payment..."
+        durationMs={1650}
+      />
     </PageContainer>
   );
 };

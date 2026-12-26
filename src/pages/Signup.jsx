@@ -19,6 +19,7 @@ import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import { api } from '../services/api';
 import { PageContainer } from '../components/common/PageContainer';
+import { StyleCornerLoadingOverlay } from '../components/common/StyleCornerLoader';
 
 const EXPERT_SERVICES = [
   {
@@ -156,6 +157,7 @@ export const Signup = () => {
     }
 
     const typedAddress = businessAddress.trim();
+    const startMs = Date.now();
     setSubmitting(true);
     try {
       await register({
@@ -176,6 +178,8 @@ export const Signup = () => {
         location: typedAddress,
         referralCode: referralCode.trim(),
       });
+      const remaining = Math.max(0, 1650 - (Date.now() - startMs));
+      if (remaining > 0) await new Promise((r) => setTimeout(r, remaining));
       showToast('Registration successful! Check your email for OTP code.', 'success');
       navigate(`/verify?email=${encodeURIComponent(form.email.trim())}`);
     } catch (err) {
@@ -767,6 +771,12 @@ export const Signup = () => {
           </p>
         </div>
       </div>
+      <StyleCornerLoadingOverlay
+        visible={submitting}
+        label="StyleCorner"
+        sublabel="Creating your StyleCorner account..."
+        durationMs={1650}
+      />
     </PageContainer>
   );
 };

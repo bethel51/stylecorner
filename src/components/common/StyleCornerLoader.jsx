@@ -260,17 +260,24 @@ export const StyleCornerLoader = ({
   const cfg = SIZES[size] || SIZES.md;
   const isDefaultBrand = !label || label === 'StyleCorner' || label === 'Style Corner';
   const isDeterminate = typeof durationMs === 'number' && durationMs > 0;
+  const mobileSafeMinHeight =
+    typeof minHeight === 'string' && minHeight.endsWith('vh') && !minHeight.endsWith('dvh')
+      ? minHeight.replace(/vh$/, 'dvh')
+      : minHeight;
 
   return (
     <div
       style={{
-        minHeight: inline ? undefined : minHeight,
+        width: '100%',
+        maxWidth: '100%',
+        boxSizing: 'border-box',
+        minHeight: inline ? undefined : mobileSafeMinHeight,
         display: 'flex',
         flexDirection: 'column',
         alignItems: 'center',
         justifyContent: 'center',
         gap: '0.85rem',
-        padding: inline ? '0.9rem 0.5rem' : '2rem 1rem',
+        padding: inline ? '0.9rem 0.5rem' : '1.5rem 1rem',
         animation: 'scCrispEnter 0.2s cubic-bezier(0.22, 1, 0.36, 1)',
         willChange: 'opacity, transform',
       }}
@@ -315,10 +322,12 @@ export const StyleCornerLoader = ({
                 fontFamily: 'Plus Jakarta Sans, sans-serif',
                 fontSize: cfg.subSize,
                 fontWeight: 700,
-                letterSpacing: '0.18em',
+                letterSpacing: '0.16em',
                 textTransform: 'uppercase',
                 color: isDark ? '#94a3b8' : '#64748b',
-                lineHeight: 1.35,
+                lineHeight: 1.4,
+                maxWidth: '280px',
+                wordBreak: 'break-word',
               }}
             >
               {sublabel}
@@ -371,6 +380,52 @@ export const StyleCornerLoader = ({
           )}
         </div>
       )}
+    </div>
+  );
+};
+
+export const StyleCornerLoadingOverlay = ({
+  visible = false,
+  label = 'StyleCorner',
+  sublabel = 'Please wait...',
+  durationMs = 1650,
+  size = 'lg',
+}) => {
+  const { isDark } = useTheme();
+
+  if (!visible) return null;
+
+  return (
+    <div
+      role="status"
+      aria-live="polite"
+      style={{
+        position: 'fixed',
+        inset: 0,
+        width: '100%',
+        minHeight: '100dvh',
+        zIndex: 999985,
+        background: isDark ? 'rgba(7, 8, 11, 0.92)' : 'rgba(248, 249, 252, 0.94)',
+        backdropFilter: 'blur(14px)',
+        WebkitBackdropFilter: 'blur(14px)',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        padding:
+          'calc(1.25rem + env(safe-area-inset-top, 0px)) 1.25rem calc(1.25rem + env(safe-area-inset-bottom, 0px))',
+        boxSizing: 'border-box',
+        overscrollBehavior: 'contain',
+        touchAction: 'none',
+      }}
+    >
+      <StyleCornerLoader
+        size={size}
+        label={label}
+        sublabel={sublabel}
+        showBar={true}
+        durationMs={durationMs}
+        inline={true}
+      />
     </div>
   );
 };

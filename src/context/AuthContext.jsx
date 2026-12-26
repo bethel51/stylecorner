@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { CheckCircle2, AlertTriangle, Info } from 'lucide-react';
 import { api } from '../services/api';
+import { StyleCornerLoadingOverlay } from '../components/common/StyleCornerLoader';
 
 const AuthContext = createContext();
 
@@ -9,6 +10,7 @@ export const AuthProvider = ({ children }) => {
   const [token, setToken] = useState(localStorage.getItem('token') || null);
   const [loading, setLoading] = useState(true);
   const [toast, setToast] = useState(null);
+  const [authOverlay, setAuthOverlay] = useState(null);
   // Tracks if user was set directly (login/verifyOtp) so we skip redundant fetchUser
   const userSetDirectly = React.useRef(false);
   const isInitialBoot = React.useRef(true);
@@ -89,22 +91,36 @@ export const AuthProvider = ({ children }) => {
   }, [token]);
 
   const login = async (email, password, role) => {
-    const data = await api.login({ email, password, role });
-    userSetDirectly.current = true;
-    localStorage.setItem('token', data.token);
-    localStorage.setItem('mockUser', JSON.stringify(data.user));
-    setToken(data.token);
-    setUser(data.user);
-    showToast(`Welcome back, ${data.user?.firstname || 'User'}!`, 'success');
-    return data.user;
+    const startMs = Date.now();
+    setAuthOverlay({ sublabel: 'Signing into your atelier...', durationMs: 1650 });
+    try {
+      const data = await api.login({ email, password, role });
+      const remaining = Math.max(0, 1650 - (Date.now() - startMs));
+      if (remaining > 0) await new Promise((r) => setTimeout(r, remaining));
+      userSetDirectly.current = true;
+      localStorage.setItem('token', data.token);
+      localStorage.setItem('mockUser', JSON.stringify(data.user));
+      setToken(data.token);
+      setUser(data.user);
+      showToast(`Welcome back, ${data.user?.firstname || 'User'}!`, 'success');
+      return data.user;
+    } finally {
+      setAuthOverlay(null);
+    }
   };
 
-  const logout = (silent = false) => {
+  const logout = async (silent = false) => {
+    const isSilent = silent === true;
+    if (!isSilent) {
+      setAuthOverlay({ sublabel: 'Signing out safely...', durationMs: 1600 });
+      await new Promise((r) => setTimeout(r, 1600));
+    }
     localStorage.removeItem('token');
     localStorage.removeItem('mockUser');
     setToken(null);
     setUser(null);
-    if (!silent) {
+    setAuthOverlay(null);
+    if (!isSilent) {
       showToast('Signed out successfully', 'accent');
     }
   };
@@ -114,14 +130,22 @@ export const AuthProvider = ({ children }) => {
   };
 
   const verifyOtp = async (email, code) => {
-    const data = await api.verifyOtp(email, code);
-    userSetDirectly.current = true;
-    localStorage.setItem('token', data.token);
-    localStorage.setItem('mockUser', JSON.stringify(data.user));
-    setToken(data.token);
-    setUser(data.user);
-    showToast('Account verified successfully!', 'success');
-    return data.user;
+    const startMs = Date.now();
+    setAuthOverlay({ sublabel: 'Verifying & unlocking dashboard...', durationMs: 1650 });
+    try {
+      const data = await api.verifyOtp(email, code);
+      const remaining = Math.max(0, 1650 - (Date.now() - startMs));
+      if (remaining > 0) await new Promise((r) => setTimeout(r, remaining));
+      userSetDirectly.current = true;
+      localStorage.setItem('token', data.token);
+      localStorage.setItem('mockUser', JSON.stringify(data.user));
+      setToken(data.token);
+      setUser(data.user);
+      showToast('Account verified successfully!', 'success');
+      return data.user;
+    } finally {
+      setAuthOverlay(null);
+    }
   };
 
   const updateProfile = async (profileData) => {
@@ -218,6 +242,12 @@ export const AuthProvider = ({ children }) => {
       }}
     >
       {children}
+      <StyleCornerLoadingOverlay
+        visible={!!authOverlay}
+        label="StyleCorner"
+        sublabel={authOverlay?.sublabel || 'Loading...'}
+        durationMs={authOverlay?.durationMs || 1650}
+      />
       {toast && (
         <div className="app-toast">
           {toast.type === 'success' ? (

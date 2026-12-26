@@ -24,7 +24,7 @@ import { api } from '../services/api';
 import { PageContainer } from '../components/common/PageContainer';
 import { OptimizedImage } from '../components/common/OptimizedImage';
 import { Avatar } from '../components/common/Avatar';
-import { StyleCornerLoader } from '../components/common/StyleCornerLoader';
+import { StyleCornerLoader, StyleCornerLoadingOverlay } from '../components/common/StyleCornerLoader';
 import { isSameLga, isSameState, isMatchingAddress, formatUserAddress } from '../utils/locations';
 import {
   getServiceCategory,
@@ -607,6 +607,8 @@ export const Booking = () => {
         sessionStorage.removeItem('sc_pending_order_title');
       } catch (_) {}
 
+      // Smooth 1.6s transition before entering checkout
+      await new Promise((r) => setTimeout(r, 1600));
       showToast('Slot selected! Complete payment to submit your booking.', 'success');
       navigate('/payment', {
         state: {
@@ -1899,6 +1901,12 @@ export const Booking = () => {
         )}
 
       </div>
+      <StyleCornerLoadingOverlay
+        visible={submitting}
+        label="StyleCorner"
+        sublabel="Preparing your booking checkout..."
+        durationMs={1600}
+      />
     </PageContainer>
   );
 };

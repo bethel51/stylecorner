@@ -824,7 +824,7 @@ export const AdminDashboard = () => {
             <Home size={14} /> Public Site
           </button>
           <button
-            onClick={() => { logout(); navigate('/login'); }}
+            onClick={async () => { await logout(); navigate('/login'); }}
             style={{
               display: 'flex', alignItems: 'center', gap: '0.6rem',
               padding: '0.65rem 0.85rem', borderRadius: '10px', width: '100%',
