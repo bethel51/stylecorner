@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { Wallet, CreditCard, Landmark, ShieldCheck, CheckCircle2, Lock, Plus, Sparkles, PackageCheck, ArrowRight, ShoppingBag } from 'lucide-react';
+import { Wallet, CreditCard, Landmark, ShieldCheck, CheckCircle2, Lock, Plus, Sparkles, PackageCheck, ArrowRight, ShoppingBag, CalendarCheck } from 'lucide-react';
 import { PageContainer } from '../components/common/PageContainer';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
@@ -110,20 +110,27 @@ export const Payment = () => {
   const [expiry, setExpiry] = useState('');
   const [cvv, setCvv] = useState('');
 
-  // Store Item Purchase Thank-You Confirmation State
-  const [purchaseSuccess, setPurchaseSuccess] = useState(null);
+  // Unified Purchase & Booking Thank-You Confirmation State
+  const [paymentSuccess, setPaymentSuccess] = useState(null);
 
-  const showStoreThankYouScreen = ({ res = null, reference = null, paymentMethod = 'Paystack' } = {}) => {
-    setPurchaseSuccess({
-      orderId: res?.orderId || res?.order?._id || effectiveOrderId || null,
+  const showSuccessThankYouScreen = ({ res = null, reference = null, paymentMethod = 'Paystack', type = 'order' } = {}) => {
+    const isBkg = type === 'booking';
+    setPaymentSuccess({
+      type: isBkg ? 'booking' : 'order',
+      orderId: !isBkg ? (res?.orderId || res?.order?._id || effectiveOrderId || null) : null,
+      bookingId: isBkg ? (res?.bookingId || res?.booking?._id || effectiveBookingId || null) : null,
       reference: res?.reference || reference || null,
       amount,
-      itemsDescription:
-        effectiveOrderData?.item ||
-        checkoutData.description ||
-        displayTitle ||
-        'Atelier Store Order',
-      deliveryAddress: effectiveOrderData?.address || '',
+      itemsDescription: isBkg
+        ? (effectiveBookingData?.service || checkoutData.description || displayTitle || 'Atelier Service Booking')
+        : (effectiveOrderData?.item || checkoutData.description || displayTitle || 'Atelier Store Order'),
+      specialistName: isBkg ? (effectiveBookingData?.stylist || '') : '',
+      appointmentSchedule: isBkg && effectiveBookingData?.date
+        ? `${effectiveBookingData.date}${effectiveBookingData?.time ? ` • ${effectiveBookingData.time}` : ''}`
+        : '',
+      deliveryAddress: isBkg
+        ? (effectiveBookingData?.address || effectiveBookingData?.location || '')
+        : (effectiveOrderData?.address || ''),
       paymentMethod,
       paidAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
     });
@@ -169,11 +176,11 @@ export const Payment = () => {
         window.history.replaceState({}, document.title, window.location.pathname);
       } catch (e) {}
       if (isBooking) {
-        showToast('🎉 Booking payment verified via Paystack! Request sent to specialist to accept.', 'success');
-        navigate('/customer-dashboard', { replace: true });
+        showToast('🎉 Booking payment verified via Paystack! Request sent to specialist.', 'success');
+        showSuccessThankYouScreen({ res, reference: cleanRef, paymentMethod: 'Paystack', type: 'booking' });
       } else {
         showToast('🎉 Payment verified completely! Thank you for your purchase.', 'success');
-        showStoreThankYouScreen({ res, reference: cleanRef, paymentMethod: 'Paystack' });
+        showSuccessThankYouScreen({ res, reference: cleanRef, paymentMethod: 'Paystack', type: 'order' });
       }
     } catch (err) {
       showToast(err.message || 'Payment verification failed. Please check the reference or contact support.', 'error');
@@ -216,10 +223,10 @@ export const Payment = () => {
       clearPendingCheckoutStorage();
       if (isBooking) {
         showToast('Payment verified! Request sent to specialist to accept.', 'success');
-        navigate('/customer-dashboard', { replace: true });
+        showSuccessThankYouScreen({ res, reference: res?.reference, paymentMethod: 'Atelier Wallet', type: 'booking' });
       } else {
         showToast('Order payment verified via Atelier Wallet! 🎉', 'success');
-        showStoreThankYouScreen({ res, reference: res?.reference, paymentMethod: 'Atelier Wallet' });
+        showSuccessThankYouScreen({ res, reference: res?.reference, paymentMethod: 'Atelier Wallet', type: 'order' });
       }
     } catch (err) {
       showToast(err.message || 'Payment failed', 'error');
@@ -268,10 +275,10 @@ export const Payment = () => {
                 navigate('/wallet', { replace: true });
               } else if (isBooking) {
                 showToast('🎉 Booking payment verified via Paystack! Request sent to specialist to accept.', 'success');
-                navigate('/customer-dashboard', { replace: true });
+                showSuccessThankYouScreen({ res, reference: response.reference, paymentMethod: 'Paystack', type: 'booking' });
               } else {
                 showToast('Order payment verified via Paystack! Sent to store admin. 🎉', 'success');
-                showStoreThankYouScreen({ res, reference: response.reference, paymentMethod: 'Paystack' });
+                showSuccessThankYouScreen({ res, reference: response.reference, paymentMethod: 'Paystack', type: 'order' });
               }
             } catch (err) {
               showToast(err.message || 'Payment verification failed', 'error');
@@ -346,15 +353,17 @@ export const Payment = () => {
     }
   };
 
-  if (purchaseSuccess) {
-    const shortOrderCode = purchaseSuccess.orderId
-      ? `#SC-${String(purchaseSuccess.orderId).slice(-6).toUpperCase()}`
-      : purchaseSuccess.reference
-      ? `#${String(purchaseSuccess.reference).slice(-8).toUpperCase()}`
+  if (paymentSuccess) {
+    const isBookingReceipt = paymentSuccess.type === 'booking';
+    const rawCodeId = paymentSuccess.bookingId || paymentSuccess.orderId;
+    const shortReceiptCode = rawCodeId
+      ? `#SC-${String(rawCodeId).slice(-6).toUpperCase()}`
+      : paymentSuccess.reference
+      ? `#${String(paymentSuccess.reference).slice(-8).toUpperCase()}`
       : 'CONFIRMED';
 
     return (
-      <PageContainer title="Order Confirmed" showBack={false}>
+      <PageContainer title={isBookingReceipt ? 'Booking Confirmed' : 'Order Confirmed'} showBack={false}>
         <style>{`
           @keyframes scThankYouFadeUp {
             from { opacity: 0; transform: translate3d(0, 14px, 0) scale(0.97); }
@@ -487,7 +496,8 @@ export const Payment = () => {
                 marginBottom: '0.85rem',
               }}
             >
-              <ShieldCheck size={13} /> Payment Verified & Complete
+              <ShieldCheck size={13} />
+              <span>{isBookingReceipt ? 'Booking Paid & Escrow Protected' : 'Payment Verified & Complete'}</span>
             </div>
 
             {/* Thank You Headline */}
@@ -502,7 +512,7 @@ export const Payment = () => {
                 lineHeight: 1.2,
               }}
             >
-              Thank You for Your Purchase!
+              {isBookingReceipt ? 'Thank You! Booking Paid' : 'Thank You for Your Purchase!'}
             </h1>
 
             <p
@@ -514,7 +524,9 @@ export const Payment = () => {
                 lineHeight: 1.55,
               }}
             >
-              Your order has been paid completely and dispatched to our atelier team. You can track live delivery progress anytime.
+              {isBookingReceipt
+                ? 'Your payment is secured and your appointment request has been sent to your specialist to accept.'
+                : 'Your order has been paid completely and dispatched to our atelier team. You can track live delivery progress anytime.'}
             </p>
 
             {/* Clean Receipt Breakdown Card */}
@@ -539,7 +551,7 @@ export const Payment = () => {
                 }}
               >
                 <span style={{ fontSize: '0.72rem', fontWeight: 800, color: isDark ? '#94a3b8' : '#64748b', letterSpacing: '0.08em', textTransform: 'uppercase' }}>
-                  Order Receipt
+                  {isBookingReceipt ? 'Booking Receipt' : 'Order Receipt'}
                 </span>
                 <span
                   style={{
@@ -551,39 +563,61 @@ export const Payment = () => {
                     borderRadius: '999px',
                   }}
                 >
-                  {shortOrderCode}
+                  {shortReceiptCode}
                 </span>
               </div>
 
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.62rem', fontSize: '0.82rem' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', gap: '0.75rem', alignItems: 'flex-start' }}>
-                  <span style={{ color: isDark ? '#94a3b8' : '#64748b', flexShrink: 0 }}>Items</span>
+                  <span style={{ color: isDark ? '#94a3b8' : '#64748b', flexShrink: 0 }}>
+                    {isBookingReceipt ? 'Service' : 'Items'}
+                  </span>
                   <span style={{ color: isDark ? '#f8fafc' : '#0f172a', fontWeight: 700, textAlign: 'right', lineHeight: 1.35 }}>
-                    {purchaseSuccess.itemsDescription}
+                    {paymentSuccess.itemsDescription}
                   </span>
                 </div>
 
-                <div style={{ display: 'flex', justifyContent: 'space-between', gap: '0.75rem', alignItems: 'center' }}>
-                  <span style={{ color: isDark ? '#94a3b8' : '#64748b' }}>Payment Method</span>
-                  <span style={{ color: isDark ? '#f8fafc' : '#0f172a', fontWeight: 700 }}>
-                    {purchaseSuccess.paymentMethod}
-                  </span>
-                </div>
-
-                {purchaseSuccess.deliveryAddress && (
-                  <div style={{ display: 'flex', justifyContent: 'space-between', gap: '0.75rem', alignItems: 'flex-start' }}>
-                    <span style={{ color: isDark ? '#94a3b8' : '#64748b', flexShrink: 0 }}>Delivery To</span>
-                    <span style={{ color: isDark ? '#cbd5e1' : '#334155', fontWeight: 600, textAlign: 'right', lineHeight: 1.35 }}>
-                      {purchaseSuccess.deliveryAddress}
+                {paymentSuccess.specialistName && (
+                  <div style={{ display: 'flex', justifyContent: 'space-between', gap: '0.75rem', alignItems: 'center' }}>
+                    <span style={{ color: isDark ? '#94a3b8' : '#64748b' }}>Specialist</span>
+                    <span style={{ color: isDark ? '#f8fafc' : '#0f172a', fontWeight: 700 }}>
+                      {paymentSuccess.specialistName}
                     </span>
                   </div>
                 )}
 
-                {purchaseSuccess.reference && (
+                {paymentSuccess.appointmentSchedule && (
+                  <div style={{ display: 'flex', justifyContent: 'space-between', gap: '0.75rem', alignItems: 'center' }}>
+                    <span style={{ color: isDark ? '#94a3b8' : '#64748b' }}>Schedule</span>
+                    <span style={{ color: isDark ? '#f8fafc' : '#0f172a', fontWeight: 700 }}>
+                      {paymentSuccess.appointmentSchedule}
+                    </span>
+                  </div>
+                )}
+
+                <div style={{ display: 'flex', justifyContent: 'space-between', gap: '0.75rem', alignItems: 'center' }}>
+                  <span style={{ color: isDark ? '#94a3b8' : '#64748b' }}>Payment Method</span>
+                  <span style={{ color: isDark ? '#f8fafc' : '#0f172a', fontWeight: 700 }}>
+                    {paymentSuccess.paymentMethod}
+                  </span>
+                </div>
+
+                {paymentSuccess.deliveryAddress && (
+                  <div style={{ display: 'flex', justifyContent: 'space-between', gap: '0.75rem', alignItems: 'flex-start' }}>
+                    <span style={{ color: isDark ? '#94a3b8' : '#64748b', flexShrink: 0 }}>
+                      {isBookingReceipt ? 'Location' : 'Delivery To'}
+                    </span>
+                    <span style={{ color: isDark ? '#cbd5e1' : '#334155', fontWeight: 600, textAlign: 'right', lineHeight: 1.35 }}>
+                      {paymentSuccess.deliveryAddress}
+                    </span>
+                  </div>
+                )}
+
+                {paymentSuccess.reference && (
                   <div style={{ display: 'flex', justifyContent: 'space-between', gap: '0.75rem', alignItems: 'center' }}>
                     <span style={{ color: isDark ? '#94a3b8' : '#64748b' }}>Reference</span>
                     <span style={{ color: isDark ? '#cbd5e1' : '#475569', fontWeight: 600, fontFamily: 'monospace', fontSize: '0.76rem' }}>
-                      {purchaseSuccess.reference}
+                      {paymentSuccess.reference}
                     </span>
                   </div>
                 )}
@@ -600,7 +634,7 @@ export const Payment = () => {
                 >
                   <span style={{ color: isDark ? '#ffffff' : '#0f172a', fontWeight: 800, fontSize: '0.88rem' }}>Total Paid</span>
                   <span style={{ fontFamily: 'Plus Jakarta Sans', fontWeight: 900, fontSize: '1.22rem', color: '#10b981' }}>
-                    ₦{Number(purchaseSuccess.amount || 0).toLocaleString()}
+                    ₦{Number(paymentSuccess.amount || 0).toLocaleString()}
                   </span>
                 </div>
               </div>
@@ -610,12 +644,16 @@ export const Payment = () => {
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
               <button
                 type="button"
-                onClick={() =>
-                  navigate(
-                    purchaseSuccess.orderId ? `/order-tracking/${purchaseSuccess.orderId}` : '/order-tracking',
-                    { replace: true }
-                  )
-                }
+                onClick={() => {
+                  if (isBookingReceipt) {
+                    navigate('/my-bookings', { replace: true });
+                  } else {
+                    navigate(
+                      paymentSuccess.orderId ? `/order-tracking/${paymentSuccess.orderId}` : '/order-tracking',
+                      { replace: true }
+                    );
+                  }
+                }}
                 style={{
                   width: '100%',
                   padding: '0.95rem 1.2rem',
@@ -634,15 +672,15 @@ export const Payment = () => {
                   boxShadow: '0 8px 22px rgba(245, 185, 66, 0.25)',
                 }}
               >
-                <PackageCheck size={18} />
-                <span>Track My Order</span>
+                {isBookingReceipt ? <CalendarCheck size={18} /> : <PackageCheck size={18} />}
+                <span>{isBookingReceipt ? 'View My Bookings' : 'Track My Order'}</span>
                 <ArrowRight size={16} />
               </button>
 
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.6rem' }}>
                 <button
                   type="button"
-                  onClick={() => navigate('/store', { replace: true })}
+                  onClick={() => navigate(isBookingReceipt ? '/services' : '/store', { replace: true })}
                   style={{
                     padding: '0.8rem 0.75rem',
                     borderRadius: '14px',
@@ -659,8 +697,8 @@ export const Payment = () => {
                     gap: '0.35rem',
                   }}
                 >
-                  <ShoppingBag size={15} />
-                  <span>Shop More</span>
+                  {isBookingReceipt ? <Sparkles size={15} /> : <ShoppingBag size={15} />}
+                  <span>{isBookingReceipt ? 'Services' : 'Shop More'}</span>
                 </button>
 
                 <button

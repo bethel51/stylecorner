@@ -20,7 +20,6 @@ import { PageContainer } from '../components/common/PageContainer';
 import { useCart } from '../context/CartContext';
 import { useAuth } from '../context/AuthContext';
 import { isFavorite, toggleFavorite } from '../utils/favorites';
-import { CartSheet } from '../components/store/CartSheet';
 import { OptimizedImage } from '../components/common/OptimizedImage';
 import { StyleCornerLoader } from '../components/common/StyleCornerLoader';
 import { preloadRoute } from '../App';
@@ -130,7 +129,6 @@ export const ProductDetail = () => {
   const [loading, setLoading] = useState(true);
   const [selectedImage, setSelectedImage] = useState('');
   const [quantity, setQuantity] = useState(1);
-  const [showCartSheet, setShowCartSheet] = useState(false);
   const [allProducts, setAllProducts] = useState(DEFAULT_PRODUCTS);
   const [isWishlisted, setIsWishlisted] = useState(isFavorite(id));
 
@@ -668,8 +666,6 @@ export const ProductDetail = () => {
         </div>
 
       </div>
-
-      <CartSheet isOpen={showCartSheet} onClose={() => setShowCartSheet(false)} />
     </PageContainer>
   );
 };

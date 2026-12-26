@@ -28,7 +28,7 @@ const AdminDashboard = safeLazy(() =>
   import('../pages/AdminDashboard').then((m) => ({ default: m.AdminDashboard }))
 );
 
-// ── Minimal loader for the admin portal ──
+// ── Minimal light-mode loader for the admin portal ──
 const AdminLoader = () => (
   <div
     style={{
@@ -38,7 +38,7 @@ const AdminLoader = () => (
       alignItems: 'center',
       justifyContent: 'center',
       gap: '1rem',
-      background: 'linear-gradient(135deg, #0a0a0a 0%, #141414 100%)',
+      background: '#f4f6fb',
     }}
   >
     <div
@@ -46,15 +46,15 @@ const AdminLoader = () => (
         width: '64px',
         height: '64px',
         borderRadius: '18px',
-        background: 'rgba(212,175,55,0.12)',
-        border: '1.5px solid rgba(212,175,55,0.4)',
+        background: '#ffffff',
+        border: '1.5px solid rgba(212, 175, 55, 0.45)',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        boxShadow: '0 8px 24px rgba(212,175,55,0.2)',
+        boxShadow: '0 8px 24px rgba(15, 23, 42, 0.08)',
       }}
     >
-      <Shield size={28} color="#d4af37" />
+      <Shield size={28} color="#b4820a" />
     </div>
     <span
       style={{
@@ -63,7 +63,7 @@ const AdminLoader = () => (
         fontWeight: 700,
         letterSpacing: '0.14em',
         textTransform: 'uppercase',
-        color: 'rgba(212,175,55,0.7)',
+        color: '#475569',
       }}
     >
       Admin Portal
