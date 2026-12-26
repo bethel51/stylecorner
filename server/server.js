@@ -1515,6 +1515,7 @@ app.post('/api/ai/match-specialist', async (req, res) => {
       if (q.includes('lash') || q.includes('brow') || q.includes('lashes') || q.includes('brows')) return 'lash';
       if (q.includes('makeup') || q.includes('glam') || q.includes('bridal') || q.includes('beat')) return 'makeup';
       if (q.includes('wig') || q.includes('frontal') || q.includes('closure') || q.includes('melt') || q.includes('revamp')) return 'wig';
+      if (q.includes('tailor') || q.includes('sewing') || q.includes('alteration') || q.includes('bespoke') || q.includes('agbada') || q.includes('aso') || q.includes('dressmak') || q.includes('seamstress')) return 'tailor';
       return null;
     }
 
@@ -1533,7 +1534,8 @@ app.post('/api/ai/match-specialist', async (req, res) => {
         nail: ['nail', 'acrylic', 'gel', 'pedicure', 'manicure', 'biab', 'nail art'],
         lash: ['lash', 'lashes', 'brow', 'brows', 'volume', 'classic', 'hybrid', 'lamination'],
         makeup: ['makeup', 'glam', 'bridal', 'beat', 'contour', 'editorial'],
-        wig: ['wig', 'frontal', 'closure', 'lace', 'melt', 'revamp', 'wig installer']
+        wig: ['wig', 'frontal', 'closure', 'lace', 'melt', 'revamp', 'wig installer'],
+        tailor: ['tailor', 'tailoring', 'sewing', 'alteration', 'bespoke', 'agbada', 'aso ebi', 'dressmaker', 'seamstress', 'fitting']
       };
 
       const kws = craftKeywords[craft] || [];

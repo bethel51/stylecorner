@@ -1,4 +1,4 @@
-// Standard 6 Core Service Categories in StyleCorner Atelier
+// Standard 7 Core Service Categories in StyleCorner Atelier
 export const CORE_CATEGORIES = [
   'Lash Tech',
   'Nail Tech',
@@ -6,6 +6,7 @@ export const CORE_CATEGORIES = [
   'Barber',
   'Makeup Artist',
   'Wig Installer & Revamper',
+  'Tailor',
 ];
 
 // Map shorthand IDs / URL slugs / keywords to official Core Category Name
@@ -26,6 +27,18 @@ export const getServiceCategory = (serviceIdentifier) => {
   }
   if (s.includes('wig') || s.includes('frontal') || s.includes('closure') || s.includes('lace') || s.includes('revamp')) {
     return 'Wig Installer & Revamper';
+  }
+  if (
+    s.includes('tailor') ||
+    s.includes('bespoke') ||
+    s.includes('sewing') ||
+    s.includes('alteration') ||
+    s.includes('agbada') ||
+    s.includes('aso') ||
+    s.includes('dressmak') ||
+    s.includes('seamstress')
+  ) {
+    return 'Tailor';
   }
 
   // Fallback for general hair if not barber or wig
@@ -145,6 +158,22 @@ export const detectSpecialistCategories = (spec) => {
     detected.push('Wig Installer & Revamper');
   }
 
+  // 7. Tailor
+  if (
+    combinedText.includes('tailor') ||
+    combinedText.includes('tailoring') ||
+    combinedText.includes('bespoke') ||
+    combinedText.includes('sewing') ||
+    combinedText.includes('alteration') ||
+    combinedText.includes('agbada') ||
+    combinedText.includes('aso ebi') ||
+    combinedText.includes('dressmaker') ||
+    combinedText.includes('seamstress') ||
+    combinedText.includes('fitting')
+  ) {
+    detected.push('Tailor');
+  }
+
   return detected;
 };
 
@@ -179,6 +208,7 @@ export const specialistMatchesService = (specialist, serviceTitleOrCategory) => 
   if (targetLower.includes('barber') && (specText.includes('barber') || specText.includes('fade') || specText.includes('beard') || specText.includes('haircut') || specText.includes('grooming'))) return true;
   if (targetLower.includes('makeup') && (specText.includes('makeup') || specText.includes('glam') || specText.includes('beat'))) return true;
   if (targetLower.includes('wig') && (specText.includes('wig') || specText.includes('frontal') || specText.includes('lace') || specText.includes('revamp'))) return true;
+  if (targetLower.includes('tailor') && (specText.includes('tailor') || specText.includes('bespoke') || specText.includes('sewing') || specText.includes('alteration') || specText.includes('agbada') || specText.includes('dressmak'))) return true;
 
   return false;
 };

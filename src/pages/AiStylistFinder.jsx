@@ -83,6 +83,14 @@ const SERVICE_OPTIONS = [
     accent: '#a78bfa',
     tagline: 'HD lace melting, frontal install & custom revamp',
   },
+  {
+    id: 'tailor',
+    label: 'Tailor',
+    craftName: 'Tailor',
+    image: '/images/crafts/tailor.jpg',
+    accent: '#fb923c',
+    tagline: 'Bespoke native & corporate outfits, fittings & alterations',
+  },
 ];
 
 const LOOK_LEVELS = [
@@ -423,7 +431,7 @@ export const AiStylistFinder = () => {
     <PageContainer title="AI Style Concierge" showBack={true}>
       <SEOHead
         title="AI Style Concierge — Guided Specialist Matcher | StyleCorner"
-        description="Answer quick questions to match with ₦3,000-activated, verified beauty experts for Barbering, Braids, Nails, Lashes, Makeup, or Wig Installation."
+        description="Answer quick questions to match with ₦3,000-activated, verified experts for Barbering, Braids, Nails, Lashes, Makeup, Wig Installation, or Tailoring."
         canonicalPath="/ai-matcher"
       />
 

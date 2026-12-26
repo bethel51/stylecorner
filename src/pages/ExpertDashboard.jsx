@@ -290,6 +290,7 @@ export const ExpertDashboard = () => {
       'Barber',
       'Makeup Artist',
       'Wig Installer & Revamper',
+      'Tailor',
     ];
     try {
       const data = await api.getPortfolio();

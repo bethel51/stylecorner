@@ -25,6 +25,7 @@ export const AISpecialistMatcherSheet = ({ isOpen, onClose, onApplyMatch }) => {
     { id: 'skincare', label: 'Facials & Skincare', service: 'Skincare' },
     { id: 'makeup', label: 'Glam Makeup', service: 'Makeup' },
     { id: 'wig_install', label: 'Wig Installation & Revamp', service: 'Hair Styling' },
+    { id: 'tailor', label: 'Tailor & Bespoke Fitting', service: 'Tailor' },
   ];
 
   const vibes = [

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'style-corner-v95';
+const CACHE_NAME = 'style-corner-v96';
 const PRECACHE_ASSETS = [
   '/',
   '/index.html',
@@ -14,12 +14,14 @@ const PRECACHE_ASSETS = [
   '/images/categories/lashes.jpg',
   '/images/categories/makeup.jpg',
   '/images/categories/wigs.jpg',
+  '/images/categories/tailor.jpg',
   '/images/crafts/barber.jpg',
   '/images/crafts/hair_braider.jpg',
   '/images/crafts/lash_tech.jpg',
   '/images/crafts/makeup_artist.jpg',
   '/images/crafts/nail_tech.jpg',
-  '/images/crafts/wig_installer.jpg'
+  '/images/crafts/wig_installer.jpg',
+  '/images/crafts/tailor.jpg'
 ];
 
 // 1. Install Event — Pre-cache critical app shell and skip waiting immediately

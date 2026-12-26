@@ -91,6 +91,15 @@ const SERVICES = [
     desc: 'Lace melting, custom frontal install, deep washing & hot-comb revamp.',
     image: '/images/crafts/wig_installer.jpg',
   },
+  {
+    id: 'tailor',
+    title: 'Tailor & Bespoke Fitting',
+    category: 'Tailor',
+    tags: ['Tailor', 'Bespoke', 'Fashion', 'Alterations'],
+    duration: '120 mins',
+    desc: 'Bespoke native & corporate tailoring, measurements & outfit alterations.',
+    image: '/images/crafts/tailor.jpg',
+  },
 ];
 
 const serviceMatchesCategory = (s, cat) => {
@@ -132,6 +141,9 @@ const serviceMatchesCategory = (s, cat) => {
   }
   if (c === 'makeup') {
     return category.includes('makeup') || title.includes('makeup');
+  }
+  if (c === 'tailor') {
+    return category.includes('tailor') || title.includes('tailor') || desc.includes('tailor');
   }
   return category.includes(c) || title.includes(c);
 };
@@ -895,7 +907,7 @@ export const Booking = () => {
                 scrollbarWidth: 'none',
               }}
             >
-              {['All', 'Hair', 'Braids', 'Nails', 'Skincare', 'Makeup'].map((cat) => {
+              {['All', 'Hair', 'Braids', 'Nails', 'Skincare', 'Makeup', 'Tailor'].map((cat) => {
                 const count = SERVICES.filter((s) => serviceMatchesCategory(s, cat)).length;
                 const isCatActive = selectedCategory === cat;
                 return (

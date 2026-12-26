@@ -58,6 +58,12 @@ const EXPERT_SERVICES = [
     image: '/images/crafts/wig_installer.jpg',
     desc: 'Lace melting, custom frontal install & revamp',
   },
+  {
+    id: 'tailor',
+    label: 'Tailor',
+    image: '/images/crafts/tailor.jpg',
+    desc: 'Bespoke outfits, precision fittings & alterations',
+  },
 ];
 
 export const Signup = () => {

@@ -855,6 +855,7 @@ export const CustomerDashboard = () => {
               { label: 'Lashes', service: 'Lash Tech', image: '/images/categories/lashes.jpg' },
               { label: 'Makeup', service: 'Makeup Artist', image: '/images/categories/makeup.jpg' },
               { label: 'Wigs', service: 'Wig Installer', image: '/images/categories/wigs.jpg' },
+              { label: 'Tailor', service: 'Tailor', image: '/images/categories/tailor.jpg' },
             ].map((cat) => (
               <div
                 key={cat.label}

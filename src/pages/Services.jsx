@@ -73,6 +73,17 @@ const SERVICES_LIST = [
     color: '#a78bfa',
     bg: 'rgba(167,139,250,0.12)',
   },
+  {
+    id: 'tailor',
+    categoryKey: 'tailor',
+    categoryName: 'Tailor',
+    title: 'Tailor',
+    duration: '120 mins',
+    desc: 'Bespoke native & corporate outfits, precision measurements, alterations & custom fittings.',
+    image: '/images/crafts/tailor.jpg',
+    color: '#fb923c',
+    bg: 'rgba(251,146,60,0.12)',
+  },
 ];
 
 export const Services = () => {
@@ -157,7 +168,7 @@ export const Services = () => {
             Select Service Category
           </span>
           <span style={{ fontSize: '0.72rem', color: '#64748b', fontFamily: 'Plus Jakarta Sans' }}>
-            6 Specialized Fields
+            7 Specialized Fields
           </span>
         </div>
 

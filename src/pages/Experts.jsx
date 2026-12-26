@@ -19,6 +19,7 @@ export const EXPERT_CATEGORIES = [
   'Barber',
   'Makeup Artist',
   'Wig Installer & Revamper',
+  'Tailor',
 ];
 
 const CATEGORY_MAP = {
@@ -28,6 +29,7 @@ const CATEGORY_MAP = {
   barber: 'Barber',
   makeup_artist: 'Makeup Artist',
   wig_installer: 'Wig Installer & Revamper',
+  tailor: 'Tailor',
 };
 
 export const Experts = () => {
@@ -104,6 +106,7 @@ export const Experts = () => {
             if (combinedText.includes('barber') || combinedText.includes('fade') || combinedText.includes('beard') || combinedText.includes('barbing')) detectedCategories.push('Barber');
             if (combinedText.includes('makeup') || combinedText.includes('glam') || combinedText.includes('beat')) detectedCategories.push('Makeup Artist');
             if (combinedText.includes('wig') || combinedText.includes('frontal') || combinedText.includes('revamp') || combinedText.includes('lace')) detectedCategories.push('Wig Installer & Revamper');
+            if (combinedText.includes('tailor') || combinedText.includes('sewing') || combinedText.includes('bespoke') || combinedText.includes('alteration') || combinedText.includes('agbada') || combinedText.includes('dressmak')) detectedCategories.push('Tailor');
 
             // Default fallback if no category matched
             if (detectedCategories.length === 0) {
