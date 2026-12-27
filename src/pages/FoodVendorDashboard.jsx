@@ -27,6 +27,7 @@ import { BottomSheet } from '../components/common/BottomSheet';
 import { WithdrawFundsModal } from '../components/common/WithdrawFundsModal';
 import { StyleCornerLoader } from '../components/common/StyleCornerLoader';
 import { VendorActivationGate, isVendorAccountActivated } from '../components/vendor/VendorActivationGate';
+import { VendorAvatarUpload } from '../components/vendor/VendorAvatarUpload';
 
 const FOOD_CATEGORIES = [
   'Meals',
@@ -268,30 +269,33 @@ export const FoodVendorDashboard = () => {
             gap: '0.9rem',
           }}
         >
-          <div style={{ minWidth: 0 }}>
-            <span
-              style={{
-                background: 'rgba(16, 185, 129, 0.14)',
-                border: '1px solid rgba(16, 185, 129, 0.35)',
-                color: '#10b981',
-                fontSize: '0.68rem',
-                fontWeight: 800,
-                padding: '0.18rem 0.6rem',
-                borderRadius: '999px',
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '0.25rem',
-                marginBottom: '0.35rem',
-              }}
-            >
-              <ShieldCheck size={12} /> ₦4,000 Verified Food Vendor
-            </span>
-            <h1 style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '1.45rem', fontWeight: 900, color: textPrimary, margin: '0 0 0.2rem' }}>
-              {user?.businessName || `${user?.firstname || 'Kitchen'}'s Food Hub`}
-            </h1>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', color: textSecondary, fontSize: '0.78rem' }}>
-              <MapPin size={13} color="#fb923c" />
-              <span>{[user?.businessAddress || user?.address, user?.state].filter(Boolean).join(', ') || 'Kitchen Location'}</span>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.9rem', minWidth: 0, flex: '1 1 240px' }}>
+            <VendorAvatarUpload accent="#fb923c" label="Kitchen Profile Picture" />
+            <div style={{ minWidth: 0 }}>
+              <span
+                style={{
+                  background: 'rgba(16, 185, 129, 0.14)',
+                  border: '1px solid rgba(16, 185, 129, 0.35)',
+                  color: '#10b981',
+                  fontSize: '0.68rem',
+                  fontWeight: 800,
+                  padding: '0.18rem 0.6rem',
+                  borderRadius: '999px',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '0.25rem',
+                  marginBottom: '0.35rem',
+                }}
+              >
+                <ShieldCheck size={12} /> ₦4,000 Verified Food Vendor
+              </span>
+              <h1 style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '1.45rem', fontWeight: 900, color: textPrimary, margin: '0 0 0.2rem' }}>
+                {user?.businessName || `${user?.firstname || 'Kitchen'}'s Food Hub`}
+              </h1>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', color: textSecondary, fontSize: '0.78rem' }}>
+                <MapPin size={13} color="#fb923c" />
+                <span>{[user?.businessAddress || user?.address, user?.state].filter(Boolean).join(', ') || 'Kitchen Location'}</span>
+              </div>
             </div>
           </div>
 
