@@ -1,16 +1,15 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
-  ArrowRight,
-  ShieldCheck,
-  QrCode,
-  Layers,
-  Wallet,
-  Sparkles,
-  Check,
-  Compass,
+  User,
+  Scissors,
   Store,
   UtensilsCrossed,
+  ChevronRight,
+  ChevronDown,
+  Sparkles,
+  Compass,
+  ShieldCheck,
 } from 'lucide-react';
 import { useTheme } from '../context/ThemeContext';
 import { useAuth } from '../context/AuthContext';
@@ -19,27 +18,25 @@ export const RoleSelection = () => {
   const navigate = useNavigate();
   const { isDark } = useTheme();
   const { isAuthenticated, role: userRole } = useAuth();
-  const [selectedRole, setSelectedRole] = useState('customer');
-  const [vendorType, setVendorType] = useState('vendor'); // 'vendor' | 'food_vendor'
+  const [vendorExpanded, setVendorExpanded] = useState(false);
 
-  const handleProceed = () => {
-    const targetRole =
-      selectedRole === 'vendor' || selectedRole === 'food_vendor'
-        ? vendorType
-        : selectedRole;
-    navigate(`/signup?role=${targetRole}`);
-  };
-
-  const isCustomer = selectedRole === 'customer';
-  const isSpecialist = selectedRole === 'staff';
-  const isVendorSpace = selectedRole === 'vendor' || selectedRole === 'food_vendor';
+  const dashboardPath =
+    userRole === 'vendor'
+      ? '/vendor-dashboard'
+      : userRole === 'food_vendor'
+      ? '/food-dashboard'
+      : userRole === 'staff' || userRole === 'expert'
+      ? '/expert-dashboard'
+      : userRole === 'admin'
+      ? '/admin'
+      : '/customer-dashboard';
 
   return (
     <div
       style={{
         minHeight: '100dvh',
         width: '100%',
-        backgroundColor: isDark ? '#08090C' : '#FFFFFF',
+        backgroundColor: isDark ? '#08090C' : '#FBF9F4',
         color: isDark ? '#FFFFFF' : '#0F172A',
         fontFamily: "'Plus Jakarta Sans', sans-serif",
         display: 'flex',
@@ -49,144 +46,101 @@ export const RoleSelection = () => {
       }}
     >
       <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;700&display=swap');
-
-        .rs-role-row {
-          cursor: pointer;
-          position: relative;
-          display: flex;
-          align-items: flex-start;
-          gap: 1rem;
-          padding: 1.4rem 1.1rem;
-          border-bottom: 1px solid ${isDark ? 'rgba(255,255,255,0.07)' : 'rgba(0,0,0,0.08)'};
-          transition: background 0.22s ease;
-          -webkit-tap-highlight-color: transparent;
-          touch-action: manipulation;
-          user-select: none;
-          min-height: 56px;
-        }
-
-        .rs-role-row:first-of-type {
-          border-top: 1px solid ${isDark ? 'rgba(255,255,255,0.07)' : 'rgba(0,0,0,0.08)'};
-        }
-
-        .rs-role-row:active {
-          background: ${isDark ? 'rgba(245,185,66,0.06)' : 'rgba(245,185,66,0.05)'};
-        }
-
-        .rs-cta-btn {
-          background: linear-gradient(135deg, #F5B942 0%, #E8912D 100%);
-          box-shadow: 0 10px 28px -4px rgba(245, 185, 66, 0.42);
-          transition: transform 0.18s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.18s ease;
-          -webkit-tap-highlight-color: transparent;
-          touch-action: manipulation;
-        }
-
-        .rs-cta-btn:active {
-          transform: scale(0.98);
-        }
-
-        .rs-guest-btn {
-          transition: background 0.18s ease;
-          -webkit-tap-highlight-color: transparent;
-          touch-action: manipulation;
-        }
-
-        .rs-guest-btn:active {
-          background: ${isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.06)'} !important;
-        }
-
-        .rs-left-accent {
-          position: absolute;
-          left: 0;
-          top: 0;
-          bottom: 0;
-          width: 3px;
-          border-radius: 0 2px 2px 0;
-          transition: background 0.22s ease, opacity 0.22s ease;
-        }
-
-        /* ── Desktop View Upgrade (>= 1024px) ── */
-        .rs-header-wrap {
+        .cya-option-card {
           width: 100%;
-          max-width: 480px;
-          margin: 0 auto;
+          display: flex;
+          align-items: center;
+          gap: 0.95rem;
+          padding: 0.95rem 1rem;
+          border-radius: 18px;
+          border: 1px solid ${isDark ? 'rgba(255,255,255,0.08)' : 'rgba(212,175,55,0.22)'};
+          background: ${isDark ? 'rgba(22, 27, 39, 0.92)' : '#FFFFFF'};
+          box-shadow: ${
+            isDark
+              ? '0 8px 20px -10px rgba(0, 0, 0, 0.55)'
+              : '0 6px 18px -8px rgba(15, 23, 42, 0.08)'
+          };
+          text-align: left;
+          cursor: pointer;
+          transition: transform 0.18s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.18s ease, box-shadow 0.18s ease;
+          -webkit-tap-highlight-color: transparent;
+          touch-action: manipulation;
+          box-sizing: border-box;
+        }
+
+        .cya-option-card:hover {
+          transform: translateY(-2px);
+          border-color: ${isDark ? 'rgba(245,185,66,0.45)' : 'rgba(212,175,55,0.55)'};
+          box-shadow: ${
+            isDark
+              ? '0 12px 26px -10px rgba(245, 185, 66, 0.2)'
+              : '0 10px 24px -8px rgba(212, 175, 55, 0.2)'
+          };
+        }
+
+        .cya-option-card:active {
+          transform: scale(0.985);
+        }
+
+        .cya-sub-card {
+          width: 100%;
           display: flex;
           align-items: center;
           justify-content: space-between;
-          padding: calc(env(safe-area-inset-top, 0px) + 1rem) 1.25rem 0.85rem;
+          gap: 0.75rem;
+          padding: 0.8rem 0.95rem;
+          border-radius: 14px;
+          border: 1px solid ${isDark ? 'rgba(245,185,66,0.22)' : 'rgba(212,175,55,0.3)'};
+          background: ${isDark ? 'rgba(245,185,66,0.08)' : '#FFFDF6'};
+          text-align: left;
+          cursor: pointer;
+          transition: transform 0.15s ease, background 0.15s ease;
+          -webkit-tap-highlight-color: transparent;
+          touch-action: manipulation;
           box-sizing: border-box;
-          border-bottom: 1px solid ${isDark ? 'rgba(255,255,255,0.07)' : 'rgba(0,0,0,0.07)'};
         }
 
-        .rs-main-wrap {
-          flex: 1;
-          width: 100%;
-          max-width: 480px;
-          margin: 0 auto;
-          padding: 0 1.25rem;
-          box-sizing: border-box;
-          padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 2.5rem);
+        .cya-sub-card:hover {
+          background: ${isDark ? 'rgba(245,185,66,0.14)' : '#FEF6DD'};
         }
 
-        .rs-desktop-perks {
-          display: none;
+        .cya-sub-card:active {
+          transform: scale(0.985);
         }
 
-        @media (min-width: 1024px) {
-          .rs-header-wrap {
-            max-width: 1120px !important;
-            padding: 1.25rem 2.5rem !important;
-          }
-
-          .rs-main-wrap {
-            max-width: 1120px !important;
-            padding: 3.5rem 2.5rem 5rem !important;
-            display: grid !important;
-            grid-template-columns: 1fr 1.2fr !important;
-            gap: 4.5rem !important;
-            align-items: start !important;
-          }
-
-          .rs-title-section {
-            padding-top: 0 !important;
-            padding-bottom: 0 !important;
-            position: sticky;
-            top: 6rem;
-          }
-
-          .rs-desktop-perks {
-            display: flex !important;
-            flex-direction: column;
-            gap: 1.25rem;
-            margin-top: 2.5rem;
-            padding-top: 2rem;
-            border-top: 1px solid ${isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.08)'};
-          }
-
-          .rs-role-list-wrap {
-            padding-top: 0 !important;
-          }
+        @keyframes cyaFadeSlide {
+          from { opacity: 0; transform: translateY(-6px); }
+          to { opacity: 1; transform: translateY(0); }
         }
       `}</style>
 
-      {/* ── Minimal Header ── */}
-      <header className="rs-header-wrap">
-        {/* Logo + Brand */}
+      {/* Clean Minimal Top Header (theme controlled from User Dashboard) */}
+      <header
+        style={{
+          width: '100%',
+          maxWidth: '960px',
+          margin: '0 auto',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          padding: 'calc(env(safe-area-inset-top, 0px) + 0.9rem) 1.15rem 0.75rem',
+          boxSizing: 'border-box',
+        }}
+      >
         <div
           onClick={() => navigate('/')}
-          style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', cursor: 'pointer' }}
+          style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', cursor: 'pointer' }}
         >
           <div
             style={{
-              width: '36px',
-              height: '36px',
-              borderRadius: '11px',
+              width: '34px',
+              height: '34px',
+              borderRadius: '10px',
               overflow: 'hidden',
-              border: '1.5px solid rgba(245, 185, 66, 0.5)',
-              boxShadow: '0 3px 12px rgba(245,185,66,0.2)',
+              border: '1.5px solid rgba(245, 185, 66, 0.55)',
               background: '#08090C',
               flexShrink: 0,
+              boxShadow: '0 3px 10px rgba(245, 185, 66, 0.2)',
             }}
           >
             <img
@@ -195,904 +149,513 @@ export const RoleSelection = () => {
               style={{ width: '100%', height: '100%', objectFit: 'cover' }}
             />
           </div>
-          <div>
+          <span
+            style={{
+              fontSize: '0.98rem',
+              fontWeight: 900,
+              letterSpacing: '0.02em',
+              color: isDark ? '#FFFFFF' : '#0F172A',
+            }}
+          >
+            STYLE<span style={{ color: '#C89216' }}>CORNER</span>
+          </span>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => navigate(isAuthenticated ? dashboardPath : '/login')}
+          style={{
+            height: '36px',
+            padding: '0 0.95rem',
+            borderRadius: '999px',
+            border: `1px solid ${isDark ? 'rgba(255,255,255,0.12)' : 'rgba(15,23,42,0.12)'}`,
+            background: isDark ? 'rgba(255,255,255,0.05)' : '#FFFFFF',
+            color: isDark ? '#E2E8F0' : '#0F172A',
+            fontSize: '0.8rem',
+            fontWeight: 700,
+            cursor: 'pointer',
+            WebkitTapHighlightColor: 'transparent',
+          }}
+        >
+          {isAuthenticated ? 'Dashboard' : 'Sign In'}
+        </button>
+      </header>
+
+      {/* Main Centered Create Your Account Card */}
+      <main
+        style={{
+          flex: 1,
+          width: '100%',
+          maxWidth: '500px',
+          margin: '0 auto',
+          padding: '0.5rem 1rem calc(env(safe-area-inset-bottom, 0px) + 2.25rem)',
+          display: 'flex',
+          flexDirection: 'column',
+          justifyContent: 'center',
+          boxSizing: 'border-box',
+        }}
+      >
+        <div
+          style={{
+            position: 'relative',
+            borderRadius: '26px',
+            padding: '2.15rem 1.35rem 2.9rem',
+            background: isDark
+              ? 'radial-gradient(circle at 50% 8%, rgba(245,185,66,0.12) 0%, #111520 55%, #0D1017 100%)'
+              : 'linear-gradient(180deg, #FFFDF7 0%, #FDF8EB 100%)',
+            border: `1px solid ${isDark ? 'rgba(245,185,66,0.2)' : 'rgba(212,175,55,0.26)'}`,
+            boxShadow: isDark
+              ? '0 24px 56px -18px rgba(0,0,0,0.75)'
+              : '0 22px 48px -18px rgba(180, 120, 6, 0.16)',
+            overflow: 'hidden',
+          }}
+        >
+          {/* Decorative Corner Gold Arcs */}
+          <svg
+            viewBox="0 0 120 120"
+            aria-hidden="true"
+            style={{
+              position: 'absolute',
+              top: 0,
+              left: 0,
+              width: '92px',
+              height: '92px',
+              pointerEvents: 'none',
+              opacity: isDark ? 0.25 : 0.45,
+            }}
+          >
+            <path d="M 0 88 C 44 82, 74 52, 86 0" fill="none" stroke="#D4AF37" strokeWidth="1.2" />
+            <path d="M 0 54 C 24 48, 44 28, 52 0" fill="none" stroke="#D4AF37" strokeWidth="1" />
+          </svg>
+
+          <svg
+            viewBox="0 0 120 120"
+            aria-hidden="true"
+            style={{
+              position: 'absolute',
+              top: 0,
+              right: 0,
+              width: '92px',
+              height: '92px',
+              pointerEvents: 'none',
+              opacity: isDark ? 0.25 : 0.45,
+            }}
+          >
+            <path d="M 120 96 C 72 86, 42 54, 28 0" fill="none" stroke="#D4AF37" strokeWidth="1.2" />
+          </svg>
+
+          {/* Bottom Gold Wave Ribbon */}
+          <svg
+            viewBox="0 0 500 64"
+            preserveAspectRatio="none"
+            aria-hidden="true"
+            style={{
+              position: 'absolute',
+              left: 0,
+              right: 0,
+              bottom: 0,
+              width: '100%',
+              height: '44px',
+              pointerEvents: 'none',
+            }}
+          >
+            <defs>
+              <linearGradient id="cyaGoldWave" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stopColor="#E6B94D" stopOpacity={isDark ? '0.42' : '0.85'} />
+                <stop offset="50%" stopColor="#F6D77E" stopOpacity={isDark ? '0.28' : '0.7'} />
+                <stop offset="100%" stopColor="#D69A24" stopOpacity={isDark ? '0.45' : '0.9'} />
+              </linearGradient>
+            </defs>
+            <path
+              d="M0,20 C130,55 340,-10 500,32 L500,64 L0,64 Z"
+              fill="url(#cyaGoldWave)"
+            />
+          </svg>
+
+          {/* Centered Brand Emblem & Heading */}
+          <div style={{ position: 'relative', zIndex: 2, textAlign: 'center', marginBottom: '1.5rem' }}>
             <div
               style={{
-                fontFamily: "'Plus Jakarta Sans', sans-serif",
-                fontSize: '0.95rem',
+                width: '66px',
+                height: '66px',
+                borderRadius: '18px',
+                overflow: 'hidden',
+                margin: '0 auto 0.9rem',
+                background: '#08090C',
+                border: '1.5px solid rgba(245, 185, 66, 0.45)',
+                boxShadow: '0 10px 26px -6px rgba(200, 140, 20, 0.35)',
+              }}
+            >
+              <img
+                src="/pwa-icon-192.png"
+                alt="StyleCorner Atelier"
+                style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+              />
+            </div>
+
+            <div
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '0.35rem',
+                padding: '0.3rem 0.85rem',
+                borderRadius: '999px',
+                background: isDark ? 'rgba(245,185,66,0.12)' : '#FDF1D2',
+                border: `1px solid ${isDark ? 'rgba(245,185,66,0.3)' : 'rgba(212,175,55,0.45)'}`,
+                marginBottom: '0.75rem',
+              }}
+            >
+              <Sparkles size={12} color="#B87D0B" />
+              <span
+                style={{
+                  fontSize: '0.68rem',
+                  fontWeight: 800,
+                  letterSpacing: '0.09em',
+                  textTransform: 'uppercase',
+                  color: isDark ? '#F5B942' : '#946206',
+                }}
+              >
+                StyleCorner Atelier
+              </span>
+            </div>
+
+            <h1
+              style={{
+                fontSize: 'clamp(1.6rem, 5vw, 1.95rem)',
                 fontWeight: 800,
-                letterSpacing: '-0.02em',
                 color: isDark ? '#FFFFFF' : '#0F172A',
-                lineHeight: 1.1,
+                margin: '0 0 0.4rem',
+                letterSpacing: '-0.025em',
+                lineHeight: 1.18,
               }}
             >
-              Style<span style={{ color: '#F5B942' }}>Corner</span>
-            </div>
-            <div
+              Create Your Account
+            </h1>
+
+            <p
               style={{
-                fontSize: '0.6rem',
-                fontWeight: 700,
-                color: '#F5B942',
-                letterSpacing: '0.1em',
-                textTransform: 'uppercase',
-                fontFamily: "'Space Grotesk', sans-serif",
+                fontSize: '0.88rem',
+                color: isDark ? '#94A3B8' : '#475569',
+                margin: 0,
+                lineHeight: 1.45,
               }}
             >
-              Atelier
-            </div>
+              Choose the account type that best fits you.
+            </p>
+          </div>
+
+          {/* Role Option Cards */}
+          <div style={{ position: 'relative', zIndex: 2, display: 'flex', flexDirection: 'column', gap: '0.8rem' }}>
+            {/* 1. Client */}
+            <button
+              type="button"
+              onClick={() => navigate('/signup?role=customer')}
+              className="cya-option-card"
+            >
+              <div
+                style={{
+                  width: '48px',
+                  height: '48px',
+                  borderRadius: '14px',
+                  background: isDark ? 'rgba(245,185,66,0.16)' : '#FDEFB2',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  color: isDark ? '#F5B942' : '#8A5B06',
+                  flexShrink: 0,
+                }}
+              >
+                <User size={22} strokeWidth={2} />
+              </div>
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <div
+                  style={{
+                    fontSize: '1.02rem',
+                    fontWeight: 800,
+                    color: isDark ? '#FFFFFF' : '#0F172A',
+                    marginBottom: '0.16rem',
+                  }}
+                >
+                  Client
+                </div>
+                <div
+                  style={{
+                    fontSize: '0.8rem',
+                    color: isDark ? '#94A3B8' : '#475569',
+                    lineHeight: 1.4,
+                  }}
+                >
+                  Book services, discover experts and earn rewards.
+                </div>
+              </div>
+              <ChevronRight size={18} color={isDark ? '#94A3B8' : '#334155'} style={{ flexShrink: 0 }} />
+            </button>
+
+            {/* 2. Expert */}
+            <button
+              type="button"
+              onClick={() => navigate('/signup?role=staff')}
+              className="cya-option-card"
+            >
+              <div
+                style={{
+                  width: '48px',
+                  height: '48px',
+                  borderRadius: '14px',
+                  background: isDark ? 'rgba(236,72,153,0.16)' : '#F8DFEB',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  color: isDark ? '#F472B6' : '#831843',
+                  flexShrink: 0,
+                }}
+              >
+                <Scissors size={22} strokeWidth={2} />
+              </div>
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <div
+                  style={{
+                    fontSize: '1.02rem',
+                    fontWeight: 800,
+                    color: isDark ? '#FFFFFF' : '#0F172A',
+                    marginBottom: '0.16rem',
+                  }}
+                >
+                  Expert
+                </div>
+                <div
+                  style={{
+                    fontSize: '0.8rem',
+                    color: isDark ? '#94A3B8' : '#475569',
+                    lineHeight: 1.4,
+                  }}
+                >
+                  Offer your skills, get bookings and grow your brand.
+                </div>
+              </div>
+              <ChevronRight size={18} color={isDark ? '#94A3B8' : '#334155'} style={{ flexShrink: 0 }} />
+            </button>
+
+            {/* 3. Vendor Space */}
+            <button
+              type="button"
+              onClick={() => setVendorExpanded((prev) => !prev)}
+              aria-expanded={vendorExpanded}
+              className="cya-option-card"
+              style={
+                vendorExpanded
+                  ? {
+                      borderColor: isDark ? 'rgba(245,185,66,0.5)' : 'rgba(212,175,55,0.6)',
+                    }
+                  : undefined
+              }
+            >
+              <div
+                style={{
+                  width: '48px',
+                  height: '48px',
+                  borderRadius: '14px',
+                  background: isDark ? 'rgba(139,92,246,0.18)' : '#E4E2FA',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  color: isDark ? '#A78BFA' : '#312E81',
+                  flexShrink: 0,
+                }}
+              >
+                <Store size={22} strokeWidth={2} />
+              </div>
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <div
+                  style={{
+                    fontSize: '1.02rem',
+                    fontWeight: 800,
+                    color: isDark ? '#FFFFFF' : '#0F172A',
+                    marginBottom: '0.16rem',
+                  }}
+                >
+                  Vendor Space
+                </div>
+                <div
+                  style={{
+                    fontSize: '0.8rem',
+                    color: isDark ? '#94A3B8' : '#475569',
+                    lineHeight: 1.4,
+                  }}
+                >
+                  Run your store, sell products and reach more customers.
+                </div>
+              </div>
+              {vendorExpanded ? (
+                <ChevronDown size={18} color="#C89216" style={{ flexShrink: 0 }} />
+              ) : (
+                <ChevronRight size={18} color={isDark ? '#94A3B8' : '#334155'} style={{ flexShrink: 0 }} />
+              )}
+            </button>
+
+            {/* Expandable Vendor Type Selector (Store Vendor vs Food Vendor) */}
+            {vendorExpanded && (
+              <div
+                style={{
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '0.55rem',
+                  padding: '0.75rem',
+                  borderRadius: '16px',
+                  background: isDark ? 'rgba(255,255,255,0.03)' : 'rgba(255,255,255,0.75)',
+                  border: `1px solid ${isDark ? 'rgba(245,185,66,0.2)' : 'rgba(212,175,55,0.28)'}`,
+                  animation: 'cyaFadeSlide 0.2s ease',
+                }}
+              >
+                <div
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    fontSize: '0.7rem',
+                    fontWeight: 800,
+                    color: isDark ? '#F5B942' : '#946206',
+                    textTransform: 'uppercase',
+                    letterSpacing: '0.06em',
+                    padding: '0 0.2rem',
+                  }}
+                >
+                  <span>Select Vendor Type</span>
+                  <span>₦4,000 Activation</span>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => navigate('/signup?role=vendor')}
+                  className="cya-sub-card"
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', minWidth: 0 }}>
+                    <div
+                      style={{
+                        width: '36px',
+                        height: '36px',
+                        borderRadius: '10px',
+                        background: 'rgba(245,185,66,0.16)',
+                        color: isDark ? '#F5B942' : '#B47806',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        flexShrink: 0,
+                      }}
+                    >
+                      <Store size={17} />
+                    </div>
+                    <div style={{ minWidth: 0 }}>
+                      <div style={{ fontSize: '0.88rem', fontWeight: 800, color: isDark ? '#FFFFFF' : '#0F172A' }}>
+                        Store Vendor
+                      </div>
+                      <div style={{ fontSize: '0.73rem', color: isDark ? '#94A3B8' : '#64748B' }}>
+                        Post beauty items &amp; snacks directly to the Store
+                      </div>
+                    </div>
+                  </div>
+                  <ChevronRight size={16} color="#C89216" style={{ flexShrink: 0 }} />
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => navigate('/signup?role=food_vendor')}
+                  className="cya-sub-card"
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', minWidth: 0 }}>
+                    <div
+                      style={{
+                        width: '36px',
+                        height: '36px',
+                        borderRadius: '10px',
+                        background: 'rgba(251,146,60,0.16)',
+                        color: '#EA580C',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        flexShrink: 0,
+                      }}
+                    >
+                      <UtensilsCrossed size={17} />
+                    </div>
+                    <div style={{ minWidth: 0 }}>
+                      <div style={{ fontSize: '0.88rem', fontWeight: 800, color: isDark ? '#FFFFFF' : '#0F172A' }}>
+                        Food Vendor
+                      </div>
+                      <div style={{ fontSize: '0.73rem', color: isDark ? '#94A3B8' : '#64748B' }}>
+                        Publish hot meals, small chops &amp; drinks on Food Menu
+                      </div>
+                    </div>
+                  </div>
+                  <ChevronRight size={16} color="#EA580C" style={{ flexShrink: 0 }} />
+                </button>
+              </div>
+            )}
           </div>
         </div>
 
-        {/* Right: login (theme is controlled via User Dashboard toggle) */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
-          <button
-            onClick={() => {
-              if (isAuthenticated) {
-                navigate(
-                  userRole === 'vendor'
-                    ? '/vendor-dashboard'
-                    : userRole === 'food_vendor'
-                    ? '/food-dashboard'
-                    : userRole === 'staff' || userRole === 'expert'
-                    ? '/expert-dashboard'
-                    : userRole === 'admin'
-                    ? '/admin'
-                    : '/customer-dashboard'
-                );
-              } else {
-                navigate('/login');
-              }
-            }}
+        {/* Footer Links Below Card */}
+        <div style={{ marginTop: '1.25rem', textAlign: 'center', display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+          <p
             style={{
-              height: '36px',
-              padding: '0 0.9rem',
-              borderRadius: '10px',
-              border: `1px solid ${isDark ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.1)'}`,
-              background: 'transparent',
-              color: isDark ? '#e2e8f0' : '#334155',
-              fontFamily: "'Plus Jakarta Sans', sans-serif",
-              fontSize: '0.8rem',
-              fontWeight: 700,
-              cursor: 'pointer',
-              WebkitTapHighlightColor: 'transparent',
+              margin: 0,
+              fontSize: '0.86rem',
+              color: isDark ? '#94A3B8' : '#64748B',
             }}
           >
-            {isAuthenticated ? 'Dashboard' : 'Sign In'}
-          </button>
-        </div>
-      </header>
+            Already have an account?{' '}
+            <span
+              onClick={() => navigate('/login')}
+              style={{
+                color: '#C89216',
+                fontWeight: 800,
+                cursor: 'pointer',
+                textDecoration: 'underline',
+                textUnderlineOffset: '3px',
+              }}
+            >
+              Sign In
+            </span>
+          </p>
 
-      {/* ── Scrollable Body / Responsive Desktop Grid ── */}
-      <div className="rs-main-wrap">
-        {/* Left Column (Editorial Title & Perks) */}
-        <div className="rs-title-section" style={{ paddingTop: '2rem', paddingBottom: '1.75rem' }}>
-          {/* Pill */}
+          <button
+            type="button"
+            onClick={() => navigate('/services')}
+            style={{
+              width: '100%',
+              minHeight: '46px',
+              borderRadius: '14px',
+              border: `1px solid ${isDark ? 'rgba(255,255,255,0.09)' : 'rgba(15,23,42,0.1)'}`,
+              background: isDark ? 'rgba(255,255,255,0.04)' : '#FFFFFF',
+              color: isDark ? '#E2E8F0' : '#0F172A',
+              fontSize: '0.86rem',
+              fontWeight: 700,
+              cursor: 'pointer',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: '0.5rem',
+            }}
+          >
+            <Compass size={16} color="#C89216" />
+            <span>Explore Services &amp; Food Menu as Guest</span>
+          </button>
+
           <div
             style={{
               display: 'inline-flex',
               alignItems: 'center',
-              gap: '0.4rem',
-              background: isDark ? 'rgba(245,185,66,0.1)' : 'rgba(245,185,66,0.12)',
-              border: '1px solid rgba(245,185,66,0.3)',
-              borderRadius: '50px',
-              padding: '0.26rem 0.8rem',
-              marginBottom: '1rem',
+              justifyContent: 'center',
+              gap: '0.35rem',
+              fontSize: '0.72rem',
+              color: isDark ? '#64748B' : '#94A3B8',
             }}
           >
-            <Sparkles size={12} color="#F5B942" />
-            <span
-              style={{
-                fontSize: '0.68rem',
-                fontWeight: 800,
-                color: isDark ? '#F5B942' : '#B47806',
-                letterSpacing: '0.08em',
-                textTransform: 'uppercase',
-                fontFamily: "'Plus Jakarta Sans', sans-serif",
-              }}
-            >
-              Welcome to Style Corner
-            </span>
-          </div>
-
-          {/* Large editorial heading */}
-          <h1
-            style={{
-              fontFamily: "'Plus Jakarta Sans', sans-serif",
-              fontSize: 'clamp(2rem, 5vw, 3rem)',
-              fontWeight: 800,
-              color: isDark ? '#FFFFFF' : '#0F172A',
-              margin: '0 0 0.75rem',
-              letterSpacing: '-0.03em',
-              lineHeight: 1.15,
-            }}
-          >
-            Select Your<br />
-            <span style={{ color: '#F5B942' }}>Role.</span>
-          </h1>
-
-          <p
-            style={{
-              color: isDark ? '#94a3b8' : '#64748b',
-              fontSize: '0.92rem',
-              lineHeight: 1.65,
-              margin: 0,
-              fontFamily: "'Plus Jakarta Sans', sans-serif",
-              fontWeight: 400,
-              maxWidth: '380px',
-            }}
-          >
-            Choose how you will experience Style Corner and set up your personalized atelier account.
-          </p>
-
-          {/* Desktop Only Editorial Perks Card */}
-          <div className="rs-desktop-perks">
-            {[
-              {
-                num: '01',
-                title: 'Verified Specialists & Artists',
-                desc: 'Handpicked barbers, lash technicians, braiders and wig artisans near your address.',
-              },
-              {
-                num: '02',
-                title: '100% Escrow Protection',
-                desc: 'Client funds are held in secure escrow and released only after your appointment check-in is complete.',
-              },
-              {
-                num: '03',
-                title: 'Instant Pass & Atelier Wallet',
-                desc: 'Seamless digital check-in passes, real-time appointments, and direct instant wallet withdrawals.',
-              },
-            ].map((perk) => (
-              <div key={perk.num} style={{ display: 'flex', gap: '1rem', alignItems: 'flex-start' }}>
-                <span
-                  style={{
-                    fontFamily: "'Space Grotesk', monospace",
-                    fontSize: '0.85rem',
-                    fontWeight: 700,
-                    color: '#F5B942',
-                    paddingTop: '2px',
-                    minWidth: '24px',
-                  }}
-                >
-                  {perk.num}
-                </span>
-                <div>
-                  <h4
-                    style={{
-                      fontFamily: "'Plus Jakarta Sans', sans-serif",
-                      fontSize: '0.9rem',
-                      fontWeight: 700,
-                      color: isDark ? '#FFFFFF' : '#0F172A',
-                      margin: '0 0 0.25rem',
-                    }}
-                  >
-                    {perk.title}
-                  </h4>
-                  <p
-                    style={{
-                      fontFamily: "'Plus Jakarta Sans', sans-serif",
-                      fontSize: '0.8rem',
-                      color: isDark ? '#94a3b8' : '#64748b',
-                      lineHeight: 1.5,
-                      margin: 0,
-                    }}
-                  >
-                    {perk.desc}
-                  </p>
-                </div>
-              </div>
-            ))}
+            <ShieldCheck size={13} color="#10B981" />
+            <span>Escrow-protected payments &amp; verified specialists</span>
           </div>
         </div>
-
-        {/* Right Column (Role Selection Rows & Actions) */}
-        <div className="rs-role-list-wrap">
-
-        {/* ── Ademola-style Editorial Role List ── */}
-        <div
-          style={{
-            marginBottom: '1.75rem',
-            borderRadius: '16px',
-            overflow: 'hidden',
-            border: `1px solid ${isDark ? 'rgba(255,255,255,0.07)' : 'rgba(0,0,0,0.08)'}`,
-            background: isDark ? '#0D1017' : '#FAFAFA',
-          }}
-        >
-          {/* Row 01 — Client / Customer */}
-          <div
-            role="button"
-            tabIndex={0}
-            onClick={() => setSelectedRole('customer')}
-            onKeyDown={(e) => e.key === 'Enter' && setSelectedRole('customer')}
-            className="rs-role-row"
-            style={{
-              background: isCustomer
-                ? isDark ? 'rgba(245,185,66,0.08)' : 'rgba(245,185,66,0.05)'
-                : 'transparent',
-            }}
-          >
-            {/* Gold left accent bar */}
-            <div
-              className="rs-left-accent"
-              style={{
-                background: '#F5B942',
-                opacity: isCustomer ? 1 : 0,
-              }}
-            />
-
-            {/* Number index */}
-            <div
-              style={{
-                fontFamily: "'Space Grotesk', monospace",
-                fontSize: '0.9rem',
-                fontWeight: 700,
-                color: isCustomer ? '#F5B942' : isDark ? '#475569' : '#94a3b8',
-                lineHeight: 1.3,
-                paddingTop: '3px',
-                flexShrink: 0,
-                minWidth: '28px',
-                transition: 'color 0.2s ease',
-              }}
-            >
-              01
-            </div>
-
-            {/* Content */}
-            <div style={{ flex: 1 }}>
-              <div
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '0.5rem',
-                  marginBottom: '0.3rem',
-                  flexWrap: 'wrap',
-                }}
-              >
-                <span
-                  style={{
-                    fontFamily: "'Plus Jakarta Sans', sans-serif",
-                    fontSize: '1.05rem',
-                    fontWeight: 700,
-                    color: isDark ? '#FFFFFF' : '#0F172A',
-                    letterSpacing: '-0.015em',
-                  }}
-                >
-                  Client / Customer
-                </span>
-                <span
-                  style={{
-                    fontSize: '0.65rem',
-                    fontWeight: 700,
-                    padding: '0.15rem 0.5rem',
-                    borderRadius: '50px',
-                    background: 'rgba(16,185,129,0.14)',
-                    color: '#10b981',
-                    border: '1px solid rgba(16,185,129,0.3)',
-                    fontFamily: "'Plus Jakarta Sans', sans-serif",
-                  }}
-                >
-                  Book Sessions
-                </span>
-              </div>
-
-              <p
-                style={{
-                  fontFamily: "'Plus Jakarta Sans', sans-serif",
-                  fontSize: '0.83rem',
-                  color: isDark ? '#94a3b8' : '#64748b',
-                  lineHeight: 1.55,
-                  margin: '0 0 0.65rem',
-                  fontWeight: 400,
-                }}
-              >
-                Book verified barbers, lash techs, nail artists, braiders &amp; wig stylists.
-              </p>
-
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.65rem' }}>
-                <span
-                  style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '0.3rem',
-                    fontSize: '0.73rem',
-                    fontWeight: 600,
-                    color: isDark ? '#94a3b8' : '#475569',
-                    fontFamily: "'Plus Jakarta Sans', sans-serif",
-                  }}
-                >
-                  <ShieldCheck size={13} color="#10b981" />
-                  Escrow Protected
-                </span>
-                <span
-                  style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '0.3rem',
-                    fontSize: '0.73rem',
-                    fontWeight: 600,
-                    color: isDark ? '#94a3b8' : '#475569',
-                    fontFamily: "'Plus Jakarta Sans', sans-serif",
-                  }}
-                >
-                  <QrCode size={12} color="#F5B942" />
-                  Digital Pass Check-In
-                </span>
-              </div>
-            </div>
-
-            {/* Right: radio + arrow */}
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '0.45rem',
-                flexShrink: 0,
-                paddingTop: '2px',
-              }}
-            >
-              <div
-                style={{
-                  width: '22px',
-                  height: '22px',
-                  borderRadius: '50%',
-                  border: `1.5px solid ${isCustomer ? '#F5B942' : isDark ? 'rgba(255,255,255,0.2)' : 'rgba(0,0,0,0.2)'}`,
-                  background: isCustomer ? '#F5B942' : 'transparent',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  transition: 'all 0.2s ease',
-                  flexShrink: 0,
-                }}
-              >
-                {isCustomer && <Check size={12} color="#08090C" strokeWidth={3} />}
-              </div>
-              <ArrowRight
-                size={17}
-                style={{
-                  color: isCustomer ? '#F5B942' : isDark ? '#475569' : '#94a3b8',
-                  transform: isCustomer ? 'translateX(2px)' : 'translateX(0)',
-                  transition: 'transform 0.2s ease, color 0.2s ease',
-                }}
-              />
-            </div>
-          </div>
-
-          {/* Row 02 — Specialist / Expert */}
-          <div
-            role="button"
-            tabIndex={0}
-            onClick={() => setSelectedRole('staff')}
-            onKeyDown={(e) => e.key === 'Enter' && setSelectedRole('staff')}
-            className="rs-role-row"
-            style={{
-              background: isSpecialist
-                ? isDark ? 'rgba(245,185,66,0.08)' : 'rgba(245,185,66,0.05)'
-                : 'transparent',
-            }}
-          >
-            {/* Gold left accent bar */}
-            <div
-              className="rs-left-accent"
-              style={{
-                background: '#F5B942',
-                opacity: isSpecialist ? 1 : 0,
-              }}
-            />
-
-            {/* Number index */}
-            <div
-              style={{
-                fontFamily: "'Space Grotesk', monospace",
-                fontSize: '0.9rem',
-                fontWeight: 700,
-                color: isSpecialist ? '#F5B942' : isDark ? '#475569' : '#94a3b8',
-                lineHeight: 1.3,
-                paddingTop: '3px',
-                flexShrink: 0,
-                minWidth: '28px',
-                transition: 'color 0.2s ease',
-              }}
-            >
-              02
-            </div>
-
-            {/* Content */}
-            <div style={{ flex: 1 }}>
-              <div
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '0.5rem',
-                  marginBottom: '0.3rem',
-                  flexWrap: 'wrap',
-                }}
-              >
-                <span
-                  style={{
-                    fontFamily: "'Plus Jakarta Sans', sans-serif",
-                    fontSize: '1.05rem',
-                    fontWeight: 700,
-                    color: isDark ? '#FFFFFF' : '#0F172A',
-                    letterSpacing: '-0.015em',
-                  }}
-                >
-                  Specialist / Expert
-                </span>
-                <span
-                  style={{
-                    fontSize: '0.65rem',
-                    fontWeight: 700,
-                    padding: '0.15rem 0.5rem',
-                    borderRadius: '50px',
-                    background: 'rgba(245,185,66,0.14)',
-                    color: '#F5B942',
-                    border: '1px solid rgba(245,185,66,0.3)',
-                    fontFamily: "'Plus Jakarta Sans', sans-serif",
-                  }}
-                >
-                  Earn &amp; Grow
-                </span>
-              </div>
-
-              <p
-                style={{
-                  fontFamily: "'Plus Jakarta Sans', sans-serif",
-                  fontSize: '0.83rem',
-                  color: isDark ? '#94a3b8' : '#64748b',
-                  lineHeight: 1.55,
-                  margin: '0 0 0.65rem',
-                  fontWeight: 400,
-                }}
-              >
-                Showcase your portfolio, receive client appointments &amp; get paid directly to your wallet.
-              </p>
-
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.65rem' }}>
-                <span
-                  style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '0.3rem',
-                    fontSize: '0.73rem',
-                    fontWeight: 600,
-                    color: isDark ? '#94a3b8' : '#475569',
-                    fontFamily: "'Plus Jakarta Sans', sans-serif",
-                  }}
-                >
-                  <Layers size={12} color="#a855f7" />
-                  Lookbook Showcase
-                </span>
-                <span
-                  style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '0.3rem',
-                    fontSize: '0.73rem',
-                    fontWeight: 600,
-                    color: isDark ? '#94a3b8' : '#475569',
-                    fontFamily: "'Plus Jakarta Sans', sans-serif",
-                  }}
-                >
-                  <Wallet size={12} color="#10b981" />
-                  Direct Wallet Payout
-                </span>
-              </div>
-            </div>
-
-            {/* Right: radio + arrow */}
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '0.45rem',
-                flexShrink: 0,
-                paddingTop: '2px',
-              }}
-            >
-              <div
-                style={{
-                  width: '22px',
-                  height: '22px',
-                  borderRadius: '50%',
-                  border: `1.5px solid ${isSpecialist ? '#F5B942' : isDark ? 'rgba(255,255,255,0.2)' : 'rgba(0,0,0,0.2)'}`,
-                  background: isSpecialist ? '#F5B942' : 'transparent',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  transition: 'all 0.2s ease',
-                  flexShrink: 0,
-                }}
-              >
-                {isSpecialist && <Check size={12} color="#08090C" strokeWidth={3} />}
-              </div>
-              <ArrowRight
-                size={17}
-                style={{
-                  color: isSpecialist ? '#F5B942' : isDark ? '#475569' : '#94a3b8',
-                  transform: isSpecialist ? 'translateX(2px)' : 'translateX(0)',
-                  transition: 'transform 0.2s ease, color 0.2s ease',
-                }}
-              />
-            </div>
-          </div>
-
-          {/* Row 03 — Vendor Space (Normal Store Vendor or Food Vendor) */}
-          <div
-            role="button"
-            tabIndex={0}
-            onClick={() => setSelectedRole(vendorType)}
-            onKeyDown={(e) => e.key === 'Enter' && setSelectedRole(vendorType)}
-            className="rs-role-row"
-            style={{
-              background: isVendorSpace
-                ? isDark ? 'rgba(245,185,66,0.08)' : 'rgba(245,185,66,0.05)'
-                : 'transparent',
-            }}
-          >
-            <div
-              className="rs-left-accent"
-              style={{
-                background: '#F5B942',
-                opacity: isVendorSpace ? 1 : 0,
-              }}
-            />
-
-            <div
-              style={{
-                fontFamily: "'Space Grotesk', monospace",
-                fontSize: '0.9rem',
-                fontWeight: 700,
-                color: isVendorSpace ? '#F5B942' : isDark ? '#475569' : '#94a3b8',
-                lineHeight: 1.3,
-                paddingTop: '3px',
-                flexShrink: 0,
-                minWidth: '28px',
-                transition: 'color 0.2s ease',
-              }}
-            >
-              03
-            </div>
-
-            <div style={{ flex: 1 }}>
-              <div
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '0.5rem',
-                  marginBottom: '0.3rem',
-                  flexWrap: 'wrap',
-                }}
-              >
-                <span
-                  style={{
-                    fontFamily: "'Plus Jakarta Sans', sans-serif",
-                    fontSize: '1.05rem',
-                    fontWeight: 700,
-                    color: isDark ? '#FFFFFF' : '#0F172A',
-                    letterSpacing: '-0.015em',
-                  }}
-                >
-                  Vendor Space
-                </span>
-                <span
-                  style={{
-                    fontSize: '0.65rem',
-                    fontWeight: 700,
-                    padding: '0.15rem 0.5rem',
-                    borderRadius: '50px',
-                    background: 'rgba(59,130,246,0.14)',
-                    color: '#60a5fa',
-                    border: '1px solid rgba(59,130,246,0.3)',
-                    fontFamily: "'Plus Jakarta Sans', sans-serif",
-                  }}
-                >
-                  Store or Food Menu
-                </span>
-              </div>
-
-              <p
-                style={{
-                  fontFamily: "'Plus Jakarta Sans', sans-serif",
-                  fontSize: '0.83rem',
-                  color: isDark ? '#94a3b8' : '#64748b',
-                  lineHeight: 1.55,
-                  margin: '0 0 0.65rem',
-                  fontWeight: 400,
-                }}
-              >
-                Choose <strong>Store Vendor</strong> to list beauty items &amp; snacks in Store, or <strong>Food Vendor</strong> to publish hot meals &amp; snacks on the Food Menu page.
-              </p>
-
-              {isVendorSpace && (
-                <div
-                  onClick={(e) => e.stopPropagation()}
-                  style={{
-                    display: 'grid',
-                    gridTemplateColumns: '1fr 1fr',
-                    gap: '0.45rem',
-                    marginBottom: '0.5rem',
-                  }}
-                >
-                  {[
-                    { id: 'vendor', label: 'Store Vendor', sub: 'Posts to Store', Icon: Store },
-                    { id: 'food_vendor', label: 'Food Vendor', sub: 'Posts to Food Menu', Icon: UtensilsCrossed },
-                  ].map(({ id, label, sub, Icon }) => {
-                    const active = vendorType === id;
-                    return (
-                      <button
-                        key={id}
-                        type="button"
-                        onClick={() => {
-                          setVendorType(id);
-                          setSelectedRole(id);
-                        }}
-                        style={{
-                          padding: '0.52rem 0.65rem',
-                          borderRadius: '11px',
-                          border: active ? '1.5px solid #F5B942' : `1px solid ${isDark ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.1)'}`,
-                          background: active ? 'rgba(245,185,66,0.16)' : (isDark ? 'rgba(255,255,255,0.03)' : '#ffffff'),
-                          color: isDark ? '#ffffff' : '#0f172a',
-                          textAlign: 'left',
-                          cursor: 'pointer',
-                          display: 'flex',
-                          alignItems: 'center',
-                          gap: '0.45rem',
-                        }}
-                      >
-                        <Icon size={14} color={active ? '#F5B942' : '#94a3b8'} style={{ flexShrink: 0 }} />
-                        <div style={{ minWidth: 0 }}>
-                          <div style={{ fontSize: '0.74rem', fontWeight: 800, color: active ? '#F5B942' : undefined }}>{label}</div>
-                          <div style={{ fontSize: '0.64rem', color: isDark ? '#94a3b8' : '#64748b' }}>{sub}</div>
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.65rem' }}>
-                <span
-                  style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '0.3rem',
-                    fontSize: '0.73rem',
-                    fontWeight: 600,
-                    color: isDark ? '#94a3b8' : '#475569',
-                    fontFamily: "'Plus Jakarta Sans', sans-serif",
-                  }}
-                >
-                  <Store size={12} color="#60a5fa" />
-                  Separated Order Handling
-                </span>
-                <span
-                  style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '0.3rem',
-                    fontSize: '0.73rem',
-                    fontWeight: 600,
-                    color: isDark ? '#94a3b8' : '#475569',
-                    fontFamily: "'Plus Jakarta Sans', sans-serif",
-                  }}
-                >
-                  <Wallet size={12} color="#10b981" />
-                  ₦4,000 Activation
-                </span>
-              </div>
-            </div>
-
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '0.45rem',
-                flexShrink: 0,
-                paddingTop: '2px',
-              }}
-            >
-              <div
-                style={{
-                  width: '22px',
-                  height: '22px',
-                  borderRadius: '50%',
-                  border: `1.5px solid ${isVendorSpace ? '#F5B942' : isDark ? 'rgba(255,255,255,0.2)' : 'rgba(0,0,0,0.2)'}`,
-                  background: isVendorSpace ? '#F5B942' : 'transparent',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  transition: 'all 0.2s ease',
-                  flexShrink: 0,
-                }}
-              >
-                {isVendorSpace && <Check size={12} color="#08090C" strokeWidth={3} />}
-              </div>
-              <ArrowRight
-                size={17}
-                style={{
-                  color: isVendorSpace ? '#F5B942' : isDark ? '#475569' : '#94a3b8',
-                  transform: isVendorSpace ? 'translateX(2px)' : 'translateX(0)',
-                  transition: 'transform 0.2s ease, color 0.2s ease',
-                }}
-              />
-            </div>
-          </div>
-        </div>
-
-        {/* ── Activation note for experts & vendors ── */}
-        {isVendorSpace && (
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'flex-start',
-              gap: '0.65rem',
-              padding: '0.85rem 1rem',
-              borderRadius: '12px',
-              background: isDark ? 'rgba(59,130,246,0.08)' : 'rgba(59,130,246,0.06)',
-              border: '1px solid rgba(59,130,246,0.28)',
-              marginBottom: '1.25rem',
-            }}
-          >
-            <Store size={15} color="#60a5fa" style={{ flexShrink: 0, marginTop: '1px' }} />
-            <p
-              style={{
-                fontFamily: "'Plus Jakarta Sans', sans-serif",
-                fontSize: '0.78rem',
-                color: isDark ? '#bfdbfe' : '#1e40af',
-                lineHeight: 1.5,
-                margin: 0,
-                fontWeight: 500,
-              }}
-            >
-              Vendor Space accounts (Store Vendor &amp; Food Vendor) require a one-time <strong>₦4,000 activation fee</strong> after signup before your products or food menu go live to customers.
-            </p>
-          </div>
-        )}
-        {isSpecialist && (
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'flex-start',
-              gap: '0.65rem',
-              padding: '0.85rem 1rem',
-              borderRadius: '12px',
-              background: isDark ? 'rgba(245,185,66,0.08)' : 'rgba(245,185,66,0.07)',
-              border: '1px solid rgba(245,185,66,0.25)',
-              marginBottom: '1.25rem',
-            }}
-          >
-            <Sparkles size={15} color="#F5B942" style={{ flexShrink: 0, marginTop: '1px' }} />
-            <p
-              style={{
-                fontFamily: "'Plus Jakarta Sans', sans-serif",
-                fontSize: '0.78rem',
-                color: isDark ? '#e2c97e' : '#92680a',
-                lineHeight: 1.5,
-                margin: 0,
-                fontWeight: 500,
-              }}
-            >
-              Expert accounts require a one-time <strong>₦3,000 activation</strong> to go live and receive bookings. Payment is processed after registration.
-            </p>
-          </div>
-        )}
-
-        {/* ── CTA Button ── */}
-        <button
-          type="button"
-          onClick={handleProceed}
-          className="rs-cta-btn"
-          style={{
-            width: '100%',
-            minHeight: '54px',
-            border: 'none',
-            borderRadius: '14px',
-            color: '#08090C',
-            fontFamily: "'Plus Jakarta Sans', sans-serif",
-            fontSize: '1rem',
-            fontWeight: 800,
-            cursor: 'pointer',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            gap: '0.55rem',
-            marginBottom: '1rem',
-            boxSizing: 'border-box',
-          }}
-        >
-          <span>
-            {isCustomer
-              ? 'Continue as Client'
-              : isVendorSpace
-              ? `Continue as ${vendorType === 'food_vendor' ? 'Food Vendor' : 'Store Vendor'}`
-              : 'Continue as Specialist'}
-          </span>
-          <ArrowRight size={18} strokeWidth={2.8} />
-        </button>
-
-        {/* Sign In link */}
-        <p
-          style={{
-            textAlign: 'center',
-            color: isDark ? '#94a3b8' : '#64748b',
-            fontSize: '0.86rem',
-            fontFamily: "'Plus Jakarta Sans', sans-serif",
-            marginBottom: '1.5rem',
-          }}
-        >
-          Already have an account?{' '}
-          <span
-            onClick={() => navigate('/login')}
-            style={{
-              color: '#F5B942',
-              fontWeight: 700,
-              cursor: 'pointer',
-              textDecoration: 'underline',
-              textUnderlineOffset: '3px',
-            }}
-          >
-            Sign In
-          </span>
-        </p>
-
-        {/* Divider */}
-        <div
-          style={{
-            width: '100%',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '0.85rem',
-            marginBottom: '1rem',
-          }}
-        >
-          <div style={{ flex: 1, height: '1px', background: isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.08)' }} />
-          <span
-            style={{
-              fontSize: '0.68rem',
-              fontWeight: 700,
-              color: isDark ? '#64748b' : '#94a3b8',
-              textTransform: 'uppercase',
-              letterSpacing: '0.08em',
-              fontFamily: "'Plus Jakarta Sans', sans-serif",
-              whiteSpace: 'nowrap',
-            }}
-          >
-            Or Continue As Guest
-          </span>
-          <div style={{ flex: 1, height: '1px', background: isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.08)' }} />
-        </div>
-
-        {/* Guest explore button */}
-        <button
-          type="button"
-          onClick={() => navigate('/services')}
-          className="rs-guest-btn"
-          style={{
-            width: '100%',
-            minHeight: '50px',
-            background: isDark ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.03)',
-            border: `1.5px solid ${isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.08)'}`,
-            borderRadius: '14px',
-            color: isDark ? '#FFFFFF' : '#0F172A',
-            fontFamily: "'Plus Jakarta Sans', sans-serif",
-            fontSize: '0.9rem',
-            fontWeight: 700,
-            cursor: 'pointer',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            padding: '0 1.1rem',
-            boxSizing: 'border-box',
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
-            <Compass size={17} color="#F5B942" />
-            <span>Explore Atelier Services as Guest</span>
-          </div>
-          <ArrowRight size={15} color={isDark ? '#94a3b8' : '#64748b'} />
-        </button>
-        </div>
-      </div>
+      </main>
     </div>
   );
 };

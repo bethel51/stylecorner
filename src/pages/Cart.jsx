@@ -94,7 +94,20 @@ export const Cart = () => {
         vendorId: item.vendorId || null,
         vendorName: item.vendorName || 'StyleCorner Official Atelier',
       }));
+      const uniqueSellerKeys = Array.from(
+        new Set(
+          structuredItems.map((i) =>
+            i.sellerType === 'vendor' && i.vendorId ? `vendor:${i.vendorId}` : 'admin'
+          )
+        )
+      );
+      const isSingleVendor = uniqueSellerKeys.length === 1 && uniqueSellerKeys[0].startsWith('vendor:');
       const firstVendorItem = structuredItems.find((i) => i.sellerType === 'vendor' && i.vendorId);
+      const summarySellerLabel = isSingleVendor
+        ? firstVendorItem.vendorName
+        : uniqueSellerKeys.length > 1
+        ? `Multiple Sellers (${uniqueSellerKeys.length} split orders)`
+        : 'StyleCorner Official Atelier';
       const orderPayload = {
         name: `${user.firstname || ''} ${user.lastname || ''}`.trim() || 'Customer',
         email: user.email,
@@ -102,21 +115,14 @@ export const Cart = () => {
         item: discount > 0 ? `${itemsList} [Promo Discount -₦${discount}]` : itemsList,
         items: structuredItems,
         orderChannel: 'store',
-        sellerType: firstVendorItem && structuredItems.every((i) => i.vendorId === firstVendorItem.vendorId)
-          ? 'vendor'
-          : 'admin',
-        vendorId: firstVendorItem && structuredItems.every((i) => i.vendorId === firstVendorItem.vendorId)
-          ? firstVendorItem.vendorId
-          : null,
-        vendorName: firstVendorItem && structuredItems.every((i) => i.vendorId === firstVendorItem.vendorId)
-          ? firstVendorItem.vendorName
-          : 'StyleCorner Official Atelier',
+        sellerType: isSingleVendor ? 'vendor' : 'admin',
+        vendorId: isSingleVendor ? firstVendorItem.vendorId : null,
+        vendorName: summarySellerLabel,
         price: total,
         totalPrice: total,
         discountApplied: discount,
         address: cleanAddress,
         state: user.state || '',
-        lga: user.lga || '',
         street: cleanAddress,
         status: 'processing',
         trackingStatus: 'Order Placed',

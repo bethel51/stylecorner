@@ -34,6 +34,11 @@ export const OrderTrackingSheet = ({ isOpen, onClose, order, onOrderUpdated, isA
   const [messageText, setMessageText] = useState('');
   const [sendingMsg, setSendingMsg] = useState(false);
   const [updatingTracking, setUpdatingTracking] = useState(false);
+  const [confirmingDelivery, setConfirmingDelivery] = useState(false);
+
+  const isThirdPartyVendor = order?.sellerType === 'vendor' || order?.sellerType === 'food_vendor';
+  const isFoodOrder = order?.orderChannel === 'food' || order?.sellerType === 'food_vendor';
+  const sellerLabel = isThirdPartyVendor ? (order?.vendorName || 'Vendor') : 'admin';
 
   // Admin edit tracking fields
   const [adminTrackingStatus, setAdminTrackingStatus] = useState(order?.trackingStatus || order?.status || 'Order Placed');
@@ -72,12 +77,26 @@ export const OrderTrackingSheet = ({ isOpen, onClose, order, onOrderUpdated, isA
     try {
       const updatedOrder = await api.addOrderMessage(order._id, messageText.trim());
       setMessageText('');
-      showToast('Message sent to ' + (isAdmin ? 'customer' : 'admin') + '!', 'success');
+      showToast('Message sent to ' + (isAdmin ? 'customer' : sellerLabel) + '!', 'success');
       if (onOrderUpdated) onOrderUpdated(updatedOrder);
     } catch (err) {
       showToast(err.message || 'Failed to send message', 'error');
     } finally {
       setSendingMsg(false);
+    }
+  };
+
+  const handleConfirmDelivery = async () => {
+    if (!order?._id || confirmingDelivery) return;
+    setConfirmingDelivery(true);
+    try {
+      const updatedOrder = await api.confirmOrderDelivery(order._id);
+      showToast('Delivery confirmed! Escrow funds released to vendor.', 'success');
+      if (onOrderUpdated && updatedOrder) onOrderUpdated(updatedOrder);
+    } catch (err) {
+      showToast(err.message || 'Could not confirm delivery', 'error');
+    } finally {
+      setConfirmingDelivery(false);
     }
   };
 
@@ -117,12 +136,17 @@ export const OrderTrackingSheet = ({ isOpen, onClose, order, onOrderUpdated, isA
         >
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
             <div>
-              <span style={{ fontSize: '0.7rem', color: '#d4af37', fontFamily: 'Plus Jakarta Sans', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-                PAID ORDER
+              <span style={{ fontSize: '0.7rem', color: isFoodOrder ? '#fb923c' : '#d4af37', fontFamily: 'Plus Jakarta Sans', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                {isFoodOrder ? '🍽️ PAID FOOD ORDER' : '📦 PAID ORDER'}
               </span>
               <h3 style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '1.1rem', fontWeight: 800, marginTop: '0.2rem' }}>
                 {order.item || 'Grooming Products'}
               </h3>
+              {order.vendorName && (
+                <p style={{ margin: '0.25rem 0 0', fontSize: '0.74rem', color: '#cbd5e1', fontWeight: 600 }}>
+                  Sold by {order.vendorName}
+                </p>
+              )}
             </div>
             <div style={{ textAlign: 'right' }}>
               <span style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '1.25rem', fontWeight: 900, color: '#d4af37' }}>
@@ -130,6 +154,34 @@ export const OrderTrackingSheet = ({ isOpen, onClose, order, onOrderUpdated, isA
               </span>
             </div>
           </div>
+
+          {!isAdmin && isThirdPartyVendor && (
+            <div style={{ marginTop: '0.7rem', paddingTop: '0.65rem', borderTop: '1px solid rgba(255,255,255,0.08)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem' }}>
+              <span style={{ fontSize: '0.72rem', fontWeight: 700, color: order.escrowReleased ? '#10b981' : '#f5b942', display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}>
+                <ShieldCheck size={14} />
+                {order.escrowReleased ? 'Escrow Released ✓' : 'Protected by StyleCorner Escrow'}
+              </span>
+              {!order.escrowReleased && currentStatus.toLowerCase() !== 'delivered' && (
+                <button
+                  type="button"
+                  disabled={confirmingDelivery}
+                  onClick={handleConfirmDelivery}
+                  style={{
+                    background: '#10b981',
+                    color: '#ffffff',
+                    border: 'none',
+                    borderRadius: '9px',
+                    padding: '0.38rem 0.75rem',
+                    fontSize: '0.72rem',
+                    fontWeight: 800,
+                    cursor: confirmingDelivery ? 'wait' : 'pointer',
+                  }}
+                >
+                  {confirmingDelivery ? 'Confirming...' : 'Confirm Received (Release Escrow)'}
+                </button>
+              )}
+            </div>
+          )}
 
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '0.75rem', fontSize: '0.78rem', color: '#a1a1aa', borderTop: '1px solid rgba(255,255,255,0.08)', paddingTop: '0.65rem', flexWrap: 'wrap', gap: '0.5rem' }}>
             <div>
@@ -249,39 +301,27 @@ export const OrderTrackingSheet = ({ isOpen, onClose, order, onOrderUpdated, isA
             <MapPin size={16} color="#d4af37" /> Delivery Location Details
           </h4>
 
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.65rem', background: 'var(--color-surface-hover, rgba(212,175,55,0.06))', padding: '0.85rem', borderRadius: '12px', border: '1px solid rgba(212,175,55,0.2)' }}>
+          <div style={{ background: 'var(--color-surface-hover, rgba(212,175,55,0.06))', padding: '0.85rem', borderRadius: '12px', border: '1px solid rgba(212,175,55,0.2)' }}>
+            {order.state && (
+              <div style={{ marginBottom: '0.45rem' }}>
+                <span style={{ fontSize: '0.7rem', color: 'var(--color-text-muted, #6b7280)', display: 'block' }}>State</span>
+                <strong style={{ fontSize: '0.85rem', color: 'var(--color-text-primary, #171717)', fontFamily: 'Plus Jakarta Sans' }}>
+                  {order.state}
+                </strong>
+              </div>
+            )}
             <div>
-              <span style={{ fontSize: '0.72rem', color: 'var(--color-text-muted, #6b7280)', display: 'block' }}>State</span>
-              <strong style={{ fontSize: '0.85rem', color: 'var(--color-text-primary, #171717)', fontFamily: 'Plus Jakarta Sans' }}>
-                {order.state || 'N/A'}
-              </strong>
-            </div>
-
-            <div>
-              <span style={{ fontSize: '0.72rem', color: 'var(--color-text-muted, #6b7280)', display: 'block' }}>LGA / District</span>
-              <strong style={{ fontSize: '0.85rem', color: 'var(--color-text-primary, #171717)', fontFamily: 'Plus Jakarta Sans' }}>
-                {order.lga || 'N/A'}
-              </strong>
-            </div>
-
-            <div>
-              <span style={{ fontSize: '0.72rem', color: 'var(--color-text-muted, #6b7280)', display: 'block' }}>Street Name</span>
-              <strong style={{ fontSize: '0.85rem', color: 'var(--color-text-primary, #171717)', fontFamily: 'Plus Jakarta Sans' }}>
-                {order.street || 'N/A'}
-              </strong>
-            </div>
-
-            <div>
-              <span style={{ fontSize: '0.72rem', color: 'var(--color-text-muted, #6b7280)', display: 'block' }}>House / Flat #</span>
-              <strong style={{ fontSize: '0.85rem', color: 'var(--color-text-primary, #171717)', fontFamily: 'Plus Jakarta Sans' }}>
-                {order.houseNumber || 'N/A'}
+              <span style={{ fontSize: '0.7rem', color: 'var(--color-text-muted, #6b7280)', display: 'block' }}>Delivery Address</span>
+              <strong style={{ fontSize: '0.85rem', color: 'var(--color-text-primary, #171717)', fontFamily: 'Plus Jakarta Sans', lineHeight: 1.4, display: 'block' }}>
+                {order.address ||
+                  [order.houseNumber, order.street, order.lga, order.state]
+                    .map((v) => String(v || '').trim())
+                    .filter(Boolean)
+                    .join(', ') ||
+                  'Address provided at checkout'}
               </strong>
             </div>
           </div>
-
-          <p style={{ color: 'var(--color-text-secondary, #4b5563)', fontSize: '0.78rem', marginTop: '0.65rem' }}>
-            📍 <strong>Full Address:</strong> {order.address || `${order.houseNumber || ''}, ${order.street || ''}, ${order.lga || ''}, ${order.state || ''}`}
-          </p>
           {order.phone && (
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: '0.65rem', flexWrap: 'wrap', gap: '0.5rem', borderTop: '1px solid var(--color-border, #e5e7eb)', paddingTop: '0.65rem' }}>
               <span style={{ color: 'var(--color-text-secondary, #4b5563)', fontSize: '0.78rem' }}>
@@ -376,7 +416,7 @@ export const OrderTrackingSheet = ({ isOpen, onClose, order, onOrderUpdated, isA
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem', maxHeight: '200px', overflowY: 'auto', paddingRight: '4px', marginBottom: '0.85rem' }}>
             {(!order.messages || order.messages.length === 0) ? (
               <div style={{ textAlign: 'center', padding: '1rem', color: '#9ca3af', fontSize: '0.8rem' }}>
-                No messages yet. Send a note to {isAdmin ? 'the customer' : 'admin'} below.
+                No messages yet. Send a note to {isAdmin ? 'the customer' : sellerLabel} below.
               </div>
             ) : (
               order.messages.map((msg, idx) => {
@@ -420,7 +460,7 @@ export const OrderTrackingSheet = ({ isOpen, onClose, order, onOrderUpdated, isA
               type="text"
               value={messageText}
               onChange={(e) => setMessageText(e.target.value)}
-              placeholder={`Write a message to ${isAdmin ? 'customer' : 'admin'}...`}
+              placeholder={`Write a message to ${isAdmin ? 'customer' : sellerLabel}...`}
               className="app-input"
               style={{ flex: 1, minHeight: '42px', fontSize: '16px' }}
             />

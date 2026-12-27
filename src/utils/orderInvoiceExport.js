@@ -1,16 +1,59 @@
 /**
- * Utility to generate and print/download a luxury HTML receipt invoice for store orders.
+ * Utility to generate and print/download a luxury HTML receipt invoice for store & food orders.
  */
+const escapeHtml = (value) =>
+  String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+
 export const printOrderInvoice = (order) => {
   if (!order) return;
 
-  const orderNum = String(order._id || '').slice(-6).toUpperCase();
+  const orderNum = String(order._id || '').slice(-6).toUpperCase() || 'CONFIRMED';
   const dateStr = order.createdAt ? new Date(order.createdAt).toLocaleDateString('en-NG', {
     weekday: 'short',
     year: 'numeric',
     month: 'short',
     day: 'numeric',
   }) : new Date().toLocaleDateString();
+
+  const isFoodOrder = order.orderChannel === 'food' || order.sellerType === 'food_vendor';
+  const isThirdPartyVendor = order.sellerType === 'vendor' || order.sellerType === 'food_vendor';
+  const vendorLabel = order.vendorName || 'StyleCorner Official Atelier';
+  const fullAddress =
+    order.address ||
+    [order.houseNumber, order.street, order.lga, order.state]
+      .map((v) => String(v || '').trim())
+      .filter(Boolean)
+      .join(', ') ||
+    'Address provided at checkout';
+
+  const escrowNote = isThirdPartyVendor
+    ? (order.escrowReleased ? 'Released to Vendor ✓' : 'Protected in Escrow')
+    : 'Direct Official Fulfillment';
+
+  const itemsRowsHtml =
+    Array.isArray(order.items) && order.items.length > 0
+      ? order.items
+          .map((item) => {
+            const title = escapeHtml(item.title || item.name || 'Item');
+            const qty = Number(item.quantity || 1);
+            const lineTotal = (Number(item.price || 0) * qty) || Number(order.totalPrice || order.price || 0);
+            return `
+              <tr>
+                <td><strong>${title}</strong> &times; ${qty}</td>
+                <td style="text-align: right; font-weight: 800;">₦${Number(lineTotal).toLocaleString()}</td>
+              </tr>`;
+          })
+          .join('')
+      : `
+        <tr>
+          <td><strong>${escapeHtml(order.item || (isFoodOrder ? 'Food & Snacks Order' : 'Atelier Store Purchase'))}</strong></td>
+          <td style="text-align: right; font-weight: 800;">₦${Number(order.totalPrice || order.price || 0).toLocaleString()}</td>
+        </tr>`;
 
   const printWindow = window.open('', '_blank', 'width=800,height=900');
   if (!printWindow) return;
@@ -19,7 +62,7 @@ export const printOrderInvoice = (order) => {
     <!DOCTYPE html>
     <html>
       <head>
-        <title>Style Corner — Official Order Invoice #${orderNum}</title>
+        <title>Style Corner — ${isFoodOrder ? 'Food Order' : 'Official Order'} Invoice #${escapeHtml(orderNum)}</title>
         <style>
           @import url('https://fonts.googleapis.com/css2?family=Plus Jakarta Sans:wght@400;600;800;900&display=swap');
           body {
@@ -144,20 +187,28 @@ export const printOrderInvoice = (order) => {
               STYLE <span>CORNER</span>
             </div>
             <div class="invoice-title">
-              <h2>OFFICIAL RECEIPT</h2>
-              <p>Order #${orderNum} · ${dateStr}</p>
+              <h2>${isFoodOrder ? 'FOOD &amp; SNACKS RECEIPT' : 'OFFICIAL RECEIPT'}</h2>
+              <p>Order #${escapeHtml(orderNum)} · ${escapeHtml(dateStr)}</p>
             </div>
           </div>
 
           <div class="grid">
             <div class="grid-item">
               <span>Customer Details</span>
-              <strong>${order.name || 'Valued Customer'}</strong><br/>
-              <small style="color: #6b7280;">${order.email || ''} · ${order.phone || ''}</small>
+              <strong>${escapeHtml(order.name || 'Valued Customer')}</strong><br/>
+              <small style="color: #6b7280;">${escapeHtml(order.email || '')}${order.phone ? ` · ${escapeHtml(order.phone)}` : ''}</small>
             </div>
             <div class="grid-item">
               <span>Delivery Address</span>
-              <strong>${order.address || `${order.houseNumber || ''} ${order.street || ''}, ${order.lga || ''}, ${order.state || ''}`}</strong>
+              <strong>${escapeHtml(fullAddress)}</strong>
+            </div>
+            <div class="grid-item">
+              <span>${isFoodOrder ? 'Food Kitchen / Vendor' : 'Fulfilled By'}</span>
+              <strong>${escapeHtml(vendorLabel)}</strong>
+            </div>
+            <div class="grid-item">
+              <span>Escrow &amp; Payment Status</span>
+              <strong>${escapeHtml(escrowNote)}</strong>
             </div>
           </div>
 
@@ -169,10 +220,7 @@ export const printOrderInvoice = (order) => {
               </tr>
             </thead>
             <tbody>
-              <tr>
-                <td><strong>${order.item || 'Grooming Store Purchase'}</strong></td>
-                <td style="text-align: right; font-weight: 800;">₦${Number(order.totalPrice || order.price || 0).toLocaleString()}</td>
-              </tr>
+              ${itemsRowsHtml}
             </tbody>
           </table>
 
@@ -182,7 +230,7 @@ export const printOrderInvoice = (order) => {
           </div>
 
           <div class="footer">
-            Thank you for shopping with <strong>Style Corner Atelier</strong>.<br/>
+            Thank you for ordering with <strong>Style Corner Atelier</strong>.<br/>
             Need assistance with this order? Contact support at support@stylecorner.com
           </div>
         </div>

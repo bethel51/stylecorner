@@ -129,6 +129,14 @@ export const FoodMenu = () => {
     setSubmittingCheckout(true);
     try {
       const itemsText = tray.map((t) => `${t.title} (x${t.quantity})`).join(', ');
+      const uniqueKitchenNames = Array.from(
+        new Set(tray.map((t) => t.vendorName || 'Verified Food Vendor'))
+      );
+      const uniqueKitchenIds = Array.from(new Set(tray.map((t) => String(t.vendorId || '')).filter(Boolean)));
+      const kitchenSummary =
+        uniqueKitchenIds.length > 1
+          ? `${uniqueKitchenNames.join(' & ')} (${uniqueKitchenIds.length} split orders)`
+          : uniqueKitchenNames[0] || 'Verified Food Vendor';
       const payload = {
         name: `${user.firstname || ''} ${user.lastname || ''}`.trim() || 'Customer',
         email: user.email,
@@ -147,8 +155,8 @@ export const FoodMenu = () => {
         })),
         orderChannel: 'food',
         sellerType: 'food_vendor',
-        vendorId: tray[0]?.vendorId || null,
-        vendorName: tray[0]?.vendorName || 'Verified Food Vendor',
+        vendorId: uniqueKitchenIds.length === 1 ? tray[0]?.vendorId : null,
+        vendorName: kitchenSummary,
         price: trayTotal,
         totalPrice: trayTotal,
         address: cleanAddr,
