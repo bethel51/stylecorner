@@ -1228,8 +1228,34 @@ export const AdminDashboard = () => {
                   >
                     <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: '0.75rem', flexWrap: 'wrap', gap: '0.5rem' }}>
                       <div>
-                        <div style={{ fontSize: '0.7rem', color: '#64748b', fontFamily: 'monospace', marginBottom: '0.15rem' }}>
-                          ORDER #{(order._id || '').slice(-6).toUpperCase()}
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap', marginBottom: '0.2rem' }}>
+                          <span style={{ fontSize: '0.7rem', color: '#64748b', fontFamily: 'monospace' }}>
+                            ORDER #{(order._id || '').slice(-6).toUpperCase()}
+                          </span>
+                          <span
+                            style={{
+                              fontSize: '0.62rem',
+                              fontWeight: 800,
+                              padding: '0.12rem 0.5rem',
+                              borderRadius: '999px',
+                              backgroundColor: order.sellerType === 'food_vendor'
+                                ? 'rgba(234, 88, 12, 0.12)'
+                                : order.sellerType === 'vendor'
+                                ? 'rgba(16, 185, 129, 0.12)'
+                                : 'rgba(245, 185, 66, 0.18)',
+                              color: order.sellerType === 'food_vendor'
+                                ? '#c2410c'
+                                : order.sellerType === 'vendor'
+                                ? '#15803d'
+                                : '#9a6404',
+                            }}
+                          >
+                            {order.sellerType === 'food_vendor'
+                              ? `Food Vendor: ${order.vendorName || 'Kitchen'}`
+                              : order.sellerType === 'vendor'
+                              ? `Store Vendor: ${order.vendorName || 'Vendor'}`
+                              : 'Official Atelier Store'}
+                          </span>
                         </div>
                         <div style={{ fontSize: '0.98rem', fontWeight: 700, color: '#0f172a', fontFamily: 'Plus Jakarta Sans' }}>
                           {order.name || order.customerInfo?.name || 'Store Customer'}
@@ -1282,31 +1308,39 @@ export const AdminDashboard = () => {
                     </div>
 
                     <div style={{ display: 'flex', gap: '0.45rem', flexWrap: 'wrap', paddingTop: '0.65rem', borderTop: '1px solid rgba(15, 23, 42, 0.08)' }}>
-                      {order.status !== 'shipped' && order.status !== 'completed' && (
-                        <button
-                          disabled={updatingId === order._id}
-                          onClick={(e) => handleUpdateOrderStatus(order._id, 'shipped', e)}
-                          style={{ flex: isMobile ? '1 1 calc(50% - 0.45rem)' : '1 1 120px', minHeight: '44px', padding: '0.55rem 0.85rem', borderRadius: '10px', backgroundColor: '#f5b942', color: '#0f172a', fontWeight: 800, fontSize: '0.78rem', border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.35rem', fontFamily: 'Plus Jakarta Sans' }}
-                        >
-                          <Truck size={13} /> Mark Shipped
-                        </button>
+                      {(order.sellerType === 'vendor' || order.sellerType === 'food_vendor') ? (
+                        <div style={{ flex: '1 1 220px', minHeight: '44px', padding: '0.55rem 0.85rem', borderRadius: '10px', backgroundColor: '#f8fafc', color: '#475569', fontWeight: 700, fontSize: '0.74rem', border: '1px solid rgba(15, 23, 42, 0.08)', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+                          Managed strictly by {order.vendorName || 'Vendor'} ({order.escrowReleased ? 'Escrow Released' : 'In Escrow'})
+                        </div>
+                      ) : (
+                        <>
+                          {order.status !== 'shipped' && order.status !== 'completed' && (
+                            <button
+                              disabled={updatingId === order._id}
+                              onClick={(e) => handleUpdateOrderStatus(order._id, 'shipped', e)}
+                              style={{ flex: isMobile ? '1 1 calc(50% - 0.45rem)' : '1 1 120px', minHeight: '44px', padding: '0.55rem 0.85rem', borderRadius: '10px', backgroundColor: '#f5b942', color: '#0f172a', fontWeight: 800, fontSize: '0.78rem', border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.35rem', fontFamily: 'Plus Jakarta Sans' }}
+                            >
+                              <Truck size={13} /> Mark Shipped
+                            </button>
+                          )}
+                          {order.status === 'shipped' && (
+                            <button
+                              disabled={updatingId === order._id}
+                              onClick={(e) => handleUpdateOrderStatus(order._id, 'completed', e)}
+                              className="keep-white"
+                              style={{ flex: isMobile ? '1 1 calc(50% - 0.45rem)' : '1 1 120px', minHeight: '44px', padding: '0.55rem 0.85rem', borderRadius: '10px', backgroundColor: '#16a34a', color: '#ffffff', fontWeight: 800, fontSize: '0.78rem', border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.35rem', fontFamily: 'Plus Jakarta Sans' }}
+                            >
+                              <CheckCircle size={13} /> Mark Completed
+                            </button>
+                          )}
+                          <button
+                            onClick={(e) => { e.stopPropagation(); setSelectedOrderForTracking(order); }}
+                            style={{ flex: isMobile ? '1 1 calc(50% - 0.45rem)' : '1 1 140px', minHeight: '44px', padding: '0.55rem 0.85rem', borderRadius: '10px', backgroundColor: 'rgba(245,185,66,0.14)', color: '#9a6404', fontWeight: 800, fontSize: '0.78rem', border: '1px solid rgba(212,175,55,0.35)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.35rem', fontFamily: 'Plus Jakarta Sans' }}
+                          >
+                            <Truck size={13} /> Track & Manage
+                          </button>
+                        </>
                       )}
-                      {order.status === 'shipped' && (
-                        <button
-                          disabled={updatingId === order._id}
-                          onClick={(e) => handleUpdateOrderStatus(order._id, 'completed', e)}
-                          className="keep-white"
-                          style={{ flex: isMobile ? '1 1 calc(50% - 0.45rem)' : '1 1 120px', minHeight: '44px', padding: '0.55rem 0.85rem', borderRadius: '10px', backgroundColor: '#16a34a', color: '#ffffff', fontWeight: 800, fontSize: '0.78rem', border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.35rem', fontFamily: 'Plus Jakarta Sans' }}
-                        >
-                          <CheckCircle size={13} /> Mark Completed
-                        </button>
-                      )}
-                      <button
-                        onClick={(e) => { e.stopPropagation(); setSelectedOrderForTracking(order); }}
-                        style={{ flex: isMobile ? '1 1 calc(50% - 0.45rem)' : '1 1 140px', minHeight: '44px', padding: '0.55rem 0.85rem', borderRadius: '10px', backgroundColor: 'rgba(245,185,66,0.14)', color: '#9a6404', fontWeight: 800, fontSize: '0.78rem', border: '1px solid rgba(212,175,55,0.35)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.35rem', fontFamily: 'Plus Jakarta Sans' }}
-                      >
-                        <Truck size={13} /> Track & Manage
-                      </button>
 
                       <button
                         onClick={(e) => { e.stopPropagation(); setSelectedOrder(order); }}

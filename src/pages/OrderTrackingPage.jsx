@@ -54,6 +54,7 @@ export const OrderTrackingPage = () => {
   const [sendingMsg, setSendingMsg] = useState(false);
   const [copiedTracking, setCopiedTracking] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
+  const [confirmingDelivery, setConfirmingDelivery] = useState(false);
 
   // Admin controls
   const isAdmin = user?.role === 'admin';
@@ -144,6 +145,23 @@ export const OrderTrackingPage = () => {
       showToast(err.message || 'Failed to send', 'error');
     } finally {
       setSendingMsg(false);
+    }
+  };
+
+  const handleConfirmDelivery = async () => {
+    if (!order?._id || confirmingDelivery) return;
+    setConfirmingDelivery(true);
+    try {
+      const updated = await api.confirmOrderDelivery(order._id);
+      if (updated) {
+        setOrder(updated);
+        setAllOrders((prev) => prev.map((o) => (String(o._id) === String(updated._id) ? updated : o)));
+      }
+      showToast('Delivery confirmed! Escrow funds released to the vendor.', 'success');
+    } catch (err) {
+      showToast(err.message || 'Could not confirm delivery', 'error');
+    } finally {
+      setConfirmingDelivery(false);
     }
   };
 
@@ -570,7 +588,7 @@ export const OrderTrackingPage = () => {
             </button>
           </div>
 
-          {/* Order date */}
+          {/* Order date + Vendor Escrow Badge & Confirm Delivery */}
           {order.createdAt && (
             <p
               style={{
@@ -582,7 +600,42 @@ export const OrderTrackingPage = () => {
             >
               Ordered on {formatDate(order.createdAt)}
               {order.estimatedDelivery && ` · Est. delivery: ${order.estimatedDelivery}`}
+              {order.vendorName && ` · Sold by ${order.vendorName}`}
             </p>
+          )}
+
+          {!isAdmin && (order.sellerType === 'vendor' || order.sellerType === 'food_vendor') && (
+            <div style={{ marginTop: '0.85rem', paddingTop: '0.8rem', borderTop: `1px solid ${border}`, display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.6rem' }}>
+              <span style={{ fontSize: '0.73rem', fontWeight: 700, color: order.escrowReleased ? '#10b981' : accent, display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}>
+                <ShieldCheck size={14} />
+                {order.escrowReleased
+                  ? `Escrow Released to ${order.vendorName || 'Vendor'} ✓`
+                  : `Escrow Protected (${order.vendorName || 'Vendor'} gets paid on delivery)`}
+              </span>
+              {!order.escrowReleased && (order.status || '').toLowerCase() !== 'delivered' && (
+                <button
+                  type="button"
+                  disabled={confirmingDelivery}
+                  onClick={handleConfirmDelivery}
+                  style={{
+                    background: '#10b981',
+                    color: '#ffffff',
+                    border: 'none',
+                    borderRadius: '10px',
+                    padding: '0.45rem 0.85rem',
+                    fontSize: '0.74rem',
+                    fontWeight: 800,
+                    cursor: confirmingDelivery ? 'wait' : 'pointer',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '0.3rem',
+                  }}
+                >
+                  <CheckCircle2 size={13} />
+                  <span>{confirmingDelivery ? 'Confirming...' : 'Confirm Received (Release Escrow)'}</span>
+                </button>
+              )}
+            </div>
           )}
         </div>
 

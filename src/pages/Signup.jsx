@@ -14,6 +14,8 @@ import {
   EyeOff,
   MapPin,
   ShieldCheck,
+  Store,
+  UtensilsCrossed,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
@@ -70,17 +72,27 @@ const EXPERT_SERVICES = [
 export const Signup = () => {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
-  const initialRole = searchParams.get('role') === 'staff' ? 'staff' : 'customer';
+  const rawParamRole = searchParams.get('role');
+  const initialRole =
+    rawParamRole === 'staff'
+      ? 'staff'
+      : rawParamRole === 'vendor'
+      ? 'vendor'
+      : rawParamRole === 'food_vendor'
+      ? 'food_vendor'
+      : 'customer';
   const [accountRole, setAccountRole] = useState(initialRole);
   const { register, showToast } = useAuth();
   const { isDark } = useTheme();
 
   useEffect(() => {
     const paramRole = searchParams.get('role');
-    if (paramRole === 'staff' || paramRole === 'customer') {
+    if (['staff', 'customer', 'vendor', 'food_vendor'].includes(paramRole)) {
       setAccountRole(paramRole);
     }
   }, [searchParams]);
+
+  const isVendorRole = accountRole === 'vendor' || accountRole === 'food_vendor';
 
   const handleRoleSwitch = (nextRole) => {
     setAccountRole(nextRole);
@@ -100,6 +112,8 @@ export const Signup = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [selectedServices, setSelectedServices] = useState([]);
   const [expertQuizPassed, setExpertQuizPassed] = useState(false);
+  const [businessName, setBusinessName] = useState('');
+  const [vendorCategory, setVendorCategory] = useState('');
   const [stateName, setStateName] = useState('');
   const [businessAddress, setBusinessAddress] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -158,8 +172,18 @@ export const Signup = () => {
       return;
     }
 
-    if (accountRole === 'staff' && !stateName.trim()) {
-      showToast('Please enter the state where your salon or studio is located.', 'error');
+    if ((accountRole === 'staff' || isVendorRole) && !stateName.trim()) {
+      showToast('Please enter the state where your business is located.', 'error');
+      return;
+    }
+
+    if (isVendorRole && !businessName.trim()) {
+      showToast(
+        accountRole === 'food_vendor'
+          ? 'Please enter your Food Kitchen / Restaurant name.'
+          : 'Please enter your Vendor Store / Brand name.',
+        'error'
+      );
       return;
     }
 
@@ -167,6 +191,8 @@ export const Signup = () => {
       showToast(
         accountRole === 'staff'
           ? 'Please enter the address of your salon or studio.'
+          : isVendorRole
+          ? 'Please enter your pickup / dispatch address.'
           : 'Please enter your street / delivery address.',
         'error'
       );
@@ -180,7 +206,7 @@ export const Signup = () => {
       }
     }
 
-    const typedState = accountRole === 'staff' ? stateName.trim() : '';
+    const typedState = (accountRole === 'staff' || isVendorRole) ? stateName.trim() : '';
     const typedAddress = businessAddress.trim();
     const combinedLocation = [typedAddress, typedState].filter(Boolean).join(', ');
     const startMs = Date.now();
@@ -192,7 +218,9 @@ export const Signup = () => {
         lastname: form.lastname.trim(),
         email: form.email.trim(),
         phone: form.phone.trim(),
-        role: accountRole === 'staff' ? 'staff' : 'customer',
+        role: accountRole,
+        businessName: isVendorRole ? businessName.trim() : '',
+        vendorCategory: isVendorRole ? (vendorCategory.trim() || (accountRole === 'food_vendor' ? 'Meals & Snacks' : 'Store Essentials & Snacks')) : '',
         services: accountRole === 'staff' ? selectedServices : [],
         service: accountRole === 'staff' ? selectedServices[0] : '',
         title: accountRole === 'staff' ? selectedServices[0] : '',
@@ -262,7 +290,17 @@ export const Signup = () => {
   };
 
   return (
-    <PageContainer title={`Register as ${accountRole === 'staff' ? 'Expert' : 'Client'}`}>
+    <PageContainer
+      title={`Register as ${
+        accountRole === 'staff'
+          ? 'Expert'
+          : accountRole === 'vendor'
+          ? 'Store Vendor'
+          : accountRole === 'food_vendor'
+          ? 'Food Vendor'
+          : 'Client'
+      }`}
+    >
       <div style={{ maxWidth: '480px', margin: '0.25rem auto 2.5rem' }}>
         {/* Main Elevated Signup Card */}
         <div
@@ -351,20 +389,30 @@ export const Signup = () => {
                 letterSpacing: '-0.02em',
               }}
             >
-              {accountRole === 'staff' ? 'Join as a Beauty Expert' : 'Create Your Account'}
+              {accountRole === 'staff'
+                ? 'Join as a Beauty Expert'
+                : accountRole === 'vendor'
+                ? 'Join Store Vendor Space'
+                : accountRole === 'food_vendor'
+                ? 'Join Food & Snacks Space'
+                : 'Create Your Account'}
             </h2>
-            <p style={{ color: textSecondary, fontSize: '0.82rem', margin: '0 auto 1rem', maxWidth: '330px', lineHeight: 1.45 }}>
+            <p style={{ color: textSecondary, fontSize: '0.82rem', margin: '0 auto 1rem', maxWidth: '340px', lineHeight: 1.45 }}>
               {accountRole === 'staff'
                 ? 'Showcase your craft, set your own prices, and receive escrow-backed bookings.'
+                : accountRole === 'vendor'
+                ? 'Post hair, beauty, snacks, and lifestyle items directly to StyleCorner Store (₦4,000 activation).'
+                : accountRole === 'food_vendor'
+                ? 'Publish hot meals, pastries, small chops & drinks on the dedicated Food Menu page (₦4,000 activation).'
                 : 'Book verified specialists near you with protected payments & rewards.'}
             </p>
 
-            {/* Role Toggle Pill */}
+            {/* Role Toggle Pill (Client | Expert | Vendor Space) */}
             <div
               style={{
                 display: 'grid',
-                gridTemplateColumns: '1fr 1fr',
-                gap: '0.35rem',
+                gridTemplateColumns: 'repeat(3, 1fr)',
+                gap: '0.3rem',
                 background: isDark ? 'rgba(0, 0, 0, 0.35)' : 'rgba(15, 23, 42, 0.05)',
                 border: `1px solid ${innerCardBorder}`,
                 borderRadius: '14px',
@@ -378,13 +426,13 @@ export const Signup = () => {
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  gap: '0.4rem',
-                  padding: '0.55rem 0.75rem',
+                  gap: '0.32rem',
+                  padding: '0.55rem 0.45rem',
                   borderRadius: '11px',
                   border: 'none',
                   cursor: 'pointer',
                   fontFamily: 'Plus Jakarta Sans',
-                  fontSize: '0.8rem',
+                  fontSize: '0.76rem',
                   fontWeight: 800,
                   background: accountRole === 'customer'
                     ? 'linear-gradient(135deg, #f5b942 0%, #e0a32d 100%)'
@@ -394,7 +442,7 @@ export const Signup = () => {
                   transition: 'all 0.18s ease',
                 }}
               >
-                <User size={14} /> Client
+                <User size={13} /> Client
               </button>
 
               <button
@@ -404,13 +452,13 @@ export const Signup = () => {
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  gap: '0.4rem',
-                  padding: '0.55rem 0.75rem',
+                  gap: '0.32rem',
+                  padding: '0.55rem 0.45rem',
                   borderRadius: '11px',
                   border: 'none',
                   cursor: 'pointer',
                   fontFamily: 'Plus Jakarta Sans',
-                  fontSize: '0.8rem',
+                  fontSize: '0.76rem',
                   fontWeight: 800,
                   background: accountRole === 'staff'
                     ? 'linear-gradient(135deg, #f5b942 0%, #e0a32d 100%)'
@@ -420,7 +468,33 @@ export const Signup = () => {
                   transition: 'all 0.18s ease',
                 }}
               >
-                <Scissors size={14} /> Beauty Expert
+                <Scissors size={13} /> Expert
+              </button>
+
+              <button
+                type="button"
+                onClick={() => handleRoleSwitch(isVendorRole ? accountRole : 'vendor')}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: '0.32rem',
+                  padding: '0.55rem 0.45rem',
+                  borderRadius: '11px',
+                  border: 'none',
+                  cursor: 'pointer',
+                  fontFamily: 'Plus Jakarta Sans',
+                  fontSize: '0.76rem',
+                  fontWeight: 800,
+                  background: isVendorRole
+                    ? 'linear-gradient(135deg, #f5b942 0%, #e0a32d 100%)'
+                    : 'transparent',
+                  color: isVendorRole ? '#0c0e14' : textSecondary,
+                  boxShadow: isVendorRole ? '0 4px 12px rgba(245, 185, 66, 0.28)' : 'none',
+                  transition: 'all 0.18s ease',
+                }}
+              >
+                <Store size={13} /> Vendor Space
               </button>
             </div>
           </div>
@@ -473,6 +547,99 @@ export const Signup = () => {
                 </button>
               </div>
             )}
+            {/* Vendor Space Type Choice + Business Name (when Vendor Space is selected) */}
+            {isVendorRole && (
+              <div
+                style={{
+                  padding: '1rem',
+                  borderRadius: '18px',
+                  background: isDark ? 'rgba(245, 185, 66, 0.05)' : '#fffbeb',
+                  border: '1px solid rgba(245, 185, 66, 0.32)',
+                  marginBottom: '1rem',
+                }}
+              >
+                <span style={{ display: 'block', color: textPrimary, fontWeight: 800, fontSize: '0.82rem', fontFamily: 'Plus Jakarta Sans', marginBottom: '0.55rem' }}>
+                  Select Vendor Space Type *
+                </span>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.55rem', marginBottom: '0.85rem' }}>
+                  {[
+                    {
+                      id: 'vendor',
+                      title: 'Normal Store Vendor',
+                      desc: 'List hair, beauty, snacks & lifestyle products on Store page',
+                      Icon: Store,
+                    },
+                    {
+                      id: 'food_vendor',
+                      title: 'Food & Snacks Vendor',
+                      desc: 'Post hot meals, pastries & drinks on dedicated Food Menu',
+                      Icon: UtensilsCrossed,
+                    },
+                  ].map(({ id, title, desc, Icon }) => {
+                    const selected = accountRole === id;
+                    return (
+                      <button
+                        key={id}
+                        type="button"
+                        onClick={() => handleRoleSwitch(id)}
+                        style={{
+                          padding: '0.72rem 0.65rem',
+                          borderRadius: '14px',
+                          border: selected ? '2px solid #f5b942' : `1px solid ${innerCardBorder}`,
+                          background: selected ? (isDark ? 'rgba(245,185,66,0.14)' : 'rgba(245,185,66,0.12)') : (isDark ? '#0e111a' : '#ffffff'),
+                          color: textPrimary,
+                          textAlign: 'left',
+                          cursor: 'pointer',
+                        }}
+                      >
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', marginBottom: '0.25rem' }}>
+                          <Icon size={15} color={selected ? '#f5b942' : textSecondary} />
+                          <span style={{ fontSize: '0.76rem', fontWeight: 800, color: selected ? goldText : textPrimary, fontFamily: 'Plus Jakarta Sans' }}>
+                            {title}
+                          </span>
+                        </div>
+                        <p style={{ margin: 0, fontSize: '0.66rem', color: textSecondary, lineHeight: 1.35 }}>
+                          {desc}
+                        </p>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <div style={{ marginBottom: '0.75rem' }}>
+                  <label style={labelStyle}>
+                    {accountRole === 'food_vendor' ? 'Kitchen / Food Brand Name *' : 'Store / Business Name *'}
+                  </label>
+                  <div style={{ position: 'relative' }}>
+                    <Store size={15} style={inputIconStyle} />
+                    <input
+                      type="text"
+                      value={businessName}
+                      onChange={(e) => setBusinessName(e.target.value)}
+                      placeholder={accountRole === 'food_vendor' ? "e.g. Mama Tee's Kitchen & Grill" : 'e.g. Luxe Glow Mart & Snacks'}
+                      required
+                      style={inputBaseStyle}
+                    />
+                  </div>
+                </div>
+
+                <div style={{ marginBottom: '0.45rem' }}>
+                  <label style={labelStyle}>What do you primarily sell? (Optional)</label>
+                  <input
+                    type="text"
+                    value={vendorCategory}
+                    onChange={(e) => setVendorCategory(e.target.value)}
+                    placeholder={accountRole === 'food_vendor' ? 'e.g. Jollof Rice, Small Chops, Pastries & Smoothies' : 'e.g. Skincare, Wigs, Packaged Snacks & Tools'}
+                    style={{ ...inputBaseStyle, paddingLeft: '0.9rem' }}
+                  />
+                </div>
+
+                <div style={{ fontSize: '0.7rem', fontWeight: 700, color: goldText, marginTop: '0.45rem' }}>
+                  ⚡ Note: One-time ₦4,000 Vendor Activation Fee applies after registration before your items go live.
+                </div>
+              </div>
+            )}
+
             {/* Name Row */}
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.7rem', marginBottom: '0.9rem' }}>
               <div>
@@ -590,16 +757,22 @@ export const Signup = () => {
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.35rem', gap: '0.5rem' }}>
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', color: textPrimary, fontWeight: 800, fontSize: '0.84rem', fontFamily: 'Plus Jakarta Sans' }}>
                   <MapPin size={14} color="#f5b942" />
-                  {accountRole === 'staff' ? 'State & Studio Address *' : 'Your Address *'}
+                  {accountRole === 'staff'
+                    ? 'State & Studio Address *'
+                    : isVendorRole
+                    ? 'State & Dispatch Address *'
+                    : 'Your Address *'}
                 </span>
               </div>
               <p style={{ fontSize: '0.74rem', color: textSecondary, margin: '0 0 0.75rem', lineHeight: 1.4 }}>
                 {accountRole === 'staff'
                   ? 'Type your state and full salon or studio address so AI Matcher and clients can find you by location.'
+                  : isVendorRole
+                  ? 'Type your state and full store/kitchen pickup address so customers know where items ship from.'
                   : 'Type your street, city, or delivery address for bookings and store orders.'}
               </p>
 
-              {accountRole === 'staff' && (
+              {(accountRole === 'staff' || isVendorRole) && (
                 <div style={{ marginBottom: '0.75rem' }}>
                   <label style={labelStyle}>State *</label>
                   <div style={{ position: 'relative' }}>
@@ -618,7 +791,13 @@ export const Signup = () => {
 
               <div>
                 <label style={labelStyle}>
-                  {accountRole === 'staff' ? 'Studio / Salon Address *' : 'Full Street / Home Address *'}
+                  {accountRole === 'staff'
+                    ? 'Studio / Salon Address *'
+                    : accountRole === 'food_vendor'
+                    ? 'Kitchen / Dispatch Address *'
+                    : accountRole === 'vendor'
+                    ? 'Store / Warehouse Address *'
+                    : 'Full Street / Home Address *'}
                 </label>
                 <div style={{ position: 'relative' }}>
                   <MapPin size={15} style={inputIconStyle} />
@@ -629,6 +808,8 @@ export const Signup = () => {
                     placeholder={
                       accountRole === 'staff'
                         ? 'e.g. Suite 4B, 23 Allen Avenue, Ikeja'
+                        : isVendorRole
+                        ? 'e.g. Shop 12, Admiralty Plaza, Lekki Phase 1'
                         : 'e.g. 14 Admiralty Way, Lekki Phase 1, Lagos'
                     }
                     required
@@ -825,8 +1006,12 @@ export const Signup = () => {
                 {submitting
                   ? 'Creating Account…'
                   : accountRole === 'staff'
-                    ? 'Create Expert Account'
-                    : 'Create Account'}
+                  ? 'Create Expert Account'
+                  : accountRole === 'vendor'
+                  ? 'Create Store Vendor Account'
+                  : accountRole === 'food_vendor'
+                  ? 'Create Food Vendor Account'
+                  : 'Create Account'}
               </span>
               {!submitting && <ArrowRight size={18} />}
             </button>

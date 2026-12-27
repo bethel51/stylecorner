@@ -1,0 +1,774 @@
+import React, { useState, useEffect, useCallback } from 'react';
+import {
+  Store,
+  Package,
+  Plus,
+  Edit3,
+  Trash2,
+  Wallet,
+  ShoppingBag,
+  Truck,
+  CheckCircle2,
+  Upload,
+  RefreshCw,
+  LogOut,
+  MapPin,
+  ShieldCheck,
+  MessageSquare,
+  Send,
+  Phone,
+  X,
+} from 'lucide-react';
+import { api } from '../services/api';
+import { uploadToCloudinary } from '../services/cloudinary';
+import { useAuth } from '../context/AuthContext';
+import { useTheme } from '../context/ThemeContext';
+import { PageContainer } from '../components/common/PageContainer';
+import { BottomSheet } from '../components/common/BottomSheet';
+import { WithdrawFundsModal } from '../components/common/WithdrawFundsModal';
+import { StyleCornerLoader } from '../components/common/StyleCornerLoader';
+import { VendorActivationGate, isVendorAccountActivated } from '../components/vendor/VendorActivationGate';
+
+const STORE_CATEGORIES = [
+  'Hair',
+  'Skincare',
+  'Makeup',
+  'Nails',
+  'Tools',
+  'Snacks',
+  'Fashion',
+  'Accessories',
+  'Other',
+];
+
+export const VendorDashboard = () => {
+  const { user, logout, updateUser, showToast } = useAuth();
+  const { isDark } = useTheme();
+
+  const [activatedOverride, setActivatedOverride] = useState(false);
+  const isActivated = activatedOverride || isVendorAccountActivated(user);
+
+  const [activeTab, setActiveTab] = useState('orders'); // 'orders' | 'inventory'
+  const [products, setProducts] = useState([]);
+  const [orders, setOrders] = useState([]);
+  const [walletBalance, setWalletBalance] = useState(user?.walletBalance ?? 0);
+  const [loading, setLoading] = useState(true);
+  const [updatingOrderId, setUpdatingOrderId] = useState(null);
+  const [showWithdrawModal, setShowWithdrawModal] = useState(false);
+
+  // Add/Edit Product Modal
+  const [showProductSheet, setShowProductSheet] = useState(false);
+  const [editingProduct, setEditingProduct] = useState(null);
+  const [savingProduct, setSavingProduct] = useState(false);
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
+  const [productForm, setProductForm] = useState({
+    title: '',
+    category: 'Hair',
+    price: '',
+    stock: '20',
+    badge: '',
+    desc: '',
+    image: '',
+  });
+
+  // Order Chat Sheet
+  const [chatOrder, setChatOrder] = useState(null);
+  const [chatText, setChatText] = useState('');
+  const [sendingMsg, setSendingMsg] = useState(false);
+
+  const loadDashboardData = useCallback(async () => {
+    setLoading(true);
+    try {
+      const [prods, ords, wal] = await Promise.all([
+        api.getVendorProducts().catch(() => []),
+        api.getOrders().catch(() => []),
+        api.getWalletBalance().catch(() => ({ walletBalance: 0 })),
+      ]);
+      setProducts(Array.isArray(prods) ? prods : []);
+      setOrders(Array.isArray(ords) ? ords : []);
+      setWalletBalance(wal?.walletBalance ?? 0);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (isActivated) {
+      loadDashboardData();
+    }
+  }, [isActivated, loadDashboardData]);
+
+  if (!isActivated) {
+    return (
+      <VendorActivationGate
+        onActivated={(u) => {
+          setActivatedOverride(true);
+          if (u && updateUser) updateUser(u);
+        }}
+      />
+    );
+  }
+
+  const openAddProduct = () => {
+    setEditingProduct(null);
+    setProductForm({
+      title: '',
+      category: 'Hair',
+      price: '',
+      stock: '20',
+      badge: '',
+      desc: '',
+      image: '',
+    });
+    setShowProductSheet(true);
+  };
+
+  const openEditProduct = (prod) => {
+    setEditingProduct(prod);
+    setProductForm({
+      title: prod.title || '',
+      category: prod.category || 'Hair',
+      price: String(prod.price || ''),
+      stock: String(prod.stock ?? 20),
+      badge: prod.badge || '',
+      desc: prod.desc || '',
+      image: prod.image || '',
+    });
+    setShowProductSheet(true);
+  };
+
+  const handleImageUpload = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploadingPhoto(true);
+    try {
+      const url = await uploadToCloudinary(file);
+      setProductForm((prev) => ({ ...prev, image: url }));
+      showToast('Product image uploaded!', 'success');
+    } catch (err) {
+      showToast(err.message || 'Image upload failed', 'error');
+    } finally {
+      setUploadingPhoto(false);
+    }
+  };
+
+  const handleSaveProduct = async (e) => {
+    e.preventDefault();
+    if (!productForm.title.trim() || !productForm.price || Number(productForm.price) <= 0 || !productForm.image.trim()) {
+      showToast('Please enter item title, valid price, and upload a photo.', 'error');
+      return;
+    }
+    setSavingProduct(true);
+    try {
+      const payload = {
+        title: productForm.title.trim(),
+        category: productForm.category,
+        price: Number(productForm.price),
+        stock: Number(productForm.stock) || 0,
+        badge: productForm.badge.trim(),
+        desc: productForm.desc.trim(),
+        image: productForm.image.trim(),
+      };
+      if (editingProduct) {
+        const updated = await api.updateVendorProduct(editingProduct._id, payload);
+        setProducts((prev) => prev.map((p) => (p._id === updated._id ? updated : p)));
+        showToast('Store item updated!', 'success');
+      } else {
+        const created = await api.createVendorProduct(payload);
+        setProducts((prev) => [created, ...prev]);
+        showToast('Item published live to Store page!', 'success');
+      }
+      setShowProductSheet(false);
+    } catch (err) {
+      showToast(err.message || 'Failed to save product', 'error');
+    } finally {
+      setSavingProduct(false);
+    }
+  };
+
+  const handleDeleteProduct = async (prod) => {
+    try {
+      await api.deleteVendorProduct(prod._id);
+      setProducts((prev) => prev.filter((p) => p._id !== prod._id));
+      showToast(`"${prod.title}" removed from Store.`, 'accent');
+    } catch (err) {
+      showToast(err.message || 'Failed to remove item', 'error');
+    }
+  };
+
+  const handleUpdateOrderStage = async (orderId, nextStatus, nextTracking) => {
+    setUpdatingOrderId(orderId);
+    try {
+      const updated = await api.updateOrderTracking(orderId, {
+        status: nextStatus,
+        trackingStatus: nextTracking,
+      });
+      setOrders((prev) => prev.map((o) => (o._id === orderId ? updated : o)));
+      if (nextStatus === 'delivered') {
+        showToast('Order marked delivered & payout credited to your wallet!', 'success');
+        const wal = await api.getWalletBalance().catch(() => null);
+        if (wal && typeof wal.walletBalance === 'number') setWalletBalance(wal.walletBalance);
+      } else {
+        showToast(`Order updated to ${nextTracking}.`, 'success');
+      }
+    } catch (err) {
+      showToast(err.message || 'Failed to update order status', 'error');
+    } finally {
+      setUpdatingOrderId(null);
+    }
+  };
+
+  const handleSendChatMessage = async (e) => {
+    e.preventDefault();
+    if (!chatText.trim() || !chatOrder) return;
+    setSendingMsg(true);
+    try {
+      const updatedOrder = await api.addOrderMessage(chatOrder._id, chatText.trim());
+      setChatOrder(updatedOrder);
+      setOrders((prev) => prev.map((o) => (o._id === updatedOrder._id ? updatedOrder : o)));
+      setChatText('');
+      showToast('Message sent to buyer!', 'success');
+    } catch (err) {
+      showToast(err.message || 'Failed to send message', 'error');
+    } finally {
+      setSendingMsg(false);
+    }
+  };
+
+  const cardBg = isDark ? '#151824' : '#ffffff';
+  const cardBorder = isDark ? 'rgba(255,255,255,0.08)' : 'rgba(15,23,42,0.08)';
+  const textPrimary = isDark ? '#ffffff' : '#0F172A';
+  const textSecondary = isDark ? '#94a3b8' : '#64748b';
+
+  const totalRevenue = orders.reduce((s, o) => s + (Number(o.totalPrice ?? o.price) || 0), 0);
+  const escrowHeldAmount = orders
+    .filter((o) => !o.escrowReleased && (o.status || '').toLowerCase() !== 'delivered')
+    .reduce((s, o) => s + (Number(o.totalPrice ?? o.price) || 0), 0);
+  const pendingCount = orders.filter((o) => (o.status || '').toLowerCase() !== 'delivered').length;
+
+  return (
+    <PageContainer title="Store Vendor Dashboard">
+      <div style={{ maxWidth: '960px', margin: '0 auto', padding: '0.5rem 0 4.5rem', display: 'flex', flexDirection: 'column', gap: '1.15rem' }}>
+        {/* Header Card */}
+        <div
+          style={{
+            background: isDark
+              ? 'linear-gradient(135deg, #171b2b 0%, #10131e 100%)'
+              : 'linear-gradient(135deg, #ffffff 0%, #fef9ec 100%)',
+            borderRadius: '22px',
+            border: '1px solid rgba(245, 185, 66, 0.35)',
+            padding: '1.25rem',
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            flexWrap: 'wrap',
+            gap: '0.9rem',
+          }}
+        >
+          <div style={{ minWidth: 0 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexWrap: 'wrap', marginBottom: '0.3rem' }}>
+              <span
+                style={{
+                  background: 'rgba(16, 185, 129, 0.14)',
+                  border: '1px solid rgba(16, 185, 129, 0.35)',
+                  color: '#10b981',
+                  fontSize: '0.68rem',
+                  fontWeight: 800,
+                  padding: '0.18rem 0.6rem',
+                  borderRadius: '999px',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '0.25rem',
+                }}
+              >
+                <ShieldCheck size={12} /> ₦4,000 Verified Store Vendor
+              </span>
+            </div>
+            <h1 style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '1.45rem', fontWeight: 900, color: textPrimary, margin: '0 0 0.2rem' }}>
+              {user?.businessName || `${user?.firstname || 'My'}'s Store`}
+            </h1>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', color: textSecondary, fontSize: '0.78rem' }}>
+              <MapPin size={13} color="#f5b942" />
+              <span>{[user?.businessAddress || user?.address, user?.state].filter(Boolean).join(', ') || 'Store Address Set'}</span>
+            </div>
+          </div>
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+            <button
+              type="button"
+              onClick={openAddProduct}
+              style={{
+                background: 'linear-gradient(135deg, #f5b942 0%, #d49617 100%)',
+                color: '#0c0e14',
+                border: 'none',
+                borderRadius: '12px',
+                padding: '0.6rem 0.95rem',
+                fontFamily: 'Plus Jakarta Sans',
+                fontWeight: 800,
+                fontSize: '0.82rem',
+                cursor: 'pointer',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '0.35rem',
+              }}
+            >
+              <Plus size={15} /> Add Store Item
+            </button>
+
+            <button
+              type="button"
+              onClick={loadDashboardData}
+              style={{
+                width: '38px',
+                height: '38px',
+                borderRadius: '12px',
+                background: isDark ? '#1e2230' : '#f1f5f9',
+                border: `1px solid ${cardBorder}`,
+                color: textPrimary,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                cursor: 'pointer',
+              }}
+              title="Refresh"
+            >
+              <RefreshCw size={15} />
+            </button>
+          </div>
+        </div>
+
+        {/* KPI Cards */}
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '0.75rem' }}>
+          <div style={{ background: cardBg, border: `1px solid ${cardBorder}`, borderRadius: '18px', padding: '1rem' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.3rem' }}>
+              <span style={{ fontSize: '0.7rem', fontWeight: 700, color: textSecondary }}>WALLET BALANCE</span>
+              <Wallet size={15} color="#f5b942" />
+            </div>
+            <div style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '1.35rem', fontWeight: 900, color: '#f5b942', marginBottom: '0.2rem' }}>
+              ₦{Number(walletBalance).toLocaleString()}
+            </div>
+            <div style={{ fontSize: '0.68rem', color: '#10b981', fontWeight: 700, marginBottom: '0.45rem' }}>
+              🛡️ ₦{escrowHeldAmount.toLocaleString()} held in Escrow
+            </div>
+            <button
+              type="button"
+              onClick={() => setShowWithdrawModal(true)}
+              style={{
+                background: 'rgba(245, 185, 66, 0.14)',
+                border: '1px solid rgba(245, 185, 66, 0.35)',
+                color: isDark ? '#f5b942' : '#b45309',
+                borderRadius: '8px',
+                padding: '0.28rem 0.65rem',
+                fontSize: '0.7rem',
+                fontWeight: 800,
+                cursor: 'pointer',
+              }}
+            >
+              Withdraw Earnings
+            </button>
+          </div>
+
+          <div style={{ background: cardBg, border: `1px solid ${cardBorder}`, borderRadius: '18px', padding: '1rem' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.3rem' }}>
+              <span style={{ fontSize: '0.7rem', fontWeight: 700, color: textSecondary }}>STORE ORDERS</span>
+              <ShoppingBag size={15} color="#3b82f6" />
+            </div>
+            <div style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '1.35rem', fontWeight: 900, color: textPrimary }}>
+              {orders.length}
+            </div>
+            <span style={{ fontSize: '0.72rem', color: pendingCount > 0 ? '#f59e0b' : '#10b981', fontWeight: 700 }}>
+              {pendingCount} active to fulfill
+            </span>
+          </div>
+
+          <div style={{ background: cardBg, border: `1px solid ${cardBorder}`, borderRadius: '18px', padding: '1rem' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.3rem' }}>
+              <span style={{ fontSize: '0.7rem', fontWeight: 700, color: textSecondary }}>MY PRODUCTS</span>
+              <Package size={15} color="#10b981" />
+            </div>
+            <div style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '1.35rem', fontWeight: 900, color: textPrimary }}>
+              {products.length}
+            </div>
+            <span style={{ fontSize: '0.72rem', color: textSecondary }}>Live in Store</span>
+          </div>
+
+          <div style={{ background: cardBg, border: `1px solid ${cardBorder}`, borderRadius: '18px', padding: '1rem' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.3rem' }}>
+              <span style={{ fontSize: '0.7rem', fontWeight: 700, color: textSecondary }}>GROSS SALES</span>
+              <Store size={15} color="#a855f7" />
+            </div>
+            <div style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '1.35rem', fontWeight: 900, color: textPrimary }}>
+              ₦{totalRevenue.toLocaleString()}
+            </div>
+            <span style={{ fontSize: '0.72rem', color: textSecondary }}>Strictly your items</span>
+          </div>
+        </div>
+
+        {/* Navigation Tabs */}
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.45rem', background: cardBg, padding: '0.35rem', borderRadius: '16px', border: `1px solid ${cardBorder}` }}>
+          {[
+            { id: 'orders', label: `Paid Store Orders (${orders.length})` },
+            { id: 'inventory', label: `Store Inventory (${products.length})` },
+          ].map((t) => {
+            const active = activeTab === t.id;
+            return (
+              <button
+                key={t.id}
+                type="button"
+                onClick={() => setActiveTab(t.id)}
+                style={{
+                  padding: '0.7rem 0.6rem',
+                  borderRadius: '12px',
+                  border: 'none',
+                  background: active ? 'linear-gradient(135deg, #f5b942 0%, #d49617 100%)' : 'transparent',
+                  color: active ? '#0c0e14' : textSecondary,
+                  fontFamily: 'Plus Jakarta Sans',
+                  fontWeight: 800,
+                  fontSize: '0.82rem',
+                  cursor: 'pointer',
+                }}
+              >
+                {t.label}
+              </button>
+            );
+          })}
+        </div>
+
+        {loading ? (
+          <StyleCornerLoader size="md" label="StyleCorner" sublabel="Loading Store Vendor Hub" minHeight="32vh" />
+        ) : activeTab === 'orders' ? (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
+            {orders.length === 0 ? (
+              <div style={{ background: cardBg, border: `1px solid ${cardBorder}`, borderRadius: '20px', padding: '2.5rem 1.25rem', textAlign: 'center', color: textSecondary }}>
+                <ShoppingBag size={36} color="#f5b942" style={{ opacity: 0.7, marginBottom: '0.6rem' }} />
+                <h3 style={{ fontFamily: 'Plus Jakarta Sans', color: textPrimary, margin: '0 0 0.3rem', fontSize: '1.05rem' }}>No Store Orders Yet</h3>
+                <p style={{ margin: 0, fontSize: '0.82rem' }}>Paid orders containing your Store products appear exclusively here — never mixed with Admin or other Vendors.</p>
+              </div>
+            ) : (
+              orders.map((ord) => {
+                const shortId = String(ord._id).slice(-6).toUpperCase();
+                const isDelivered = (ord.status || '').toLowerCase() === 'delivered' || (ord.trackingStatus || '').toLowerCase() === 'delivered';
+                const busy = updatingOrderId === ord._id;
+                return (
+                  <div key={ord._id} style={{ background: cardBg, border: `1px solid ${cardBorder}`, borderRadius: '20px', padding: '1.1rem' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '0.6rem', marginBottom: '0.75rem' }}>
+                      <div>
+                        <span style={{ fontSize: '0.68rem', fontWeight: 800, color: '#f5b942', letterSpacing: '0.05em' }}>
+                          ORDER #{shortId} · {ord.trackingStatus || ord.status || 'Order Placed'}
+                        </span>
+                        <h3 style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '0.98rem', fontWeight: 800, color: textPrimary, margin: '0.2rem 0' }}>
+                          {ord.item}
+                        </h3>
+                        <p style={{ fontSize: '0.76rem', color: textSecondary, margin: 0 }}>
+                          Buyer: <strong style={{ color: textPrimary }}>{ord.name}</strong> · {ord.phone}
+                        </p>
+                        <p style={{ fontSize: '0.75rem', color: textSecondary, margin: '0.15rem 0 0' }}>
+                          📍 {ord.address}
+                        </p>
+                      </div>
+                      <div style={{ textAlign: 'right' }}>
+                        <div style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '1.15rem', fontWeight: 900, color: '#f5b942' }}>
+                          ₦{Number(ord.totalPrice ?? ord.price ?? 0).toLocaleString()}
+                        </div>
+                        <span style={{ fontSize: '0.68rem', fontWeight: 800, color: '#10b981' }}>
+                          {ord.escrowReleased ? 'Payout Released ✓' : 'Paid Escrow'}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.45rem', borderTop: `1px solid ${cardBorder}`, paddingTop: '0.75rem' }}>
+                      {!isDelivered && (
+                        <>
+                          <button
+                            type="button"
+                            disabled={busy}
+                            onClick={() => handleUpdateOrderStage(ord._id, 'processing', 'Processing')}
+                            style={{ padding: '0.45rem 0.75rem', borderRadius: '10px', border: `1px solid ${cardBorder}`, background: isDark ? '#1e2230' : '#f1f5f9', color: textPrimary, fontSize: '0.74rem', fontWeight: 700, cursor: 'pointer' }}
+                          >
+                            Pack / Process
+                          </button>
+                          <button
+                            type="button"
+                            disabled={busy}
+                            onClick={() => handleUpdateOrderStage(ord._id, 'shipped', 'In Transit')}
+                            style={{ padding: '0.45rem 0.75rem', borderRadius: '10px', border: '1px solid rgba(59,130,246,0.35)', background: 'rgba(59,130,246,0.12)', color: '#60a5fa', fontSize: '0.74rem', fontWeight: 700, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}
+                          >
+                            <Truck size={13} /> Ship / Dispatch
+                          </button>
+                          <button
+                            type="button"
+                            disabled={busy}
+                            onClick={() => handleUpdateOrderStage(ord._id, 'delivered', 'Delivered')}
+                            style={{ padding: '0.45rem 0.85rem', borderRadius: '10px', border: 'none', background: '#10b981', color: '#ffffff', fontSize: '0.74rem', fontWeight: 800, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}
+                          >
+                            <CheckCircle2 size={13} /> Mark Delivered
+                          </button>
+                        </>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => setChatOrder(ord)}
+                        style={{ marginLeft: 'auto', padding: '0.45rem 0.8rem', borderRadius: '10px', border: '1px solid rgba(245,185,66,0.35)', background: 'rgba(245,185,66,0.12)', color: isDark ? '#f5b942' : '#b45309', fontSize: '0.74rem', fontWeight: 800, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}
+                      >
+                        <MessageSquare size={13} /> Chat Buyer ({ord.messages?.length || 0})
+                      </button>
+                    </div>
+                  </div>
+                );
+              })
+            )}
+          </div>
+        ) : (
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(210px, 1fr))', gap: '0.85rem' }}>
+            {products.length === 0 ? (
+              <div style={{ gridColumn: '1 / -1', background: cardBg, border: `1px solid ${cardBorder}`, borderRadius: '20px', padding: '2.5rem 1.25rem', textAlign: 'center', color: textSecondary }}>
+                <Package size={36} color="#f5b942" style={{ opacity: 0.7, marginBottom: '0.6rem' }} />
+                <h3 style={{ fontFamily: 'Plus Jakarta Sans', color: textPrimary, margin: '0 0 0.3rem', fontSize: '1.05rem' }}>Your Store Inventory is Empty</h3>
+                <p style={{ margin: '0 0 1rem', fontSize: '0.82rem' }}>Post hair essentials, snacks, beauty kits, or tools — customers see them on Store with your verified vendor tag.</p>
+                <button
+                  type="button"
+                  onClick={openAddProduct}
+                  style={{ background: '#f5b942', color: '#0c0e14', border: 'none', borderRadius: '12px', padding: '0.65rem 1.1rem', fontWeight: 800, cursor: 'pointer' }}
+                >
+                  + Post Your First Store Item
+                </button>
+              </div>
+            ) : (
+              products.map((p) => (
+                <div key={p._id} style={{ background: cardBg, border: `1px solid ${cardBorder}`, borderRadius: '18px', padding: '0.8rem', display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+                  <div style={{ height: '140px', borderRadius: '12px', overflow: 'hidden', background: '#0e111a' }}>
+                    <img src={p.image} alt={p.title} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                  </div>
+                  <div style={{ fontSize: '0.66rem', fontWeight: 800, color: '#f5b942', textTransform: 'uppercase' }}>
+                    {p.category} · Stock: {p.stock ?? 20}
+                  </div>
+                  <h4 style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '0.92rem', fontWeight: 800, color: textPrimary, margin: 0 }}>{p.title}</h4>
+                  <div style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '1rem', fontWeight: 900, color: '#f5b942' }}>
+                    ₦{Number(p.price).toLocaleString()}
+                  </div>
+                  <div style={{ display: 'flex', gap: '0.45rem', marginTop: 'auto', paddingTop: '0.35rem' }}>
+                    <button
+                      type="button"
+                      onClick={() => openEditProduct(p)}
+                      style={{ flex: 1, padding: '0.45rem', borderRadius: '10px', border: `1px solid ${cardBorder}`, background: 'transparent', color: textPrimary, fontSize: '0.74rem', fontWeight: 700, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '0.25rem' }}
+                    >
+                      <Edit3 size={13} /> Edit
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleDeleteProduct(p)}
+                      style={{ padding: '0.45rem 0.65rem', borderRadius: '10px', border: '1px solid rgba(239,68,68,0.3)', background: 'rgba(239,68,68,0.08)', color: '#ef4444', cursor: 'pointer' }}
+                      aria-label="Delete item"
+                    >
+                      <Trash2 size={14} />
+                    </button>
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+        )}
+
+        <button
+          type="button"
+          onClick={logout}
+          style={{
+            marginTop: '0.5rem',
+            padding: '0.75rem',
+            borderRadius: '14px',
+            background: cardBg,
+            border: `1px solid ${cardBorder}`,
+            color: textSecondary,
+            fontWeight: 700,
+            fontSize: '0.84rem',
+            cursor: 'pointer',
+            display: 'inline-flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: '0.4rem',
+          }}
+        >
+          <LogOut size={15} /> Sign Out
+        </button>
+      </div>
+
+      {/* Add / Edit Store Product Sheet */}
+      <BottomSheet
+        isOpen={showProductSheet}
+        onClose={() => setShowProductSheet(false)}
+        title={editingProduct ? 'Edit Store Product' : 'Post New Store Product'}
+      >
+        <form onSubmit={handleSaveProduct} style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem', paddingBottom: '1rem' }}>
+          <div>
+            <label className="app-label">Product Name *</label>
+            <input
+              type="text"
+              required
+              value={productForm.title}
+              onChange={(e) => setProductForm((p) => ({ ...p, title: e.target.value }))}
+              placeholder="e.g. Chin-Chin Jar, Shea Butter, Silk Scarf"
+              className="app-input"
+              style={{ fontSize: '16px' }}
+            />
+          </div>
+
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.65rem' }}>
+            <div>
+              <label className="app-label">Category *</label>
+              <select
+                value={productForm.category}
+                onChange={(e) => setProductForm((p) => ({ ...p, category: e.target.value }))}
+                className="app-input"
+                style={{ fontSize: '16px', appearance: 'auto' }}
+              >
+                {STORE_CATEGORIES.map((c) => (
+                  <option key={c} value={c}>{c}</option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="app-label">Price (₦) *</label>
+              <input
+                type="number"
+                required
+                min="50"
+                value={productForm.price}
+                onChange={(e) => setProductForm((p) => ({ ...p, price: e.target.value }))}
+                placeholder="4500"
+                className="app-input"
+                style={{ fontSize: '16px' }}
+              />
+            </div>
+          </div>
+
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.65rem' }}>
+            <div>
+              <label className="app-label">Stock Quantity</label>
+              <input
+                type="number"
+                min="0"
+                value={productForm.stock}
+                onChange={(e) => setProductForm((p) => ({ ...p, stock: e.target.value }))}
+                className="app-input"
+                style={{ fontSize: '16px' }}
+              />
+            </div>
+            <div>
+              <label className="app-label">Tag Badge (Optional)</label>
+              <input
+                type="text"
+                value={productForm.badge}
+                onChange={(e) => setProductForm((p) => ({ ...p, badge: e.target.value }))}
+                placeholder="e.g. Fresh, New, Popular"
+                className="app-input"
+                style={{ fontSize: '16px' }}
+              />
+            </div>
+          </div>
+
+          <div>
+            <label className="app-label">Product Photo *</label>
+            <div style={{ display: 'flex', gap: '0.6rem', alignItems: 'center' }}>
+              <label
+                style={{
+                  padding: '0.65rem 0.95rem',
+                  borderRadius: '12px',
+                  background: '#f5b942',
+                  color: '#0c0e14',
+                  fontWeight: 800,
+                  fontSize: '0.78rem',
+                  cursor: uploadingPhoto ? 'wait' : 'pointer',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '0.35rem',
+                }}
+              >
+                <Upload size={14} /> {uploadingPhoto ? 'Uploading...' : 'Upload Photo'}
+                <input type="file" accept="image/*" onChange={handleImageUpload} disabled={uploadingPhoto} style={{ display: 'none' }} />
+              </label>
+              {productForm.image && (
+                <img src={productForm.image} alt="Preview" style={{ width: '44px', height: '44px', borderRadius: '10px', objectFit: 'cover' }} />
+              )}
+            </div>
+          </div>
+
+          <div>
+            <label className="app-label">Description</label>
+            <textarea
+              rows={3}
+              value={productForm.desc}
+              onChange={(e) => setProductForm((p) => ({ ...p, desc: e.target.value }))}
+              placeholder="Describe ingredients, pack size, usage, or delivery notes..."
+              className="app-textarea"
+              style={{ width: '100%', padding: '0.7rem', borderRadius: '12px', fontSize: '16px', boxSizing: 'border-box' }}
+            />
+          </div>
+
+          <button
+            type="submit"
+            disabled={savingProduct || uploadingPhoto}
+            className="app-btn app-btn-accent"
+            style={{ minHeight: '48px', borderRadius: '14px', fontWeight: 900 }}
+          >
+            {savingProduct ? 'Saving...' : editingProduct ? 'Save Changes' : 'Publish Item to Store'}
+          </button>
+        </form>
+      </BottomSheet>
+
+      {/* Buyer Message Sheet */}
+      <BottomSheet
+        isOpen={!!chatOrder}
+        onClose={() => setChatOrder(null)}
+        title={chatOrder ? `Order #${String(chatOrder._id).slice(-6).toUpperCase()} Chat` : 'Chat'}
+      >
+        {chatOrder && (
+          <div style={{ paddingBottom: '1rem' }}>
+            <div style={{ maxHeight: '240px', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '0.55rem', marginBottom: '0.85rem' }}>
+              {(!chatOrder.messages || chatOrder.messages.length === 0) ? (
+                <p style={{ textAlign: 'center', color: textSecondary, fontSize: '0.8rem' }}>No messages yet. Message {chatOrder.name} below.</p>
+              ) : (
+                chatOrder.messages.map((m, i) => (
+                  <div
+                    key={i}
+                    style={{
+                      alignSelf: m.senderRole === 'vendor' ? 'flex-end' : 'flex-start',
+                      background: m.senderRole === 'vendor' ? '#f5b942' : (isDark ? '#1e2230' : '#f1f5f9'),
+                      color: m.senderRole === 'vendor' ? '#0c0e14' : textPrimary,
+                      padding: '0.55rem 0.85rem',
+                      borderRadius: '14px',
+                      maxWidth: '82%',
+                      fontSize: '0.82rem',
+                    }}
+                  >
+                    <div style={{ fontSize: '0.68rem', fontWeight: 800, opacity: 0.75 }}>{m.sender}</div>
+                    <div>{m.text}</div>
+                  </div>
+                ))
+              )}
+            </div>
+            <form onSubmit={handleSendChatMessage} style={{ display: 'flex', gap: '0.5rem' }}>
+              <input
+                type="text"
+                value={chatText}
+                onChange={(e) => setChatText(e.target.value)}
+                placeholder="Write a dispatch update..."
+                className="app-input"
+                style={{ flex: 1, fontSize: '16px' }}
+              />
+              <button type="submit" disabled={sendingMsg || !chatText.trim()} className="app-btn app-btn-accent" style={{ width: 'auto', padding: '0 1rem' }}>
+                <Send size={15} />
+              </button>
+            </form>
+          </div>
+        )}
+      </BottomSheet>
+
+      <WithdrawFundsModal
+        isOpen={showWithdrawModal}
+        onClose={() => setShowWithdrawModal(false)}
+        walletBalance={walletBalance}
+        onSuccess={(newBal) => setWalletBalance(newBal)}
+      />
+    </PageContainer>
+  );
+};

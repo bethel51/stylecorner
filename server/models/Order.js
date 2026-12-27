@@ -16,9 +16,31 @@ const orderSchema = new mongoose.Schema({
   trackingStatus: { type: String, default: 'Order Placed' },
   trackingNumber: { type: String, default: '' },
   estimatedDelivery: { type: String, default: '' },
+  orderChannel: { type: String, enum: ['store', 'food'], default: 'store' },
+  sellerType: { type: String, enum: ['admin', 'vendor', 'food_vendor'], default: 'admin' },
+  vendorId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
+  vendorName: { type: String, default: 'StyleCorner Official Atelier' },
+  items: [
+    {
+      productId: { type: String, default: '' },
+      title: { type: String, default: '' },
+      price: { type: Number, default: 0 },
+      quantity: { type: Number, default: 1 },
+      image: { type: String, default: '' },
+      sellerType: { type: String, default: 'admin' },
+      vendorId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
+      vendorName: { type: String, default: 'StyleCorner Official Atelier' },
+      orderChannel: { type: String, default: 'store' }
+    }
+  ],
   paymentStatus: { type: String, default: 'pending' },
   paymentMethod: { type: String, default: 'wallet' },
   paymentRef: { type: String }, // For Paystack reference
+  paymentGroupRef: { type: String, default: '' },
+  escrowStatus: { type: String, enum: ['none', 'held', 'released', 'refunded'], default: 'none' },
+  escrowHeldAt: { type: Date },
+  escrowReleased: { type: Boolean, default: false },
+  escrowReleasedAt: { type: Date },
   messages: [
     {
       sender: { type: String, required: true },

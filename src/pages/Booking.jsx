@@ -235,9 +235,17 @@ export const Booking = () => {
   const { isDark } = useTheme();
 
   useEffect(() => {
-    if (isAuthenticated && role === 'staff') {
-      showToast('Experts cannot book services. Redirected to Expert Dashboard.', 'error');
-      navigate('/expert-dashboard', { replace: true });
+    if (isAuthenticated && role !== 'customer') {
+      const target =
+        role === 'vendor'
+          ? '/vendor-dashboard'
+          : role === 'food_vendor'
+          ? '/food-dashboard'
+          : role === 'admin'
+          ? '/admin'
+          : '/expert-dashboard';
+      showToast('Only Customer accounts can book services.', 'error');
+      navigate(target, { replace: true });
     }
   }, [isAuthenticated, role, navigate]);
 

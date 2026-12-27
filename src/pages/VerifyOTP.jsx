@@ -27,7 +27,11 @@ export const VerifyOTP = () => {
     setSubmitting(true);
     try {
       const user = await verifyOtp(email, code);
-      if (user?.role === 'staff') {
+      if (user?.role === 'vendor') {
+        navigate('/vendor-dashboard');
+      } else if (user?.role === 'food_vendor') {
+        navigate('/food-dashboard');
+      } else if (user?.role === 'staff' || user?.role === 'expert') {
         navigate('/expert-dashboard');
       } else {
         navigate('/customer-dashboard');

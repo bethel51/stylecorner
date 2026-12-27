@@ -9,6 +9,8 @@ import {
   Sparkles,
   Check,
   Compass,
+  Store,
+  UtensilsCrossed,
 } from 'lucide-react';
 import { useTheme } from '../context/ThemeContext';
 import { useAuth } from '../context/AuthContext';
@@ -18,13 +20,19 @@ export const RoleSelection = () => {
   const { isDark } = useTheme();
   const { isAuthenticated, role: userRole } = useAuth();
   const [selectedRole, setSelectedRole] = useState('customer');
+  const [vendorType, setVendorType] = useState('vendor'); // 'vendor' | 'food_vendor'
 
   const handleProceed = () => {
-    navigate(`/signup?role=${selectedRole}`);
+    const targetRole =
+      selectedRole === 'vendor' || selectedRole === 'food_vendor'
+        ? vendorType
+        : selectedRole;
+    navigate(`/signup?role=${targetRole}`);
   };
 
   const isCustomer = selectedRole === 'customer';
   const isSpecialist = selectedRole === 'staff';
+  const isVendorSpace = selectedRole === 'vendor' || selectedRole === 'food_vendor';
 
   return (
     <div
@@ -220,7 +228,17 @@ export const RoleSelection = () => {
           <button
             onClick={() => {
               if (isAuthenticated) {
-                navigate(userRole === 'staff' ? '/expert-dashboard' : userRole === 'admin' ? '/admin' : '/customer-dashboard');
+                navigate(
+                  userRole === 'vendor'
+                    ? '/vendor-dashboard'
+                    : userRole === 'food_vendor'
+                    ? '/food-dashboard'
+                    : userRole === 'staff' || userRole === 'expert'
+                    ? '/expert-dashboard'
+                    : userRole === 'admin'
+                    ? '/admin'
+                    : '/customer-dashboard'
+                );
               } else {
                 navigate('/login');
               }
@@ -697,9 +715,239 @@ export const RoleSelection = () => {
               />
             </div>
           </div>
+
+          {/* Row 03 — Vendor Space (Normal Store Vendor or Food Vendor) */}
+          <div
+            role="button"
+            tabIndex={0}
+            onClick={() => setSelectedRole(vendorType)}
+            onKeyDown={(e) => e.key === 'Enter' && setSelectedRole(vendorType)}
+            className="rs-role-row"
+            style={{
+              background: isVendorSpace
+                ? isDark ? 'rgba(245,185,66,0.08)' : 'rgba(245,185,66,0.05)'
+                : 'transparent',
+            }}
+          >
+            <div
+              className="rs-left-accent"
+              style={{
+                background: '#F5B942',
+                opacity: isVendorSpace ? 1 : 0,
+              }}
+            />
+
+            <div
+              style={{
+                fontFamily: "'Space Grotesk', monospace",
+                fontSize: '0.9rem',
+                fontWeight: 700,
+                color: isVendorSpace ? '#F5B942' : isDark ? '#475569' : '#94a3b8',
+                lineHeight: 1.3,
+                paddingTop: '3px',
+                flexShrink: 0,
+                minWidth: '28px',
+                transition: 'color 0.2s ease',
+              }}
+            >
+              03
+            </div>
+
+            <div style={{ flex: 1 }}>
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '0.5rem',
+                  marginBottom: '0.3rem',
+                  flexWrap: 'wrap',
+                }}
+              >
+                <span
+                  style={{
+                    fontFamily: "'Plus Jakarta Sans', sans-serif",
+                    fontSize: '1.05rem',
+                    fontWeight: 700,
+                    color: isDark ? '#FFFFFF' : '#0F172A',
+                    letterSpacing: '-0.015em',
+                  }}
+                >
+                  Vendor Space
+                </span>
+                <span
+                  style={{
+                    fontSize: '0.65rem',
+                    fontWeight: 700,
+                    padding: '0.15rem 0.5rem',
+                    borderRadius: '50px',
+                    background: 'rgba(59,130,246,0.14)',
+                    color: '#60a5fa',
+                    border: '1px solid rgba(59,130,246,0.3)',
+                    fontFamily: "'Plus Jakarta Sans', sans-serif",
+                  }}
+                >
+                  Store or Food Menu
+                </span>
+              </div>
+
+              <p
+                style={{
+                  fontFamily: "'Plus Jakarta Sans', sans-serif",
+                  fontSize: '0.83rem',
+                  color: isDark ? '#94a3b8' : '#64748b',
+                  lineHeight: 1.55,
+                  margin: '0 0 0.65rem',
+                  fontWeight: 400,
+                }}
+              >
+                Choose <strong>Store Vendor</strong> to list beauty items &amp; snacks in Store, or <strong>Food Vendor</strong> to publish hot meals &amp; snacks on the Food Menu page.
+              </p>
+
+              {isVendorSpace && (
+                <div
+                  onClick={(e) => e.stopPropagation()}
+                  style={{
+                    display: 'grid',
+                    gridTemplateColumns: '1fr 1fr',
+                    gap: '0.45rem',
+                    marginBottom: '0.5rem',
+                  }}
+                >
+                  {[
+                    { id: 'vendor', label: 'Store Vendor', sub: 'Posts to Store', Icon: Store },
+                    { id: 'food_vendor', label: 'Food Vendor', sub: 'Posts to Food Menu', Icon: UtensilsCrossed },
+                  ].map(({ id, label, sub, Icon }) => {
+                    const active = vendorType === id;
+                    return (
+                      <button
+                        key={id}
+                        type="button"
+                        onClick={() => {
+                          setVendorType(id);
+                          setSelectedRole(id);
+                        }}
+                        style={{
+                          padding: '0.52rem 0.65rem',
+                          borderRadius: '11px',
+                          border: active ? '1.5px solid #F5B942' : `1px solid ${isDark ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.1)'}`,
+                          background: active ? 'rgba(245,185,66,0.16)' : (isDark ? 'rgba(255,255,255,0.03)' : '#ffffff'),
+                          color: isDark ? '#ffffff' : '#0f172a',
+                          textAlign: 'left',
+                          cursor: 'pointer',
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '0.45rem',
+                        }}
+                      >
+                        <Icon size={14} color={active ? '#F5B942' : '#94a3b8'} style={{ flexShrink: 0 }} />
+                        <div style={{ minWidth: 0 }}>
+                          <div style={{ fontSize: '0.74rem', fontWeight: 800, color: active ? '#F5B942' : undefined }}>{label}</div>
+                          <div style={{ fontSize: '0.64rem', color: isDark ? '#94a3b8' : '#64748b' }}>{sub}</div>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.65rem' }}>
+                <span
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '0.3rem',
+                    fontSize: '0.73rem',
+                    fontWeight: 600,
+                    color: isDark ? '#94a3b8' : '#475569',
+                    fontFamily: "'Plus Jakarta Sans', sans-serif",
+                  }}
+                >
+                  <Store size={12} color="#60a5fa" />
+                  Separated Order Handling
+                </span>
+                <span
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '0.3rem',
+                    fontSize: '0.73rem',
+                    fontWeight: 600,
+                    color: isDark ? '#94a3b8' : '#475569',
+                    fontFamily: "'Plus Jakarta Sans', sans-serif",
+                  }}
+                >
+                  <Wallet size={12} color="#10b981" />
+                  ₦4,000 Activation
+                </span>
+              </div>
+            </div>
+
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '0.45rem',
+                flexShrink: 0,
+                paddingTop: '2px',
+              }}
+            >
+              <div
+                style={{
+                  width: '22px',
+                  height: '22px',
+                  borderRadius: '50%',
+                  border: `1.5px solid ${isVendorSpace ? '#F5B942' : isDark ? 'rgba(255,255,255,0.2)' : 'rgba(0,0,0,0.2)'}`,
+                  background: isVendorSpace ? '#F5B942' : 'transparent',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  transition: 'all 0.2s ease',
+                  flexShrink: 0,
+                }}
+              >
+                {isVendorSpace && <Check size={12} color="#08090C" strokeWidth={3} />}
+              </div>
+              <ArrowRight
+                size={17}
+                style={{
+                  color: isVendorSpace ? '#F5B942' : isDark ? '#475569' : '#94a3b8',
+                  transform: isVendorSpace ? 'translateX(2px)' : 'translateX(0)',
+                  transition: 'transform 0.2s ease, color 0.2s ease',
+                }}
+              />
+            </div>
+          </div>
         </div>
 
-        {/* ── Activation note for experts ── */}
+        {/* ── Activation note for experts & vendors ── */}
+        {isVendorSpace && (
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'flex-start',
+              gap: '0.65rem',
+              padding: '0.85rem 1rem',
+              borderRadius: '12px',
+              background: isDark ? 'rgba(59,130,246,0.08)' : 'rgba(59,130,246,0.06)',
+              border: '1px solid rgba(59,130,246,0.28)',
+              marginBottom: '1.25rem',
+            }}
+          >
+            <Store size={15} color="#60a5fa" style={{ flexShrink: 0, marginTop: '1px' }} />
+            <p
+              style={{
+                fontFamily: "'Plus Jakarta Sans', sans-serif",
+                fontSize: '0.78rem',
+                color: isDark ? '#bfdbfe' : '#1e40af',
+                lineHeight: 1.5,
+                margin: 0,
+                fontWeight: 500,
+              }}
+            >
+              Vendor Space accounts (Store Vendor &amp; Food Vendor) require a one-time <strong>₦4,000 activation fee</strong> after signup before your products or food menu go live to customers.
+            </p>
+          </div>
+        )}
         {isSpecialist && (
           <div
             style={{
@@ -752,7 +1000,13 @@ export const RoleSelection = () => {
             boxSizing: 'border-box',
           }}
         >
-          <span>{isCustomer ? 'Continue as Client' : 'Continue as Specialist'}</span>
+          <span>
+            {isCustomer
+              ? 'Continue as Client'
+              : isVendorSpace
+              ? `Continue as ${vendorType === 'food_vendor' ? 'Food Vendor' : 'Store Vendor'}`
+              : 'Continue as Specialist'}
+          </span>
           <ArrowRight size={18} strokeWidth={2.8} />
         </button>
 

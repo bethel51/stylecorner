@@ -697,6 +697,134 @@ export const api = {
     return data;
   },
 
+  // Vendor Account Activation — ₦4,000 one-time payment (Normal Store Vendor & Food Vendor)
+  activateVendorAccount: async ({ reference, amount }) => {
+    const res = await fetchWithTimeout(`${API_BASE}/vendors/activate`, {
+      method: 'POST',
+      headers: getAuthHeaders(),
+      body: JSON.stringify({ reference, amount }),
+    });
+    const data = await safeJson(res);
+    if (!res.ok) throw new Error(data?.error || 'Vendor activation failed');
+    return data;
+  },
+
+  // Normal Store Vendor Inventory (role === 'vendor' only)
+  getVendorProducts: async () => {
+    const res = await fetchWithTimeout(`${API_BASE}/vendor/products?_t=${Date.now()}`, {
+      headers: getAuthHeaders(),
+    });
+    const data = await safeJson(res);
+    if (!res.ok) throw new Error(data?.error || 'Failed to load vendor products');
+    return Array.isArray(data) ? data : [];
+  },
+
+  createVendorProduct: async (productData) => {
+    const res = await fetchWithTimeout(`${API_BASE}/vendor/products`, {
+      method: 'POST',
+      headers: getAuthHeaders(),
+      body: JSON.stringify(productData),
+    });
+    const data = await safeJson(res);
+    if (!res.ok) throw new Error(data?.error || 'Failed to create store item');
+    return data;
+  },
+
+  updateVendorProduct: async (id, productData) => {
+    const res = await fetchWithTimeout(`${API_BASE}/vendor/products/${id}`, {
+      method: 'PUT',
+      headers: getAuthHeaders(),
+      body: JSON.stringify(productData),
+    });
+    const data = await safeJson(res);
+    if (!res.ok) throw new Error(data?.error || 'Failed to update store item');
+    return data;
+  },
+
+  deleteVendorProduct: async (id) => {
+    const res = await fetchWithTimeout(`${API_BASE}/vendor/products/${id}`, {
+      method: 'DELETE',
+      headers: getAuthHeaders(),
+    });
+    const data = await safeJson(res);
+    if (!res.ok) throw new Error(data?.error || 'Failed to delete store item');
+    return data;
+  },
+
+  // Dedicated Food & Snacks Menu (Public + Food Vendor CRUD)
+  getFoodItems: async () => {
+    const res = await fetchWithTimeout(`${API_BASE}/food-items?_t=${Date.now()}`);
+    const data = await safeJson(res);
+    if (!res.ok) throw new Error(data?.error || 'Failed to load food menu');
+    return Array.isArray(data) ? data : [];
+  },
+
+  getVendorFoodItems: async () => {
+    const res = await fetchWithTimeout(`${API_BASE}/food-vendor/items?_t=${Date.now()}`, {
+      headers: getAuthHeaders(),
+    });
+    const data = await safeJson(res);
+    if (!res.ok) throw new Error(data?.error || 'Failed to load kitchen menu');
+    return Array.isArray(data) ? data : [];
+  },
+
+  createFoodItem: async (itemData) => {
+    const res = await fetchWithTimeout(`${API_BASE}/food-vendor/items`, {
+      method: 'POST',
+      headers: getAuthHeaders(),
+      body: JSON.stringify(itemData),
+    });
+    const data = await safeJson(res);
+    if (!res.ok) throw new Error(data?.error || 'Failed to add menu item');
+    return data;
+  },
+
+  updateFoodItem: async (id, itemData) => {
+    const res = await fetchWithTimeout(`${API_BASE}/food-vendor/items/${id}`, {
+      method: 'PUT',
+      headers: getAuthHeaders(),
+      body: JSON.stringify(itemData),
+    });
+    const data = await safeJson(res);
+    if (!res.ok) throw new Error(data?.error || 'Failed to update menu item');
+    return data;
+  },
+
+  deleteFoodItem: async (id) => {
+    const res = await fetchWithTimeout(`${API_BASE}/food-vendor/items/${id}`, {
+      method: 'DELETE',
+      headers: getAuthHeaders(),
+    });
+    const data = await safeJson(res);
+    if (!res.ok) throw new Error(data?.error || 'Failed to remove menu item');
+    return data;
+  },
+
+  // Public Vendors Directory & Individual Vendor Menu/Storefront
+  getVendors: async () => {
+    const res = await fetchWithTimeout(`${API_BASE}/vendors?_t=${Date.now()}`);
+    const data = await safeJson(res);
+    if (!res.ok) throw new Error(data?.error || 'Failed to fetch vendors');
+    return Array.isArray(data) ? data : [];
+  },
+
+  getVendorMenuById: async (id) => {
+    const res = await fetchWithTimeout(`${API_BASE}/vendors/${encodeURIComponent(id)}?_t=${Date.now()}`);
+    const data = await safeJson(res);
+    if (!res.ok) throw new Error(data?.error || 'Vendor not found');
+    return data;
+  },
+
+  confirmOrderDelivery: async (orderId) => {
+    const res = await fetchWithTimeout(`${API_BASE}/orders/${encodeURIComponent(orderId)}/confirm-delivery`, {
+      method: 'PUT',
+      headers: getAuthHeaders(),
+    });
+    const data = await safeJson(res);
+    if (!res.ok) throw new Error(data?.error || 'Failed to confirm delivery');
+    return data;
+  },
+
   // Paystack & Withdrawal API
   getPaystackConfig: async () => {
 

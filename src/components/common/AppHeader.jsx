@@ -73,8 +73,14 @@ export const AppHeader = ({ title, showBack, onOpenAiMatcher, onOpenCart }) => {
   };
 
   const handleNavigateDashboard = () => {
-    if (role === 'staff') {
+    if (role === 'vendor') {
+      navigate('/vendor-dashboard');
+    } else if (role === 'food_vendor') {
+      navigate('/food-dashboard');
+    } else if (role === 'staff' || role === 'expert') {
       navigate('/expert-dashboard');
+    } else if (role === 'admin') {
+      navigate('/admin');
     } else {
       navigate('/customer-dashboard');
     }
@@ -128,6 +134,7 @@ export const AppHeader = ({ title, showBack, onOpenAiMatcher, onOpenCart }) => {
             { label: 'Specialists', path: '/experts' },
             { label: 'Gallery', path: '/gallery' },
             { label: 'Store', path: '/store' },
+            { label: 'Food Menu', path: '/food-menu' },
             { label: 'About', path: '/about' },
             { label: 'Contact', path: '/contact' },
           ].map((item) => {
@@ -252,6 +259,8 @@ export const AppHeader = ({ title, showBack, onOpenAiMatcher, onOpenCart }) => {
         onSelectNotification={(notif) => {
           if (notif.orderId) {
             if (role === 'admin') navigate('/admin');
+            else if (role === 'vendor') navigate('/vendor-dashboard');
+            else if (role === 'food_vendor') navigate('/food-dashboard');
             else navigate('/customer-dashboard');
           }
         }}

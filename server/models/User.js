@@ -18,7 +18,8 @@ const userSchema = new mongoose.Schema({
   houseNumber: { type: String, default: '' },
   address: { type: String, default: '' },
   businessAddress: { type: String, default: '' },
-  role: { type: String, enum: ['customer', 'staff', 'admin', 'expert'], default: 'customer' },
+  role: { type: String, enum: ['customer', 'staff', 'admin', 'expert', 'vendor', 'food_vendor'], default: 'customer' },
+  vendorCategory: { type: String, default: '' },
   specialties: [{ type: String }],
   services: [{ name: String, price: String }],
   portfolio: [

@@ -13,10 +13,27 @@ export const BottomNavigation = () => {
   // Only render the mobile bottom navigation bar after the user is logged in, and hide it on /profile
   if (!isAuthenticated || location.pathname === '/profile') return null;
 
+  const homeDashboardPath =
+    role === 'vendor'
+      ? '/vendor-dashboard'
+      : role === 'food_vendor'
+      ? '/food-dashboard'
+      : role === 'staff' || role === 'expert'
+      ? '/expert-dashboard'
+      : role === 'admin'
+      ? '/admin'
+      : '/customer-dashboard';
+
   const handleBookClick = () => {
-    if (isAuthenticated && (role === 'staff' || role === 'admin')) {
+    if (isAuthenticated && role !== 'customer') {
       if (role === 'admin') {
         navigate('/admin');
+      } else if (role === 'vendor') {
+        showToast('Only Customer accounts can book services.', 'error');
+        navigate('/vendor-dashboard');
+      } else if (role === 'food_vendor') {
+        showToast('Only Customer accounts can book services.', 'error');
+        navigate('/food-dashboard');
       } else {
         showToast('Experts cannot book services.', 'error');
         navigate('/expert-dashboard');
@@ -31,8 +48,8 @@ export const BottomNavigation = () => {
   const navItems = [
     {
       label: 'Home',
-      path: isAuthenticated ? (role === 'staff' ? '/expert-dashboard' : role === 'admin' ? '/admin' : '/customer-dashboard') : '/',
-      matchPaths: ['/', '/customer-dashboard', '/expert-dashboard'],
+      path: isAuthenticated ? homeDashboardPath : '/',
+      matchPaths: ['/', '/customer-dashboard', '/expert-dashboard', '/vendor-dashboard', '/food-dashboard'],
       icon: Home,
     },
     { label: 'Services', path: '/services', icon: Scissors },

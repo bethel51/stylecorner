@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { User, Scissors, Lock, Mail, LogIn, Sparkles } from 'lucide-react';
+import { User, Scissors, Lock, Mail, LogIn, Sparkles, Store, UtensilsCrossed } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { PageContainer } from '../components/common/PageContainer';
 
@@ -21,8 +21,14 @@ export const Login = () => {
   }, [initialRole, redirectPath, navigate]);
 
   const [activeRole, setActiveRole] = useState(
-    initialRole === 'staff' ? 'staff' : 'customer'
-  ); // 'customer' | 'staff'
+    initialRole === 'staff'
+      ? 'staff'
+      : initialRole === 'vendor'
+      ? 'vendor'
+      : initialRole === 'food_vendor'
+      ? 'food_vendor'
+      : 'customer'
+  ); // 'customer' | 'staff' | 'vendor' | 'food_vendor'
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -41,9 +47,13 @@ export const Login = () => {
       const decoded = redirectPath ? decodeURIComponent(redirectPath) : null;
       if (loggedUser?.role === 'admin') {
         navigate('/admin');
+      } else if (loggedUser?.role === 'vendor') {
+        navigate('/vendor-dashboard');
+      } else if (loggedUser?.role === 'food_vendor') {
+        navigate('/food-dashboard');
       } else if (decoded && decoded.startsWith('/')) {
         navigate(decoded);
-      } else if (loggedUser?.role === 'staff') {
+      } else if (loggedUser?.role === 'staff' || loggedUser?.role === 'expert') {
         navigate('/expert-dashboard');
       } else {
         navigate('/customer-dashboard');
@@ -100,71 +110,55 @@ export const Login = () => {
           </p>
         </div>
 
-        {/* Role Segmented Controller */}
+        {/* Role Segmented Controller (4 Strictly Gated Roles) */}
         <div
           style={{
             background: 'var(--color-surface, #151822)',
             borderRadius: '16px',
             padding: '4px',
-            display: 'flex',
+            display: 'grid',
+            gridTemplateColumns: 'repeat(2, 1fr)',
             marginBottom: '1.25rem',
             gap: '4px',
             border: '1px solid var(--color-border, rgba(255,255,255,0.08))',
           }}
         >
-          <button
-            type="button"
-            onClick={() => setActiveRole('customer')}
-            style={{
-              flex: 1,
-              padding: '0.7rem 0.4rem',
-              borderRadius: '12px',
-              border: 'none',
-              fontFamily: 'Plus Jakarta Sans',
-              fontWeight: 700,
-              fontSize: '0.85rem',
-              cursor: 'pointer',
-              background: activeRole === 'customer' ? '#F5B942' : 'transparent',
-              color: activeRole === 'customer' ? '#0C0E14' : 'var(--color-text-secondary, #9AA2B3)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: '0.4rem',
-              transition: 'all 0.2s ease',
-              touchAction: 'manipulation',
-              WebkitTapHighlightColor: 'transparent',
-            }}
-          >
-            <User size={16} />
-            <span>Customer</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setActiveRole('staff')}
-            style={{
-              flex: 1,
-              padding: '0.7rem 0.4rem',
-              borderRadius: '12px',
-              border: 'none',
-              fontFamily: 'Plus Jakarta Sans',
-              fontWeight: 700,
-              fontSize: '0.85rem',
-              cursor: 'pointer',
-              background: activeRole === 'staff' ? '#F5B942' : 'transparent',
-              color: activeRole === 'staff' ? '#0C0E14' : 'var(--color-text-secondary, #9AA2B3)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: '0.4rem',
-              transition: 'all 0.2s ease',
-              touchAction: 'manipulation',
-              WebkitTapHighlightColor: 'transparent',
-            }}
-          >
-            <Scissors size={16} />
-            <span>Expert</span>
-          </button>
+          {[
+            { id: 'customer', label: 'Customer', Icon: User },
+            { id: 'staff', label: 'Expert', Icon: Scissors },
+            { id: 'vendor', label: 'Store Vendor', Icon: Store },
+            { id: 'food_vendor', label: 'Food Vendor', Icon: UtensilsCrossed },
+          ].map(({ id, label, Icon }) => {
+            const active = activeRole === id;
+            return (
+              <button
+                key={id}
+                type="button"
+                onClick={() => setActiveRole(id)}
+                style={{
+                  padding: '0.68rem 0.45rem',
+                  borderRadius: '12px',
+                  border: 'none',
+                  fontFamily: 'Plus Jakarta Sans',
+                  fontWeight: 700,
+                  fontSize: '0.8rem',
+                  cursor: 'pointer',
+                  background: active ? '#F5B942' : 'transparent',
+                  color: active ? '#0C0E14' : 'var(--color-text-secondary, #9AA2B3)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: '0.35rem',
+                  transition: 'all 0.2s ease',
+                  touchAction: 'manipulation',
+                  WebkitTapHighlightColor: 'transparent',
+                }}
+              >
+                <Icon size={15} />
+                <span>{label}</span>
+              </button>
+            );
+          })}
         </div>
 
         {/* Form Card */}
@@ -244,7 +238,16 @@ export const Login = () => {
               ) : (
                 <>
                   <LogIn size={18} />
-                  <span>Sign In as {activeRole === 'staff' ? 'Expert' : 'Customer'}</span>
+                  <span>
+                    Sign In as{' '}
+                    {activeRole === 'staff'
+                      ? 'Expert'
+                      : activeRole === 'vendor'
+                      ? 'Store Vendor'
+                      : activeRole === 'food_vendor'
+                      ? 'Food Vendor'
+                      : 'Customer'}
+                  </span>
                 </>
               )}
             </button>

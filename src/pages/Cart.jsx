@@ -64,6 +64,11 @@ export const Cart = () => {
       return;
     }
 
+    if (user?.role && user.role !== 'customer') {
+      showToast('Strict Role Gate: Only Customer accounts can purchase store items.', 'error');
+      return;
+    }
+
     if (cart.length === 0) {
       showToast('Your cart is empty.', 'error');
       return;
@@ -78,11 +83,34 @@ export const Cart = () => {
     setSubmitting(true);
     try {
       const itemsList = cart.map((item) => `${item.title} (x${item.quantity})`).join(', ');
+      const structuredItems = cart.map((item) => ({
+        productId: item._id || item.id || '',
+        title: item.title,
+        price: Number(item.price) || 0,
+        quantity: Number(item.quantity) || 1,
+        image: item.image || '',
+        orderChannel: 'store',
+        sellerType: item.sellerType === 'vendor' ? 'vendor' : 'admin',
+        vendorId: item.vendorId || null,
+        vendorName: item.vendorName || 'StyleCorner Official Atelier',
+      }));
+      const firstVendorItem = structuredItems.find((i) => i.sellerType === 'vendor' && i.vendorId);
       const orderPayload = {
         name: `${user.firstname || ''} ${user.lastname || ''}`.trim() || 'Customer',
         email: user.email,
         phone: user.phone || 'N/A',
         item: discount > 0 ? `${itemsList} [Promo Discount -₦${discount}]` : itemsList,
+        items: structuredItems,
+        orderChannel: 'store',
+        sellerType: firstVendorItem && structuredItems.every((i) => i.vendorId === firstVendorItem.vendorId)
+          ? 'vendor'
+          : 'admin',
+        vendorId: firstVendorItem && structuredItems.every((i) => i.vendorId === firstVendorItem.vendorId)
+          ? firstVendorItem.vendorId
+          : null,
+        vendorName: firstVendorItem && structuredItems.every((i) => i.vendorId === firstVendorItem.vendorId)
+          ? firstVendorItem.vendorName
+          : 'StyleCorner Official Atelier',
         price: total,
         totalPrice: total,
         discountApplied: discount,

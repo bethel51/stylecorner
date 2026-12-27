@@ -21,7 +21,11 @@ export const ProtectedRoute = ({ children, requiredRole, allowedRoles }) => {
     const fallbackPath =
       user?.role === 'admin'
         ? '/admin'
-        : user?.role === 'staff'
+        : user?.role === 'vendor'
+        ? '/vendor-dashboard'
+        : user?.role === 'food_vendor'
+        ? '/food-dashboard'
+        : user?.role === 'staff' || user?.role === 'expert'
         ? '/expert-dashboard'
         : '/customer-dashboard';
     return <Navigate to={fallbackPath} replace />;

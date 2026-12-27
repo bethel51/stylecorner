@@ -14,6 +14,9 @@ import {
   Wand2,
   X,
   Layers,
+  Store as StoreIcon,
+  ShieldCheck,
+  UtensilsCrossed,
 } from 'lucide-react';
 import { PageContainer } from '../components/common/PageContainer';
 import { useCart } from '../context/CartContext';
@@ -31,6 +34,9 @@ const inferProductCategory = (p) => {
     return p.category.trim();
   }
   const text = `${p.title || ''} ${p.desc || ''}`.toLowerCase();
+  if (text.includes('snack') || text.includes('chin') || text.includes('nut') || text.includes('biscuit') || text.includes('cookie') || text.includes('drink') || text.includes('juice')) {
+    return 'Snacks';
+  }
   if (text.includes('nail') || text.includes('manicure') || text.includes('pedicure') || text.includes('polish')) {
     return 'Nails';
   }
@@ -108,7 +114,7 @@ export const Store = () => {
   const { isDark } = useTheme();
   const [searchParams] = useSearchParams();
   const { addToCart = () => {}, itemCount = 0 } = useCart() || {};
-  const { showToast } = useAuth();
+  const { showToast, isAuthenticated, role } = useAuth();
 
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -129,6 +135,7 @@ export const Store = () => {
     { label: 'Makeup', icon: Palette, cat: 'Makeup' },
     { label: 'Nails', icon: Wand2, cat: 'Nails' },
     { label: 'Tools', icon: Sparkles, cat: 'Tools' },
+    { label: 'Snacks', icon: UtensilsCrossed, cat: 'Snacks' },
   ];
 
   const fetchProducts = async () => {
@@ -173,6 +180,10 @@ export const Store = () => {
 
   const handleAdd = (p, e) => {
     if (e) e.stopPropagation();
+    if (isAuthenticated && role !== 'customer') {
+      showToast('Strict Role Gate: Only Customer accounts can purchase items from the Store.', 'error');
+      return;
+    }
     addToCart(p);
     showToast(`Added "${p.title}" to your cart!`, 'success');
   };
@@ -206,18 +217,40 @@ export const Store = () => {
       <div style={{ display: 'flex', flexDirection: 'column', gap: '1.15rem', paddingBottom: '2rem' }}>
         
         {/* Screen 4: Header */}
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
           <div>
             <h1 style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '1.65rem', fontWeight: 800, color: 'var(--color-text-primary, #ffffff)', margin: '0 0 0.2rem' }}>
               Style Store
             </h1>
             <p style={{ color: '#94a3b8', fontSize: '0.82rem', margin: 0 }}>
-              Curated luxury hair & beauty essentials
+              Curated luxury essentials, snacks &amp; verified vendor goods
             </p>
           </div>
 
-          <button
-            onClick={() => navigate('/cart')}
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+            <button
+              type="button"
+              onClick={() => navigate('/food-menu')}
+              style={{
+                padding: '0.5rem 0.85rem',
+                borderRadius: '999px',
+                background: 'rgba(251, 146, 60, 0.14)',
+                border: '1px solid rgba(251, 146, 60, 0.35)',
+                color: '#fb923c',
+                fontFamily: 'Plus Jakarta Sans',
+                fontSize: '0.75rem',
+                fontWeight: 800,
+                cursor: 'pointer',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '0.3rem',
+              }}
+            >
+              <UtensilsCrossed size={13} /> Food Menu
+            </button>
+
+            <button
+              onClick={() => navigate('/cart')}
             style={{
               position: 'relative',
               width: '44px',
@@ -234,9 +267,10 @@ export const Store = () => {
             }}
             aria-label="View Shopping Cart"
           >
-            <ShoppingBag size={20} />
-            {itemCount > 0 && <span className="badge-dot" />}
-          </button>
+              <ShoppingBag size={20} />
+              {itemCount > 0 && <span className="badge-dot" />}
+            </button>
+          </div>
         </div>
 
         {/* Search Bar with Clear Button */}
@@ -578,20 +612,42 @@ export const Store = () => {
                   </button>
                 </div>
 
-                {/* Category tag */}
-                <span
-                  style={{
-                    fontSize: '0.68rem',
-                    color: '#f5b942',
-                    fontFamily: 'Plus Jakarta Sans',
-                    fontWeight: 700,
-                    textTransform: 'uppercase',
-                    letterSpacing: '0.4px',
-                    marginBottom: '0.2rem',
-                  }}
-                >
-                  {p.category}
-                </span>
+                {/* Vendor & Category Tags */}
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.3rem', marginBottom: '0.2rem', flexWrap: 'wrap' }}>
+                  <span
+                    style={{
+                      fontSize: '0.66rem',
+                      color: '#f5b942',
+                      fontFamily: 'Plus Jakarta Sans',
+                      fontWeight: 700,
+                      textTransform: 'uppercase',
+                      letterSpacing: '0.4px',
+                    }}
+                  >
+                    {p.category}
+                  </span>
+                  <span
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '0.2rem',
+                      fontSize: '0.6rem',
+                      fontWeight: 800,
+                      padding: '0.1rem 0.42rem',
+                      borderRadius: '999px',
+                      background: p.sellerType === 'vendor' ? 'rgba(16, 185, 129, 0.14)' : 'rgba(245, 185, 66, 0.12)',
+                      color: p.sellerType === 'vendor' ? '#10b981' : (isDark ? '#f5b942' : '#b45309'),
+                      border: p.sellerType === 'vendor' ? '1px solid rgba(16, 185, 129, 0.3)' : '1px solid rgba(245, 185, 66, 0.28)',
+                      maxWidth: '100%',
+                      overflow: 'hidden',
+                      textOverflow: 'ellipsis',
+                      whiteSpace: 'nowrap',
+                    }}
+                  >
+                    {p.sellerType === 'vendor' ? <StoreIcon size={9} /> : <ShieldCheck size={9} />}
+                    {p.sellerType === 'vendor' ? (p.vendorName || 'Vendor') : 'Official Store'}
+                  </span>
+                </div>
 
                 {/* Title */}
                 <h3

@@ -8,6 +8,7 @@ const Booking = require('./models/Booking');
 const Order = require('./models/Order');
 const User = require('./models/User');
 const Product = require('./models/Product');
+const FoodItem = require('./models/FoodItem');
 const Notification = require('./models/Notification');
 const Review = require('./models/Review');
 const Transaction = require('./models/Transaction');
@@ -369,14 +370,27 @@ async function createPaidBookingRecord(rawBookingData, reqUser, paymentStatus) {
   return savedBooking;
 }
 
+function isVendorActivatedUser(u) {
+  if (!u) return false;
+  return (
+    (u.role === 'vendor' || u.role === 'food_vendor') &&
+    u.isVerified === true &&
+    u.isActivated === true &&
+    Number(u.activationAmount || 0) >= 4000
+  );
+}
+
 async function notifyPaidOrderAlerts(savedOrder) {
   try {
     const orderDoc = typeof savedOrder?.toObject === 'function' ? savedOrder.toObject() : savedOrder;
     const shortId = String(orderDoc._id || orderDoc.id || '').slice(-6).toUpperCase() || 'CONFIRMED';
     const orderItems = Array.isArray(orderDoc.items) && orderDoc.items.length > 0
-      ? orderDoc.items.map((i) => `${i.name || i.title || 'Item'} (x${i.quantity || 1})`).join(', ')
+      ? orderDoc.items.map((i) => `${i.title || i.name || 'Item'} (x${i.quantity || 1})`).join(', ')
       : (orderDoc.item || 'Atelier Store Items');
     const orderTotal = Number(orderDoc.totalPrice ?? orderDoc.price ?? 0);
+    const channelLabel = orderDoc.orderChannel === 'food' ? 'Food & Snacks Menu' : 'Atelier Store';
+    const sellerType = orderDoc.sellerType || (orderDoc.orderChannel === 'food' ? 'food_vendor' : 'admin');
+    const vendorName = orderDoc.vendorName || 'StyleCorner Official Atelier';
     const emailPayload = {
       orderId: orderDoc._id || orderDoc.id,
       clientName: orderDoc.name || orderDoc.customerInfo?.name || 'Valued Customer',
@@ -388,37 +402,68 @@ async function notifyPaidOrderAlerts(savedOrder) {
       paymentMethod: orderDoc.paymentMethod || '',
     };
 
-    await sendNotificationSafe(
-      orderDoc.email,
-      `Order #${shortId} Confirmed & Paid 📦`,
-      `Hi ${emailPayload.clientName},\n\nThank you for your order! Order #${shortId} for ${orderItems} (₦${orderTotal.toLocaleString()}) has been paid and is being processed.`,
-      getStoreOrderEmail({ ...emailPayload, isAdmin: false })
-    );
-
-    await createInAppNotification({
-      userEmail: orderDoc.email,
-      title: 'Order Placed & Paid 📦',
-      message: `Your order #${shortId} for ${orderItems} has been confirmed.`,
-      type: 'order',
-      orderId: orderDoc._id
-    });
-
-    await createInAppNotification({
-      userEmail: 'admin@stylecorner.com',
-      title: 'New Paid Store Order 🛒',
-      message: `Order #${shortId} paid by ${emailPayload.clientName || orderDoc.email} (₦${orderTotal.toLocaleString()})`,
-      type: 'order',
-      orderId: orderDoc._id
-    });
-
-    const adminEmail = process.env.ADMIN_EMAIL || process.env.EMAIL_USER || process.env.BREVO_SMTP_LOGIN;
-    if (adminEmail && adminEmail !== orderDoc.email) {
+    if (orderDoc.email) {
       await sendNotificationSafe(
-        adminEmail,
-        `📦 New Paid Store Order Alert: Order #${shortId}`,
-        `ADMIN NOTIFICATION\n\nA new PAID order has been placed on the Atelier Store!\n\nOrder Details:\n- Order ID: #${shortId}\n- Items: ${orderItems}\n- Customer: ${emailPayload.clientName} (${orderDoc.email})\n- Phone: ${emailPayload.phone || 'N/A'}\n- Delivery Address: ${emailPayload.deliveryAddress || 'N/A'}\n- Total Paid: ₦${orderTotal.toLocaleString()}\n- Payment: Confirmed (${orderDoc.paymentStatus})`,
-        getStoreOrderEmail({ ...emailPayload, isAdmin: true })
+        orderDoc.email,
+        `${orderDoc.orderChannel === 'food' ? 'Food Order' : 'Order'} #${shortId} Confirmed & Paid ${orderDoc.orderChannel === 'food' ? '🍽️' : '📦'}`,
+        `Hi ${emailPayload.clientName},\n\nThank you for your order from ${vendorName}! Order #${shortId} for ${orderItems} (₦${orderTotal.toLocaleString()}) has been paid and is being processed.`,
+        getStoreOrderEmail({ ...emailPayload, isAdmin: false })
       );
+
+      await createInAppNotification({
+        userEmail: orderDoc.email,
+        title: `${orderDoc.orderChannel === 'food' ? 'Food Order' : 'Order'} Placed & Paid ${orderDoc.orderChannel === 'food' ? '🍽️' : '📦'}`,
+        message: `Your order #${shortId} (${orderItems}) has been sent to ${vendorName}.`,
+        type: 'order',
+        orderId: orderDoc._id
+      });
+    }
+
+    if ((sellerType === 'vendor' || sellerType === 'food_vendor') && orderDoc.vendorId) {
+      const sellerUser = await User.findById(orderDoc.vendorId).select('email firstname businessName role').lean();
+      if (sellerUser?.email) {
+        const roleTag = sellerType === 'food_vendor' ? 'FOOD VENDOR' : 'STORE VENDOR';
+        await createInAppNotification({
+          userEmail: sellerUser.email,
+          title: `New Paid ${sellerType === 'food_vendor' ? 'Food' : 'Store'} Order #${shortId} 💰`,
+          message: `${emailPayload.clientName} paid ₦${orderTotal.toLocaleString()} for ${orderItems}. Open your dashboard to process.`,
+          type: 'order',
+          orderId: orderDoc._id
+        });
+
+        await sendNotificationSafe(
+          sellerUser.email,
+          `[${roleTag}] New Paid Order #${shortId} — ₦${orderTotal.toLocaleString()}`,
+          `Hi ${sellerUser.businessName || sellerUser.firstname},\n\nYou have received a PAID order on StyleCorner (${channelLabel})!\n\n- Order ID: #${shortId}\n- Items: ${orderItems}\n- Customer: ${emailPayload.clientName}\n- Phone: ${emailPayload.phone || 'N/A'}\n- Delivery Address: ${emailPayload.deliveryAddress || 'N/A'}\n- Total Paid: ₦${orderTotal.toLocaleString()}\n\nLog in to your ${sellerType === 'food_vendor' ? 'Food Vendor' : 'Vendor'} Dashboard to prepare and update delivery tracking.`,
+          getStoreOrderEmail({ ...emailPayload, isAdmin: true })
+        );
+      }
+
+      await createInAppNotification({
+        userEmail: 'admin@stylecorner.com',
+        title: `[${sellerType === 'food_vendor' ? 'Food Vendor' : 'Store Vendor'}] Paid Order #${shortId}`,
+        message: `Handled by ${vendorName} · ${emailPayload.clientName} paid ₦${orderTotal.toLocaleString()}`,
+        type: 'order',
+        orderId: orderDoc._id
+      });
+    } else {
+      await createInAppNotification({
+        userEmail: 'admin@stylecorner.com',
+        title: 'New Paid Official Store Order 🛒',
+        message: `Order #${shortId} paid by ${emailPayload.clientName || orderDoc.email} (₦${orderTotal.toLocaleString()})`,
+        type: 'order',
+        orderId: orderDoc._id
+      });
+
+      const adminEmail = process.env.ADMIN_EMAIL || process.env.EMAIL_USER || process.env.BREVO_SMTP_LOGIN;
+      if (adminEmail && adminEmail !== orderDoc.email) {
+        await sendNotificationSafe(
+          adminEmail,
+          `📦 New Paid Official Store Order Alert: Order #${shortId}`,
+          `ADMIN NOTIFICATION\n\nA new PAID order has been placed on the Official Atelier Store!\n\nOrder Details:\n- Order ID: #${shortId}\n- Items: ${orderItems}\n- Customer: ${emailPayload.clientName} (${orderDoc.email})\n- Phone: ${emailPayload.phone || 'N/A'}\n- Delivery Address: ${emailPayload.deliveryAddress || 'N/A'}\n- Total Paid: ₦${orderTotal.toLocaleString()}\n- Payment: Confirmed (${orderDoc.paymentStatus})`,
+          getStoreOrderEmail({ ...emailPayload, isAdmin: true })
+        );
+      }
     }
   } catch (err) {
     console.error('Error notifying paid order alerts:', err);
@@ -426,20 +471,178 @@ async function notifyPaidOrderAlerts(savedOrder) {
 }
 
 async function createPaidOrderRecord(rawOrderData, reqUser, paymentStatus, paymentMethod, paymentRef) {
+  if (reqUser?.role && reqUser.role !== 'customer') {
+    const err = new Error('Only Customer accounts can place store or food orders. Please sign in as a Customer.');
+    err.statusCode = 403;
+    throw err;
+  }
+
   const userEmail = (reqUser?.email || rawOrderData?.email || '').trim();
   const liveName = `${reqUser?.firstname || ''} ${reqUser?.lastname || ''}`.trim();
   const livePhone = (reqUser?.phone || '').trim() || rawOrderData?.phone || 'N/A';
 
+  const rawItems = Array.isArray(rawOrderData?.items) ? rawOrderData.items : [];
+  const defaultChannel = rawOrderData?.orderChannel === 'food' ? 'food' : 'store';
+
+  if (rawItems.length > 0) {
+    const normalizedItems = [];
+    for (const rawIt of rawItems) {
+      const qty = Math.max(1, Number(rawIt.quantity) || 1);
+      const itemChannel = rawIt.orderChannel === 'food' || defaultChannel === 'food' ? 'food' : 'store';
+      const itemId = rawIt.productId || rawIt._id || rawIt.id;
+      let resolvedSellerType = itemChannel === 'food' ? 'food_vendor' : 'admin';
+      let resolvedVendorId = null;
+      let resolvedVendorName = 'StyleCorner Official Atelier';
+      let resolvedTitle = rawIt.title || rawIt.name || 'Item';
+      let resolvedPrice = Number(rawIt.price) || 0;
+      let resolvedImage = rawIt.image || '';
+
+      if (itemChannel === 'food') {
+        if (itemId && mongoose.Types.ObjectId.isValid(String(itemId))) {
+          const foodDoc = await FoodItem.findById(itemId).lean();
+          if (!foodDoc) {
+            const err = new Error(`Food item "${resolvedTitle}" is no longer available.`);
+            err.statusCode = 404;
+            throw err;
+          }
+          if (foodDoc.isAvailable === false) {
+            const err = new Error(`"${foodDoc.title}" is currently marked sold out.`);
+            err.statusCode = 400;
+            throw err;
+          }
+          const fvUser = await User.findById(foodDoc.vendorId).lean();
+          if (!isVendorActivatedUser(fvUser) || fvUser.role !== 'food_vendor') {
+            const err = new Error(`Food vendor "${foodDoc.vendorName}" has not completed their ₦4,000 activation fee.`);
+            err.statusCode = 403;
+            throw err;
+          }
+          resolvedSellerType = 'food_vendor';
+          resolvedVendorId = fvUser._id;
+          resolvedVendorName = fvUser.businessName || foodDoc.vendorName || `${fvUser.firstname} ${fvUser.lastname || ''}`.trim();
+          resolvedTitle = foodDoc.title;
+          resolvedPrice = Number(foodDoc.price);
+          resolvedImage = foodDoc.image || resolvedImage;
+        }
+      } else {
+        if (itemId && mongoose.Types.ObjectId.isValid(String(itemId))) {
+          const prodDoc = await Product.findById(itemId).lean();
+          if (prodDoc) {
+            resolvedTitle = prodDoc.title;
+            resolvedPrice = Number(prodDoc.price);
+            resolvedImage = prodDoc.image || resolvedImage;
+            if (prodDoc.sellerType === 'vendor' && prodDoc.vendorId) {
+              const vUser = await User.findById(prodDoc.vendorId).lean();
+              if (!isVendorActivatedUser(vUser) || vUser.role !== 'vendor') {
+                const err = new Error(`Vendor "${prodDoc.vendorName}" has not completed their ₦4,000 activation fee.`);
+                err.statusCode = 403;
+                throw err;
+              }
+              resolvedSellerType = 'vendor';
+              resolvedVendorId = vUser._id;
+              resolvedVendorName = vUser.businessName || prodDoc.vendorName || `${vUser.firstname} ${vUser.lastname || ''}`.trim();
+            } else {
+              resolvedSellerType = 'admin';
+              resolvedVendorId = null;
+              resolvedVendorName = 'StyleCorner Official Atelier';
+            }
+          }
+        }
+      }
+
+      normalizedItems.push({
+        productId: itemId ? String(itemId) : '',
+        title: resolvedTitle,
+        price: resolvedPrice,
+        quantity: qty,
+        image: resolvedImage,
+        orderChannel: itemChannel,
+        sellerType: resolvedSellerType,
+        vendorId: resolvedVendorId,
+        vendorName: resolvedVendorName,
+      });
+    }
+
+    const groupMap = new Map();
+    normalizedItems.forEach((it) => {
+      const key = `${it.orderChannel}::${it.sellerType}::${it.vendorId ? String(it.vendorId) : 'admin'}`;
+      if (!groupMap.has(key)) {
+        groupMap.set(key, {
+          orderChannel: it.orderChannel,
+          sellerType: it.sellerType,
+          vendorId: it.vendorId,
+          vendorName: it.vendorName,
+          items: [],
+          subtotal: 0,
+        });
+      }
+      const g = groupMap.get(key);
+      g.items.push(it);
+      g.subtotal += Number(it.price) * Number(it.quantity);
+    });
+
+    const groups = Array.from(groupMap.values());
+    const combinedSubtotal = groups.reduce((s, g) => s + g.subtotal, 0);
+    const totalDiscount = Math.max(0, Number(rawOrderData?.discountApplied || 0));
+
+    const createdOrders = [];
+    for (let i = 0; i < groups.length; i++) {
+      const g = groups[i];
+      const shareDiscount = combinedSubtotal > 0
+        ? Math.round((g.subtotal / combinedSubtotal) * totalDiscount)
+        : 0;
+      const finalGroupTotal = Math.max(0, g.subtotal - shareDiscount);
+      const summaryStr = g.items.map((x) => `${x.title} (x${x.quantity})`).join(', ');
+      const uniqueRef = groups.length > 1 && paymentRef ? `${paymentRef}-${i + 1}` : (paymentRef || rawOrderData?.paymentRef || '');
+
+      const orderDoc = new Order({
+        ...rawOrderData,
+        email: userEmail,
+        name: liveName || rawOrderData?.name || 'Customer',
+        phone: livePhone,
+        item: shareDiscount > 0 ? `${summaryStr} [Discount -₦${shareDiscount}]` : summaryStr,
+        items: g.items,
+        price: finalGroupTotal,
+        totalPrice: finalGroupTotal,
+        orderChannel: g.orderChannel,
+        sellerType: g.sellerType,
+        vendorId: g.vendorId || null,
+        vendorName: g.vendorName,
+        status: 'processing',
+        trackingStatus: 'Order Placed',
+        paymentStatus,
+        paymentMethod,
+        paymentRef: uniqueRef,
+        paymentGroupRef: paymentRef || rawOrderData?.paymentRef || '',
+        escrowStatus: (g.sellerType === 'vendor' || g.sellerType === 'food_vendor') ? 'held' : 'none',
+        escrowHeldAt: (g.sellerType === 'vendor' || g.sellerType === 'food_vendor') ? new Date() : undefined,
+        escrowReleased: false,
+      });
+      const saved = await orderDoc.save();
+      await notifyPaidOrderAlerts(saved);
+      createdOrders.push(saved);
+    }
+
+    return createdOrders[0];
+  }
+
+  const fallbackSellerType = rawOrderData?.sellerType || 'admin';
   const order = new Order({
     ...rawOrderData,
     email: userEmail,
     name: liveName || rawOrderData?.name || 'Customer',
     phone: livePhone,
+    orderChannel: defaultChannel,
+    sellerType: fallbackSellerType,
+    vendorId: rawOrderData?.vendorId || null,
+    vendorName: rawOrderData?.vendorName || 'StyleCorner Official Atelier',
     status: 'processing',
     trackingStatus: 'Order Placed',
     paymentStatus,
     paymentMethod,
-    paymentRef: paymentRef || rawOrderData?.paymentRef || ''
+    paymentRef: paymentRef || rawOrderData?.paymentRef || '',
+    escrowStatus: (fallbackSellerType === 'vendor' || fallbackSellerType === 'food_vendor') ? 'held' : 'none',
+    escrowHeldAt: (fallbackSellerType === 'vendor' || fallbackSellerType === 'food_vendor') ? new Date() : undefined,
+    escrowReleased: false,
   });
 
   const savedOrder = await order.save();
@@ -593,7 +796,7 @@ async function getUniqueReferralCode(firstname) {
 // Register User
 app.post('/api/auth/register', authLimiter, async (req, res) => {
   try {
-    const { firstname, lastname, email, password, phone, role, services, state, lga, address, businessAddress, location, referralCode, ref } = req.body;
+    const { firstname, lastname, email, password, phone, role, businessName, vendorCategory, services, state, lga, address, businessAddress, location, referralCode, ref } = req.body;
     const cleanEmail = (email || '').trim().toLowerCase();
 
     if (!cleanEmail || !password || !firstname) {
@@ -637,13 +840,23 @@ app.post('/api/auth/register', authLimiter, async (req, res) => {
 
     const myReferralCode = await getUniqueReferralCode(firstname);
 
+    const normalizedRole = (role === 'staff' || role === 'expert')
+      ? 'staff'
+      : role === 'vendor'
+      ? 'vendor'
+      : role === 'food_vendor'
+      ? 'food_vendor'
+      : 'customer';
+
     const user = new User({
       firstname: firstname.trim(),
       lastname: (lastname || '').trim(),
       email: cleanEmail,
       phone: (phone || '').trim(),
       password: hashedPassword,
-      role: (role === 'staff' || role === 'expert') ? 'staff' : 'customer',
+      role: normalizedRole,
+      businessName: (businessName || '').trim(),
+      vendorCategory: (vendorCategory || '').trim(),
       state: assignedState,
       lga: assignedLga,
       street: resolvedAddress,
@@ -778,17 +991,28 @@ app.post('/api/auth/login', authLimiter, async (req, res) => {
         ? 'staff'
         : role === 'admin'
         ? 'admin'
+        : role === 'vendor'
+        ? 'vendor'
+        : role === 'food_vendor'
+        ? 'food_vendor'
         : 'customer';
+
+      const userRoleNormalized = user.role === 'expert' ? 'staff' : user.role;
 
       if (expectedRole === 'admin') {
         if (user.role !== 'admin') {
           return res.status(403).json({ error: 'Access denied. Account does not have administrator privileges.' });
         }
-      } else if (user.role !== expectedRole && user.role !== 'admin') {
-        const message = expectedRole === 'staff'
-          ? 'Access denied. This is a Customer account. Please select the Customer tab to sign in.'
-          : 'Access denied. This is an Expert account. Please select the Expert tab to sign in.';
-        return res.status(403).json({ error: message });
+      } else if (userRoleNormalized !== expectedRole && user.role !== 'admin') {
+        const roleLabels = {
+          customer: 'Customer',
+          staff: 'Expert',
+          vendor: 'Store Vendor',
+          food_vendor: 'Food Vendor',
+        };
+        return res.status(403).json({
+          error: `Access denied. This account is registered as a ${roleLabels[userRoleNormalized] || user.role}. Please select the ${roleLabels[userRoleNormalized] || user.role} tab to sign in.`
+        });
       }
     }
 
@@ -1468,6 +1692,111 @@ app.post('/api/experts/activate', authenticateToken, async (req, res) => {
   }
 });
 
+// Vendor Account Activation — ₦4,000 one-time payment via Paystack (Normal Store Vendor & Food Vendor)
+app.post('/api/vendors/activate', authenticateToken, async (req, res) => {
+  try {
+    const { reference, amount } = req.body;
+    if (!reference) return res.status(400).json({ error: 'Payment reference is required' });
+
+    if (req.user.role !== 'vendor' && req.user.role !== 'food_vendor') {
+      return res.status(403).json({ error: 'Only vendor or food vendor accounts can activate here.' });
+    }
+
+    if (req.user.isActivated && Number(req.user.activationAmount || 0) >= 4000) {
+      return res.status(400).json({ error: 'Your vendor account is already activated.' });
+    }
+
+    const existingTxn = await Transaction.findOne({ reference }).lean();
+    if (existingTxn) {
+      return res.status(400).json({ error: 'This payment reference has already been used.' });
+    }
+
+    const VENDOR_ACTIVATION_FEE = 4000;
+    let verifiedAmount = Number(amount) || VENDOR_ACTIVATION_FEE;
+
+    if (PAYSTACK_SECRET_KEY) {
+      try {
+        const response = await fetch(`https://api.paystack.co/transaction/verify/${encodeURIComponent(reference)}`, {
+          method: 'GET',
+          headers: {
+            Authorization: `Bearer ${PAYSTACK_SECRET_KEY}`,
+            'Content-Type': 'application/json'
+          }
+        });
+        const result = await response.json();
+        if (response.ok && result.status && result.data?.status === 'success') {
+          verifiedAmount = (result.data.amount || 0) / 100;
+        } else {
+          return res.status(400).json({ error: result?.message || 'Payment verification failed on Paystack' });
+        }
+      } catch (paystackErr) {
+        console.error('Paystack vendor activation verification error:', paystackErr.message);
+        return res.status(502).json({ error: 'Unable to reach Paystack to verify payment. Please try again.' });
+      }
+    }
+
+    if (verifiedAmount < VENDOR_ACTIVATION_FEE) {
+      return res.status(400).json({ error: `Vendor activation requires a payment of at least ₦${VENDOR_ACTIVATION_FEE.toLocaleString()}.` });
+    }
+
+    const vendor = await User.findByIdAndUpdate(
+      req.user._id,
+      {
+        $set: {
+          isActivated: true,
+          activationPaidAt: new Date(),
+          activationAmount: verifiedAmount,
+          activationReference: reference
+        }
+      },
+      { new: true }
+    );
+
+    const txn = new Transaction({
+      userId: req.user._id,
+      userEmail: req.user.email,
+      userName: vendor.businessName || `${vendor.firstname} ${vendor.lastname || ''}`.trim(),
+      type: 'vendor_activation',
+      amount: verifiedAmount,
+      direction: 'debit',
+      reference: reference,
+      status: 'success',
+      description: `${vendor.role === 'food_vendor' ? 'Food Vendor' : 'Store Vendor'} account activation fee — ₦${verifiedAmount.toLocaleString()}`,
+    });
+    await txn.save();
+
+    const adminEmail = process.env.ADMIN_EMAIL || process.env.EMAIL_USER || process.env.BREVO_SMTP_LOGIN;
+    if (adminEmail) {
+      sendNotificationSafe(
+        adminEmail,
+        `🎉 New Vendor Activated: ${vendor.businessName || vendor.firstname}`,
+        `${vendor.role === 'food_vendor' ? 'Food Vendor' : 'Store Vendor'} ${vendor.businessName || vendor.firstname} (${vendor.email}) has paid the ₦${verifiedAmount.toLocaleString()} activation fee and is now live.`
+      );
+    }
+
+    await createInAppNotification({
+      userEmail: vendor.email,
+      title: '🎉 Vendor Space Activated! You Are Live!',
+      message: `Your ₦4,000 activation is confirmed. Customers can now see and purchase your ${vendor.role === 'food_vendor' ? 'Food & Snacks Menu' : 'Store Products'}!`,
+      type: 'order'
+    });
+
+    const safeVendor = vendor.toObject();
+    delete safeVendor.password;
+    delete safeVendor.otpCode;
+    delete safeVendor.otpExpiresAt;
+
+    res.status(200).json({
+      success: true,
+      message: '🎉 Vendor account activated! You are now live.',
+      user: safeVendor
+    });
+  } catch (error) {
+    console.error('Vendor activation error:', error);
+    res.status(500).json({ error: 'Activation failed. Please try again.' });
+  }
+});
+
 // AI Specialist Matcher Route — strictly matches verified & ₦3,000-activated experts by their registered craft
 app.post('/api/ai/match-specialist', async (req, res) => {
   try {
@@ -1828,9 +2157,12 @@ app.get('/api/bookings', authenticateToken, async (req, res) => {
   }
 });
 
-// Create a new booking (requires confirmed payment)
+// Create a new booking (Customers only & requires confirmed payment)
 app.post('/api/bookings', authenticateToken, async (req, res) => {
   try {
+    if (req.user.role !== 'customer') {
+      return res.status(403).json({ error: 'Only Customer accounts can book services. Please sign in as a Customer.' });
+    }
     if (!isBookingPaid(req.body?.paymentStatus)) {
       return res.status(400).json({ error: 'Payment must be completed before creating a booking request.' });
     }
@@ -2456,7 +2788,7 @@ app.get('/api/cron/send-reminders', authenticateAdmin, async (req, res) => {
 // Run reminder check every hour
 setInterval(checkAndSendDayReminders, 60 * 60 * 1000);
 
-// Get all orders (Filtered by Role & strictly PAID orders only)
+// Get all orders (Strictly Isolated by Role & PAID orders only)
 app.get('/api/orders', authenticateToken, async (req, res) => {
   try {
     const paidFilter = { paymentStatus: { $in: ['paid_wallet', 'paid_paystack', 'paid'] } };
@@ -2469,11 +2801,27 @@ app.get('/api/orders', authenticateToken, async (req, res) => {
           paidFilter
         ]
       };
-    } else if (req.user.role === 'staff') {
-      // Experts/Staff only manage appointments/bookings. Store orders are strictly managed by Admin.
+    } else if (req.user.role === 'vendor') {
+      // Store Vendors ONLY see paid store orders for THEIR own products
+      query = {
+        $and: [
+          { orderChannel: 'store', sellerType: 'vendor', vendorId: req.user._id },
+          paidFilter
+        ]
+      };
+    } else if (req.user.role === 'food_vendor') {
+      // Food Vendors ONLY see paid food/snack orders for THEIR own kitchen menu
+      query = {
+        $and: [
+          { orderChannel: 'food', sellerType: 'food_vendor', vendorId: req.user._id },
+          paidFilter
+        ]
+      };
+    } else if (req.user.role === 'staff' || req.user.role === 'expert') {
+      // Experts/Staff only manage appointments/bookings
       return res.status(200).json([]);
     } else if (req.user.role === 'admin') {
-      query = paidFilter; // Admin only sees completed & paid store orders
+      query = paidFilter; // Admin sees paid orders (UI separates Official Store vs Vendor Oversight)
     } else {
       return res.status(200).json([]);
     }
@@ -2530,39 +2878,139 @@ app.post('/api/orders', authenticateToken, async (req, res) => {
   }
 });
 
-// Update an order status (Admin only)
+// Shared helper: assert strict order ownership + ₦4,000 activation gate (no Admin/Vendor/Food crossing!)
+function authorizeOrderHandler(order, user) {
+  if (!order || !user) return { ok: false, status: 403, error: 'Unauthorized order access.' };
+  const sellerType = order.sellerType || (order.orderChannel === 'food' ? 'food_vendor' : 'admin');
+
+  if (user.role === 'admin') {
+    if (sellerType !== 'admin' && order.vendorId) {
+      return {
+        ok: false,
+        status: 403,
+        error: `Strict Separation: This order belongs to ${order.vendorName || 'a Vendor'} (${sellerType === 'food_vendor' ? 'Food Vendor' : 'Store Vendor'}) and must be handled in their dashboard.`
+      };
+    }
+    return { ok: true, handlerRole: 'admin' };
+  }
+
+  if (user.role === 'vendor') {
+    if (!isVendorActivatedUser(user)) {
+      return { ok: false, status: 403, error: 'Account activation required: please pay the ₦4,000 vendor activation fee first.' };
+    }
+    if (order.orderChannel !== 'store' || sellerType !== 'vendor' || String(order.vendorId) !== String(user._id)) {
+      return { ok: false, status: 403, error: 'Access denied. You can only manage your own Store Vendor orders.' };
+    }
+    return { ok: true, handlerRole: 'vendor' };
+  }
+
+  if (user.role === 'food_vendor') {
+    if (!isVendorActivatedUser(user)) {
+      return { ok: false, status: 403, error: 'Account activation required: please pay the ₦4,000 vendor activation fee first.' };
+    }
+    if (order.orderChannel !== 'food' || sellerType !== 'food_vendor' || String(order.vendorId) !== String(user._id)) {
+      return { ok: false, status: 403, error: 'Access denied. You can only manage your own Food Vendor orders.' };
+    }
+    return { ok: true, handlerRole: 'food_vendor' };
+  }
+
+  return { ok: false, status: 403, error: 'Access denied. Only the assigned seller can manage this order.' };
+}
+
+async function releaseVendorOrderPayoutIfDelivered(order, nextStatus, nextTracking) {
+  const sLower = String(nextStatus || '').toLowerCase();
+  const tLower = String(nextTracking || '').toLowerCase();
+  const isDelivered = sLower === 'delivered' || sLower === 'completed' || tLower === 'delivered';
+  if (!isDelivered || !order.vendorId || order.escrowReleased) return;
+  if (order.sellerType !== 'vendor' && order.sellerType !== 'food_vendor') return;
+
+  // Atomic check-and-set so wallet payout cannot fire twice
+  const claimed = await Order.findOneAndUpdate(
+    { _id: order._id, escrowReleased: { $ne: true } },
+    { $set: { escrowReleased: true, escrowStatus: 'released', escrowReleasedAt: new Date() } },
+    { new: true }
+  );
+  if (!claimed) return;
+
+  const payoutAmount = Number(order.totalPrice ?? order.price ?? 0);
+  if (payoutAmount <= 0) return;
+
+  const vendorUser = await User.findByIdAndUpdate(
+    order.vendorId,
+    { $inc: { walletBalance: payoutAmount } },
+    { new: true }
+  );
+  if (vendorUser) {
+    const shortId = String(order._id).slice(-6).toUpperCase();
+    await Transaction.create({
+      userId: vendorUser._id,
+      userEmail: vendorUser.email,
+      userName: vendorUser.businessName || `${vendorUser.firstname || ''} ${vendorUser.lastname || ''}`.trim(),
+      type: 'order_payout',
+      amount: payoutAmount,
+      direction: 'credit',
+      reference: `VND-PAY-${shortId}-${Date.now()}`,
+      status: 'success',
+      description: `Payout released for delivered ${order.orderChannel === 'food' ? 'Food' : 'Store'} Order #${shortId}`,
+      metadata: { orderId: order._id }
+    }).catch(() => {});
+
+    await createInAppNotification({
+      userEmail: vendorUser.email,
+      title: `💰 Order #${shortId} Payout Credited!`,
+      message: `₦${payoutAmount.toLocaleString()} added to your wallet after delivery confirmation.`,
+      type: 'order',
+      orderId: order._id
+    });
+  }
+}
+
+// Update an order status (Strictly Admin for Admin orders, Vendor for Vendor orders, Food Vendor for Food orders)
 app.put('/api/orders/:id', authenticateToken, async (req, res) => {
   try {
-    if (req.user.role !== 'admin') {
-      return res.status(403).json({ error: 'Access denied. Only administrators can manage and ship store orders.' });
+    const existing = await Order.findById(req.params.id);
+    if (!existing) {
+      return res.status(404).json({ error: 'Order not found' });
     }
-    const updateObj = typeof req.body === 'string' ? { status: req.body } : req.body;
-    const updated = await Order.findByIdAndUpdate(req.params.id, updateObj, { new: true });
+    const authCheck = authorizeOrderHandler(existing, req.user);
+    if (!authCheck.ok) {
+      return res.status(authCheck.status).json({ error: authCheck.error });
+    }
+
+    const updateObj = typeof req.body === 'string' ? { status: req.body } : { ...req.body };
+    delete updateObj.vendorId;
+    delete updateObj.sellerType;
+    delete updateObj.orderChannel;
+    delete updateObj.escrowReleased;
+
+    const updated = await Order.findByIdAndUpdate(req.params.id, { $set: updateObj }, { new: true });
     if (!updated) {
       return res.status(404).json({ error: 'Order not found' });
     }
+
+    await releaseVendorOrderPayoutIfDelivered(updated, updated.status, updated.trackingStatus);
 
     const newStatus = updateObj.status || updated.status;
     if (updated.email) {
       await createInAppNotification({
         userEmail: updated.email,
-        title: `Order Status: ${newStatus.toUpperCase()} 🚚`,
+        title: `Order Status: ${String(newStatus).toUpperCase()} 🚚`,
         message: `Order #${updated._id.toString().slice(-6).toUpperCase()} status changed to ${newStatus}`,
         type: 'order',
         orderId: updated._id
       });
     }
 
-    if (newStatus === 'shipped') {
+    if (newStatus === 'shipped' || newStatus === 'delivered' || newStatus === 'preparing' || newStatus === 'ready') {
       const recipient = updated.email || updated.customerInfo?.email;
       if (recipient) {
         const itemNames = Array.isArray(updated.items) && updated.items.length > 0
-          ? updated.items.map(i => i.name || i.title).join(', ')
-          : (updated.item || updated.items || 'your store items');
+          ? updated.items.map(i => i.title || i.name).join(', ')
+          : (updated.item || updated.items || 'your order items');
         await sendNotificationSafe(
           recipient,
-          "Order Shipped! 📦",
-          `Good news! Order #${updated._id} for ${itemNames} has been shipped to ${updated.address || updated.customerInfo?.address || 'your address'}.`
+          `Order #${updated._id.toString().slice(-6).toUpperCase()} Update: ${String(newStatus).toUpperCase()}`,
+          `Good news! Your order #${updated._id} from ${updated.vendorName || 'StyleCorner'} for ${itemNames} is now "${newStatus}" (Address: ${updated.address || 'your address'}).`
         );
       }
     }
@@ -2573,12 +3021,17 @@ app.put('/api/orders/:id', authenticateToken, async (req, res) => {
   }
 });
 
-// Update Order Tracking (Admin only)
+// Update Order Tracking (Strictly assigned seller: Admin / Vendor / Food Vendor)
 app.put('/api/orders/:id/tracking', authenticateToken, async (req, res) => {
   try {
-    if (req.user.role !== 'admin') {
-      return res.status(403).json({ error: 'Access denied. Only administrators can update order tracking.' });
+    const existing = await Order.findById(req.params.id);
+    if (!existing) return res.status(404).json({ error: 'Order not found' });
+
+    const authCheck = authorizeOrderHandler(existing, req.user);
+    if (!authCheck.ok) {
+      return res.status(authCheck.status).json({ error: authCheck.error });
     }
+
     const { trackingStatus, trackingNumber, estimatedDelivery, status } = req.body;
     const updateFields = {};
     if (trackingStatus !== undefined) updateFields.trackingStatus = trackingStatus;
@@ -2594,20 +3047,22 @@ app.put('/api/orders/:id/tracking', authenticateToken, async (req, res) => {
 
     if (!updatedOrder) return res.status(404).json({ error: 'Order not found' });
 
+    await releaseVendorOrderPayoutIfDelivered(updatedOrder, updatedOrder.status, updatedOrder.trackingStatus);
+
     // Send notification to customer if tracking status changes
     if (trackingStatus && updatedOrder.email) {
       await createInAppNotification({
         userEmail: updatedOrder.email,
         title: `Order Tracking Update 🚚`,
-        message: `Order #${updatedOrder._id.toString().slice(-6).toUpperCase()} is now ${trackingStatus}. Est: ${updatedOrder.estimatedDelivery || 'Pending'}`,
+        message: `Order #${updatedOrder._id.toString().slice(-6).toUpperCase()} (${updatedOrder.vendorName || 'StyleCorner'}) is now ${trackingStatus}.`,
         type: 'order',
         orderId: updatedOrder._id
       });
 
       await sendNotificationSafe(
         updatedOrder.email,
-        `Order Tracking Update: Order #${updatedOrder._id}`,
-        `Hi ${updatedOrder.name || 'Customer'},\n\nYour order #${updatedOrder._id} tracking status has been updated to: ${trackingStatus}.\n\nEstimated Delivery: ${updatedOrder.estimatedDelivery || 'Pending updates'}\nTracking Number: ${updatedOrder.trackingNumber || 'N/A'}`
+        `Order Tracking Update: Order #${updatedOrder._id.toString().slice(-6).toUpperCase()}`,
+        `Hi ${updatedOrder.name || 'Customer'},\n\nYour order #${updatedOrder._id} from ${updatedOrder.vendorName || 'StyleCorner'} tracking status has been updated to: ${trackingStatus}.\n\nEstimated Delivery: ${updatedOrder.estimatedDelivery || 'Pending updates'}\nTracking Number: ${updatedOrder.trackingNumber || 'N/A'}`
       );
     }
 
@@ -2615,6 +3070,35 @@ app.put('/api/orders/:id/tracking', authenticateToken, async (req, res) => {
   } catch (error) {
     console.error('Failed to update tracking info:', error);
     res.status(500).json({ error: 'Failed to update tracking information' });
+  }
+});
+
+// Customer confirms receipt/delivery of a paid Vendor or Food Vendor order — releases escrow payout to that vendor's wallet
+app.put('/api/orders/:id/confirm-delivery', authenticateToken, async (req, res) => {
+  try {
+    if (req.user.role !== 'customer') {
+      return res.status(403).json({ error: 'Only Customer accounts can confirm order delivery.' });
+    }
+    const existing = await Order.findById(req.params.id);
+    if (!existing) return res.status(404).json({ error: 'Order not found' });
+
+    const orderEmail = (existing.email || '').trim().toLowerCase();
+    const userEmail = (req.user.email || '').trim().toLowerCase();
+    if (orderEmail !== userEmail) {
+      return res.status(403).json({ error: 'You can only confirm delivery for your own orders.' });
+    }
+
+    const updated = await Order.findByIdAndUpdate(
+      req.params.id,
+      { $set: { status: 'delivered', trackingStatus: 'Delivered' } },
+      { new: true }
+    );
+    await releaseVendorOrderPayoutIfDelivered(updated, 'delivered', 'Delivered');
+    const refreshed = await Order.findById(req.params.id).lean();
+    res.status(200).json(refreshed || updated);
+  } catch (error) {
+    console.error('Confirm delivery error:', error);
+    res.status(500).json({ error: 'Failed to confirm order delivery' });
   }
 });
 
@@ -2646,7 +3130,7 @@ app.delete('/api/orders/:id', authenticateToken, async (req, res) => {
   }
 });
 
-// Add a message to an Order conversation (Customer <-> Admin communication)
+// Add a message to an Order conversation (Strict Customer <-> Assigned Seller communication)
 app.post('/api/orders/:id/messages', authenticateToken, async (req, res) => {
   try {
     const { text } = req.body;
@@ -2657,10 +3141,31 @@ app.post('/api/orders/:id/messages', authenticateToken, async (req, res) => {
     const order = await Order.findById(req.params.id);
     if (!order) return res.status(404).json({ error: 'Order not found' });
 
-    const isSenderAdmin = req.user.role === 'staff' || req.user.role === 'admin';
+    const userEmail = (req.user.email || '').trim().toLowerCase();
+    const isBuyer = req.user.role === 'customer' && (order.email || '').trim().toLowerCase() === userEmail;
+    const isOwningVendor =
+      (req.user.role === 'vendor' || req.user.role === 'food_vendor') &&
+      order.vendorId &&
+      String(order.vendorId) === String(req.user._id);
+    const isOrderAdmin = req.user.role === 'admin' && ((order.sellerType || 'admin') === 'admin' || !order.vendorId);
+
+    if (!isBuyer && !isOwningVendor && !isOrderAdmin) {
+      return res.status(403).json({ error: 'Access denied to this order message thread.' });
+    }
+
+    const senderRoleLabel = isOwningVendor
+      ? (req.user.role === 'food_vendor' ? 'food_vendor' : 'vendor')
+      : isOrderAdmin
+      ? 'admin'
+      : 'customer';
+
+    const senderDisplay = isOwningVendor
+      ? (req.user.businessName || `${req.user.firstname || ''} ${req.user.lastname || ''}`.trim() || req.user.email)
+      : (`${req.user.firstname || ''} ${req.user.lastname || ''}`.trim() || req.user.email);
+
     const newMessage = {
-      sender: `${req.user.firstname || ''} ${req.user.lastname || ''}`.trim() || req.user.email,
-      senderRole: isSenderAdmin ? 'admin' : 'customer',
+      sender: senderDisplay,
+      senderRole: senderRoleLabel,
       text: text.trim(),
       createdAt: new Date()
     };
@@ -2668,25 +3173,40 @@ app.post('/api/orders/:id/messages', authenticateToken, async (req, res) => {
     order.messages.push(newMessage);
     await order.save();
 
-    if (isSenderAdmin) {
-      // Admin replied -> Notify Customer in-app & via email!
+    const shortId = order._id.toString().slice(-6).toUpperCase();
+    if (isOwningVendor || isOrderAdmin) {
       await createInAppNotification({
         userEmail: order.email,
-        title: `Admin Replied on Order #${order._id.toString().slice(-6).toUpperCase()} 💬`,
-        message: `Admin: "${text.trim()}"`,
+        title: `${isOwningVendor ? senderDisplay : 'Admin'} Replied on Order #${shortId} 💬`,
+        message: `${senderDisplay}: "${text.trim()}"`,
         type: 'message',
         orderId: order._id
       });
       await sendNotificationSafe(
         order.email,
-        `Admin Replied to Order #${order._id}`,
-        `Admin response:\n\n"${newMessage.text}"\n\nLog in to your Style Corner dashboard to view and reply.`
+        `Update on Order #${shortId}`,
+        `${senderDisplay} sent you a message:\n\n"${newMessage.text}"\n\nLog in to your Style Corner dashboard to view and reply.`
       );
+    } else if (order.vendorId && (order.sellerType === 'vendor' || order.sellerType === 'food_vendor')) {
+      const sellerUser = await User.findById(order.vendorId).select('email').lean();
+      if (sellerUser?.email) {
+        await createInAppNotification({
+          userEmail: sellerUser.email,
+          title: `Customer Message on Order #${shortId} 💬`,
+          message: `${newMessage.sender}: "${text.trim()}"`,
+          type: 'message',
+          orderId: order._id
+        });
+        await sendNotificationSafe(
+          sellerUser.email,
+          `New Customer Message on Order #${shortId}`,
+          `New message from ${newMessage.sender}:\n\n"${newMessage.text}"\n\nLog in to your dashboard to reply.`
+        );
+      }
     } else {
-      // Customer sent message -> Notify Admin in-app & via email!
       await createInAppNotification({
         userEmail: 'admin@stylecorner.com',
-        title: `Customer Message on Order #${order._id.toString().slice(-6).toUpperCase()} 💬`,
+        title: `Customer Message on Order #${shortId} 💬`,
         message: `${newMessage.sender}: "${text.trim()}"`,
         type: 'message',
         orderId: order._id
@@ -2695,7 +3215,7 @@ app.post('/api/orders/:id/messages', authenticateToken, async (req, res) => {
       if (adminEmail) {
         await sendNotificationSafe(
           adminEmail,
-          `New Customer Message on Order #${order._id}`,
+          `New Customer Message on Order #${shortId}`,
           `New message from ${newMessage.sender}:\n\n"${newMessage.text}"\n\nLog in to Admin Dashboard to reply.`
         );
       }
@@ -2925,37 +3445,84 @@ const INITIAL_PRODUCTS = [
   },
 ];
 
-// Fetch all products (seed default if empty)
+// Fetch all Store products (Admin Official + ₦4,000-activated Normal Vendor products ONLY)
 app.get('/api/products', async (req, res) => {
   try {
     res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
-    let products = await Product.find({}).sort({ createdAt: -1 });
+    let products = await Product.find({}).sort({ createdAt: -1 }).lean();
     if (products.length === 0) {
       products = await Product.insertMany(INITIAL_PRODUCTS);
     }
-    res.status(200).json(products);
+
+    const activeVendors = await User.find({
+      role: 'vendor',
+      isVerified: true,
+      isActivated: true,
+      activationAmount: { $gte: 4000 }
+    }).select('_id businessName firstname lastname state businessAddress address location phone').lean();
+
+    const activeVendorMap = new Map(activeVendors.map((v) => [String(v._id), v]));
+
+    const visibleProducts = products
+      .filter((p) => {
+        if (p.sellerType !== 'vendor' || !p.vendorId) return true;
+        return activeVendorMap.has(String(p.vendorId));
+      })
+      .map((p) => {
+        if (p.sellerType === 'vendor' && p.vendorId) {
+          const v = activeVendorMap.get(String(p.vendorId));
+          return {
+            ...p,
+            vendorName: v?.businessName || p.vendorName || `${v?.firstname || ''} ${v?.lastname || ''}`.trim() || 'Verified Vendor',
+            vendorState: v?.state || p.vendorState || '',
+            vendorAddress: v?.businessAddress || v?.address || v?.location || p.vendorAddress || '',
+            vendorPhone: v?.phone || p.vendorPhone || '',
+          };
+        }
+        return {
+          ...p,
+          sellerType: 'admin',
+          vendorId: null,
+          vendorName: p.vendorName || 'StyleCorner Official Atelier',
+        };
+      });
+
+    res.status(200).json(visibleProducts);
   } catch (error) {
     console.error('Fetch products error:', error);
     res.status(500).json({ error: 'Failed to fetch products' });
   }
 });
 
-// Fetch single product by id
+// Fetch single product by id (blocks unactivated vendor items from public access)
 app.get('/api/products/:id', async (req, res) => {
   try {
-    const product = await Product.findById(req.params.id);
+    const product = await Product.findById(req.params.id).lean();
     if (!product) return res.status(404).json({ error: 'Product not found' });
-    res.status(200).json(product);
+    if (product.sellerType === 'vendor' && product.vendorId) {
+      const vUser = await User.findById(product.vendorId).lean();
+      if (!isVendorActivatedUser(vUser) || vUser.role !== 'vendor') {
+        return res.status(404).json({ error: 'Product is not currently available.' });
+      }
+      return res.status(200).json({
+        ...product,
+        vendorName: vUser.businessName || product.vendorName || `${vUser.firstname || ''} ${vUser.lastname || ''}`.trim(),
+        vendorState: vUser.state || product.vendorState || '',
+        vendorAddress: vUser.businessAddress || vUser.address || vUser.location || product.vendorAddress || '',
+        vendorPhone: vUser.phone || product.vendorPhone || '',
+      });
+    }
+    res.status(200).json({ ...product, sellerType: 'admin', vendorName: product.vendorName || 'StyleCorner Official Atelier' });
   } catch (error) {
     console.error('Fetch product by id error:', error);
     res.status(500).json({ error: 'Failed to fetch product' });
   }
 });
 
-// Create product (Admin)
+// Create product (Admin Official Store only)
 app.post('/api/products', authenticateAdmin, async (req, res) => {
   try {
-    const { title, price, rating, desc, badge, image, secondaryImage } = req.body;
+    const { title, price, rating, desc, badge, category, image, secondaryImage, stock } = req.body;
     if (!title || price === undefined || !image) {
       return res.status(400).json({ error: 'Title, price, and image URL are required.' });
     }
@@ -2965,8 +3532,13 @@ app.post('/api/products', authenticateAdmin, async (req, res) => {
       rating: rating ? Number(rating) : 4.8,
       desc: desc || '',
       badge: badge || '',
+      category: category || 'General',
       image,
-      secondaryImage: secondaryImage || ''
+      secondaryImage: secondaryImage || '',
+      stock: stock !== undefined ? Number(stock) : 25,
+      sellerType: 'admin',
+      vendorId: null,
+      vendorName: 'StyleCorner Official Atelier',
     });
     const saved = await product.save();
     res.status(201).json(saved);
@@ -2976,10 +3548,15 @@ app.post('/api/products', authenticateAdmin, async (req, res) => {
   }
 });
 
-// Update product (Admin)
+// Update product (Admin Official Store only — never hijack vendor items)
 app.put('/api/products/:id', authenticateAdmin, async (req, res) => {
   try {
-    const { title, price, rating, desc, badge, image, secondaryImage } = req.body;
+    const existing = await Product.findById(req.params.id);
+    if (!existing) return res.status(404).json({ error: 'Product not found' });
+    if (existing.sellerType === 'vendor' && existing.vendorId) {
+      return res.status(403).json({ error: 'Vendor products are owned and managed strictly by their Vendor.' });
+    }
+    const { title, price, rating, desc, badge, category, image, secondaryImage, stock } = req.body;
     const updated = await Product.findByIdAndUpdate(
       req.params.id,
       {
@@ -2989,13 +3566,14 @@ app.put('/api/products/:id', authenticateAdmin, async (req, res) => {
           rating: rating ? Number(rating) : 4.8,
           desc: desc || '',
           badge: badge || '',
+          category: category !== undefined ? category : existing.category,
+          stock: stock !== undefined ? Number(stock) : existing.stock,
           image,
           secondaryImage: secondaryImage || ''
         }
       },
       { new: true, runValidators: true }
     );
-    if (!updated) return res.status(404).json({ error: 'Product not found' });
     res.status(200).json(updated);
   } catch (error) {
     console.error('Update product error:', error);
@@ -3003,7 +3581,7 @@ app.put('/api/products/:id', authenticateAdmin, async (req, res) => {
   }
 });
 
-// Delete product (Admin)
+// Delete product (Admin Official Store)
 app.delete('/api/products/:id', authenticateAdmin, async (req, res) => {
   try {
     const deleted = await Product.findByIdAndDelete(req.params.id);
@@ -3012,6 +3590,347 @@ app.delete('/api/products/:id', authenticateAdmin, async (req, res) => {
   } catch (error) {
     console.error('Delete product error:', error);
     res.status(500).json({ error: 'Failed to delete product' });
+  }
+});
+
+// ── PUBLIC VENDORS & RESTAURANTS DIRECTORY (₦4,000-activated Vendors & Food Vendors ONLY) ──
+app.get('/api/vendors', async (req, res) => {
+  try {
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+    const vendors = await User.find({
+      role: { $in: ['vendor', 'food_vendor'] },
+      isVerified: true,
+      isActivated: true,
+      activationAmount: { $gte: 4000 }
+    }).select('-password -otpCode -otpExpiresAt').sort({ createdAt: -1 }).lean();
+
+    const vendorIds = vendors.map((v) => v._id);
+    const [allVendorProducts, allFoodItems] = await Promise.all([
+      Product.find({ sellerType: 'vendor', vendorId: { $in: vendorIds } }).lean(),
+      FoodItem.find({ vendorId: { $in: vendorIds } }).lean(),
+    ]);
+
+    const prodMap = new Map();
+    allVendorProducts.forEach((p) => {
+      const k = String(p.vendorId);
+      if (!prodMap.has(k)) prodMap.set(k, []);
+      prodMap.get(k).push(p);
+    });
+
+    const foodMap = new Map();
+    allFoodItems.forEach((f) => {
+      const k = String(f.vendorId);
+      if (!foodMap.has(k)) foodMap.set(k, []);
+      foodMap.get(k).push(f);
+    });
+
+    const enriched = vendors.map((v) => {
+      const idStr = String(v._id);
+      const isFood = v.role === 'food_vendor';
+      const items = isFood ? (foodMap.get(idStr) || []) : (prodMap.get(idStr) || []);
+      return {
+        _id: v._id,
+        id: v._id,
+        role: v.role,
+        businessName: v.businessName || `${v.firstname || ''} ${v.lastname || ''}`.trim() || (isFood ? 'Food Kitchen' : 'Store Vendor'),
+        ownerName: `${v.firstname || ''} ${v.lastname || ''}`.trim(),
+        vendorCategory: v.vendorCategory || (isFood ? 'Meals, Small Chops & Snacks' : 'Beauty, Snacks & Essentials'),
+        avatarUrl: v.avatarUrl || '',
+        coverImage: v.coverImage || '',
+        state: v.state || '',
+        businessAddress: v.businessAddress || v.address || v.location || '',
+        phone: v.phone || '',
+        itemCount: items.length,
+        previewImage: items[0]?.image || v.coverImage || v.avatarUrl || '',
+        sampleItems: items.slice(0, 3).map((i) => ({ title: i.title, price: i.price, image: i.image })),
+      };
+    });
+
+    res.status(200).json(enriched);
+  } catch (error) {
+    console.error('Fetch public vendors error:', error);
+    res.status(500).json({ error: 'Failed to load vendors directory' });
+  }
+});
+
+app.get('/api/vendors/:id', async (req, res) => {
+  try {
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+      return res.status(404).json({ error: 'Vendor not found' });
+    }
+    const vendor = await User.findById(req.params.id).select('-password -otpCode -otpExpiresAt').lean();
+    if (!vendor || !isVendorActivatedUser(vendor)) {
+      return res.status(404).json({ error: 'Vendor storefront is not currently live or activated.' });
+    }
+
+    const isFood = vendor.role === 'food_vendor';
+    const items = isFood
+      ? await FoodItem.find({ vendorId: vendor._id }).sort({ createdAt: -1 }).lean()
+      : await Product.find({ sellerType: 'vendor', vendorId: vendor._id }).sort({ createdAt: -1 }).lean();
+
+    res.status(200).json({
+      vendor: {
+        _id: vendor._id,
+        id: vendor._id,
+        role: vendor.role,
+        businessName: vendor.businessName || `${vendor.firstname || ''} ${vendor.lastname || ''}`.trim(),
+        ownerName: `${vendor.firstname || ''} ${vendor.lastname || ''}`.trim(),
+        vendorCategory: vendor.vendorCategory || (isFood ? 'Meals, Small Chops & Snacks' : 'Beauty, Snacks & Essentials'),
+        avatarUrl: vendor.avatarUrl || '',
+        coverImage: vendor.coverImage || '',
+        bio: vendor.bio || '',
+        state: vendor.state || '',
+        businessAddress: vendor.businessAddress || vendor.address || vendor.location || '',
+        phone: vendor.phone || '',
+      },
+      items,
+    });
+  } catch (error) {
+    console.error('Fetch vendor storefront error:', error);
+    res.status(500).json({ error: 'Failed to fetch vendor menu' });
+  }
+});
+
+// ── NORMAL STORE VENDOR INVENTORY ROUTES (role === 'vendor' ONLY) ───────────
+app.get('/api/vendor/products', authenticateToken, async (req, res) => {
+  try {
+    if (req.user.role !== 'vendor') {
+      return res.status(403).json({ error: 'Access denied. Only Store Vendor accounts can manage store vendor inventory.' });
+    }
+    const items = await Product.find({ sellerType: 'vendor', vendorId: req.user._id }).sort({ createdAt: -1 }).lean();
+    res.status(200).json(items);
+  } catch (error) {
+    res.status(500).json({ error: 'Failed to fetch vendor products' });
+  }
+});
+
+app.post('/api/vendor/products', authenticateToken, async (req, res) => {
+  try {
+    if (req.user.role !== 'vendor') {
+      return res.status(403).json({ error: 'Only Normal Store Vendor accounts can post items to the Store page.' });
+    }
+    if (!isVendorActivatedUser(req.user)) {
+      return res.status(403).json({ error: 'Please pay the ₦4,000 Vendor Activation Fee before publishing items to the Store.' });
+    }
+    const { title, price, desc, badge, category, image, secondaryImage, stock } = req.body;
+    if (!title || price === undefined || Number(price) <= 0 || !image) {
+      return res.status(400).json({ error: 'Item title, valid price, and product photo are required.' });
+    }
+    const storeName = req.user.businessName || `${req.user.firstname || ''} ${req.user.lastname || ''}`.trim() || 'Verified Vendor';
+    const item = new Product({
+      title: String(title).trim(),
+      price: Number(price),
+      rating: 5.0,
+      desc: String(desc || '').trim(),
+      badge: String(badge || '').trim(),
+      category: String(category || 'Hair').trim(),
+      image,
+      secondaryImage: secondaryImage || '',
+      stock: stock !== undefined ? Math.max(0, Number(stock)) : 20,
+      sellerType: 'vendor',
+      vendorId: req.user._id,
+      vendorName: storeName,
+      vendorState: req.user.state || '',
+      vendorAddress: req.user.businessAddress || req.user.address || req.user.location || '',
+      vendorPhone: req.user.phone || '',
+    });
+    const saved = await item.save();
+    res.status(201).json(saved);
+  } catch (error) {
+    console.error('Vendor create product error:', error);
+    res.status(500).json({ error: 'Failed to publish vendor product' });
+  }
+});
+
+app.put('/api/vendor/products/:id', authenticateToken, async (req, res) => {
+  try {
+    if (req.user.role !== 'vendor') {
+      return res.status(403).json({ error: 'Only Store Vendors can update vendor store items.' });
+    }
+    const existing = await Product.findById(req.params.id);
+    if (!existing) return res.status(404).json({ error: 'Product not found' });
+    if (existing.sellerType !== 'vendor' || String(existing.vendorId) !== String(req.user._id)) {
+      return res.status(403).json({ error: 'You can only edit products that belong to your store.' });
+    }
+    const { title, price, desc, badge, category, image, secondaryImage, stock } = req.body;
+    const storeName = req.user.businessName || `${req.user.firstname || ''} ${req.user.lastname || ''}`.trim() || existing.vendorName;
+    const updated = await Product.findByIdAndUpdate(
+      req.params.id,
+      {
+        $set: {
+          title: title !== undefined ? String(title).trim() : existing.title,
+          price: price !== undefined ? Number(price) : existing.price,
+          desc: desc !== undefined ? String(desc).trim() : existing.desc,
+          badge: badge !== undefined ? String(badge).trim() : existing.badge,
+          category: category !== undefined ? String(category).trim() : existing.category,
+          image: image || existing.image,
+          secondaryImage: secondaryImage !== undefined ? secondaryImage : existing.secondaryImage,
+          stock: stock !== undefined ? Math.max(0, Number(stock)) : existing.stock,
+          vendorName: storeName,
+          vendorState: req.user.state || existing.vendorState || '',
+          vendorAddress: req.user.businessAddress || req.user.address || req.user.location || existing.vendorAddress || '',
+        }
+      },
+      { new: true, runValidators: true }
+    );
+    res.status(200).json(updated);
+  } catch (error) {
+    res.status(500).json({ error: 'Failed to update vendor product' });
+  }
+});
+
+app.delete('/api/vendor/products/:id', authenticateToken, async (req, res) => {
+  try {
+    if (req.user.role !== 'vendor') {
+      return res.status(403).json({ error: 'Only Store Vendors can delete vendor store items.' });
+    }
+    const existing = await Product.findById(req.params.id);
+    if (!existing) return res.status(404).json({ error: 'Product not found' });
+    if (existing.sellerType !== 'vendor' || String(existing.vendorId) !== String(req.user._id)) {
+      return res.status(403).json({ error: 'You can only delete products belonging to your own store.' });
+    }
+    await Product.findByIdAndDelete(req.params.id);
+    res.status(200).json({ message: 'Product removed from Store.' });
+  } catch (error) {
+    res.status(500).json({ error: 'Failed to delete vendor product' });
+  }
+});
+
+// ── DEDICATED FOOD & SNACKS MENU ROUTES (role === 'food_vendor' ONLY) ───────
+// Public Food & Snacks Menu feed (ONLY ₦4,000-activated food_vendor menus)
+app.get('/api/food-items', async (req, res) => {
+  try {
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+    const activeFoodVendors = await User.find({
+      role: 'food_vendor',
+      isVerified: true,
+      isActivated: true,
+      activationAmount: { $gte: 4000 }
+    }).select('_id businessName firstname lastname state businessAddress address location phone').lean();
+
+    if (!activeFoodVendors || activeFoodVendors.length === 0) {
+      return res.status(200).json([]);
+    }
+    const vendorMap = new Map(activeFoodVendors.map((v) => [String(v._id), v]));
+    const items = await FoodItem.find({
+      vendorId: { $in: activeFoodVendors.map((v) => v._id) }
+    }).sort({ createdAt: -1 }).lean();
+
+    const enriched = items.map((it) => {
+      const v = vendorMap.get(String(it.vendorId));
+      return {
+        ...it,
+        vendorName: v?.businessName || it.vendorName || `${v?.firstname || ''} ${v?.lastname || ''}`.trim() || 'Food Kitchen',
+        vendorState: v?.state || it.vendorState || '',
+        vendorAddress: v?.businessAddress || v?.address || v?.location || it.vendorAddress || '',
+        vendorPhone: v?.phone || it.vendorPhone || '',
+      };
+    });
+    res.status(200).json(enriched);
+  } catch (error) {
+    console.error('Fetch public food items error:', error);
+    res.status(500).json({ error: 'Failed to load food menu' });
+  }
+});
+
+app.get('/api/food-vendor/items', authenticateToken, async (req, res) => {
+  try {
+    if (req.user.role !== 'food_vendor') {
+      return res.status(403).json({ error: 'Access denied. Only Food Vendor accounts can manage food menus.' });
+    }
+    const items = await FoodItem.find({ vendorId: req.user._id }).sort({ createdAt: -1 }).lean();
+    res.status(200).json(items);
+  } catch (error) {
+    res.status(500).json({ error: 'Failed to fetch food menu items' });
+  }
+});
+
+app.post('/api/food-vendor/items', authenticateToken, async (req, res) => {
+  try {
+    if (req.user.role !== 'food_vendor') {
+      return res.status(403).json({ error: 'Only Food Vendor accounts can post dishes & snacks to the Food Menu page.' });
+    }
+    if (!isVendorActivatedUser(req.user)) {
+      return res.status(403).json({ error: 'Please pay the ₦4,000 Vendor Activation Fee before posting your food menu.' });
+    }
+    const { title, price, category, prepTime, desc, image, isAvailable } = req.body;
+    if (!title || price === undefined || Number(price) <= 0 || !image) {
+      return res.status(400).json({ error: 'Dish/snack name, valid price, and photo are required.' });
+    }
+    const kitchenName = req.user.businessName || `${req.user.firstname || ''} ${req.user.lastname || ''}`.trim() || 'Food Kitchen';
+    const item = new FoodItem({
+      vendorId: req.user._id,
+      vendorName: kitchenName,
+      vendorState: req.user.state || '',
+      vendorAddress: req.user.businessAddress || req.user.address || req.user.location || '',
+      vendorPhone: req.user.phone || '',
+      title: String(title).trim(),
+      category: String(category || 'Meals').trim(),
+      price: Number(price),
+      prepTime: String(prepTime || '25 mins').trim(),
+      desc: String(desc || '').trim(),
+      image,
+      isAvailable: isAvailable !== false,
+    });
+    const saved = await item.save();
+    res.status(201).json(saved);
+  } catch (error) {
+    console.error('Food vendor create item error:', error);
+    res.status(500).json({ error: 'Failed to publish food menu item' });
+  }
+});
+
+app.put('/api/food-vendor/items/:id', authenticateToken, async (req, res) => {
+  try {
+    if (req.user.role !== 'food_vendor') {
+      return res.status(403).json({ error: 'Only Food Vendors can update food menu items.' });
+    }
+    const existing = await FoodItem.findById(req.params.id);
+    if (!existing) return res.status(404).json({ error: 'Menu item not found' });
+    if (String(existing.vendorId) !== String(req.user._id)) {
+      return res.status(403).json({ error: 'You can only edit items from your own kitchen menu.' });
+    }
+    const { title, price, category, prepTime, desc, image, isAvailable } = req.body;
+    const kitchenName = req.user.businessName || `${req.user.firstname || ''} ${req.user.lastname || ''}`.trim() || existing.vendorName;
+    const updated = await FoodItem.findByIdAndUpdate(
+      req.params.id,
+      {
+        $set: {
+          title: title !== undefined ? String(title).trim() : existing.title,
+          price: price !== undefined ? Number(price) : existing.price,
+          category: category !== undefined ? String(category).trim() : existing.category,
+          prepTime: prepTime !== undefined ? String(prepTime).trim() : existing.prepTime,
+          desc: desc !== undefined ? String(desc).trim() : existing.desc,
+          image: image || existing.image,
+          isAvailable: isAvailable !== undefined ? Boolean(isAvailable) : existing.isAvailable,
+          vendorName: kitchenName,
+          vendorState: req.user.state || existing.vendorState || '',
+          vendorAddress: req.user.businessAddress || req.user.address || req.user.location || existing.vendorAddress || '',
+        }
+      },
+      { new: true, runValidators: true }
+    );
+    res.status(200).json(updated);
+  } catch (error) {
+    res.status(500).json({ error: 'Failed to update food item' });
+  }
+});
+
+app.delete('/api/food-vendor/items/:id', authenticateToken, async (req, res) => {
+  try {
+    if (req.user.role !== 'food_vendor') {
+      return res.status(403).json({ error: 'Only Food Vendors can remove food menu items.' });
+    }
+    const existing = await FoodItem.findById(req.params.id);
+    if (!existing) return res.status(404).json({ error: 'Menu item not found' });
+    if (String(existing.vendorId) !== String(req.user._id)) {
+      return res.status(403).json({ error: 'You can only remove items from your own menu.' });
+    }
+    await FoodItem.findByIdAndDelete(req.params.id);
+    res.status(200).json({ message: 'Menu item removed.' });
+  } catch (error) {
+    res.status(500).json({ error: 'Failed to remove food item' });
   }
 });
 
@@ -3290,6 +4209,9 @@ app.post('/api/wallet/pay', authenticateToken, async (req, res) => {
     if (!amount || amount <= 0) {
       return res.status(400).json({ error: 'Invalid payment amount' });
     }
+    if ((bookingData || bookingId || orderData || orderId) && req.user.role !== 'customer') {
+      return res.status(403).json({ error: 'Only Customer accounts can book services or place store/food orders.' });
+    }
 
     // Idempotency guard for existing IDs
     if (bookingId) {
@@ -3413,6 +4335,9 @@ app.post('/api/paystack/verify', authenticateToken, async (req, res) => {
     const { reference, bookingId, orderId, bookingData, orderData, isTopup, amount } = req.body;
     if (!reference) {
       return res.status(400).json({ error: 'Payment reference is required' });
+    }
+    if (!isTopup && (bookingData || bookingId || orderData || orderId) && req.user.role !== 'customer') {
+      return res.status(403).json({ error: 'Only Customer accounts can book services or place store/food orders.' });
     }
 
     // ── Replay-Attack Guard ──────────────────────────────────────────────────

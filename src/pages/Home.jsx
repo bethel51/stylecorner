@@ -11,7 +11,11 @@ export const Home = () => {
 
   useEffect(() => {
     if (isAuthenticated) {
-      if (role === 'staff') {
+      if (role === 'vendor') {
+        navigate('/vendor-dashboard', { replace: true });
+      } else if (role === 'food_vendor') {
+        navigate('/food-dashboard', { replace: true });
+      } else if (role === 'staff' || role === 'expert') {
         navigate('/expert-dashboard', { replace: true });
       } else if (role === 'admin') {
         navigate('/admin', { replace: true });

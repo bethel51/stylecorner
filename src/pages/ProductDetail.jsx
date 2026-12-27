@@ -14,7 +14,10 @@ import {
   Zap,
   RefreshCw,
   Heart,
-  Share2
+  Share2,
+  Store,
+  MapPin,
+  ArrowRight,
 } from 'lucide-react';
 import { PageContainer } from '../components/common/PageContainer';
 import { useCart } from '../context/CartContext';
@@ -123,7 +126,7 @@ export const ProductDetail = () => {
   const { id } = useParams();
   const navigate = useNavigate();
   const { addToCart = () => {}, itemCount = 0 } = useCart() || {};
-  const { showToast } = useAuth();
+  const { showToast, isAuthenticated, role } = useAuth();
 
   const [product, setProduct] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -184,6 +187,10 @@ export const ProductDetail = () => {
   }
 
   const handleAddToCart = () => {
+    if (isAuthenticated && role !== 'customer') {
+      showToast('Strict Role Gate: Only Customer accounts can purchase items.', 'error');
+      return;
+    }
     for (let i = 0; i < quantity; i++) {
       addToCart(product);
     }
@@ -191,6 +198,10 @@ export const ProductDetail = () => {
   };
 
   const handleBuyNow = () => {
+    if (isAuthenticated && role !== 'customer') {
+      showToast('Strict Role Gate: Only Customer accounts can checkout items.', 'error');
+      return;
+    }
     for (let i = 0; i < quantity; i++) {
       addToCart(product);
     }
@@ -444,6 +455,64 @@ export const ProductDetail = () => {
           <h1 style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '1.45rem', fontWeight: 800, color: 'var(--color-text-primary, #FFFFFF)', margin: '0 0 0.5rem', lineHeight: 1.2 }}>
             {product.title}
           </h1>
+
+          {/* Strict Vendor / Official Atelier Seller Attribution Tag */}
+          <div
+            onClick={() => {
+              if (product.sellerType === 'vendor' && product.vendorId) {
+                navigate(`/vendor/${product.vendorId}`);
+              }
+            }}
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: '0.6rem',
+              padding: '0.72rem 0.9rem',
+              borderRadius: '14px',
+              background: product.sellerType === 'vendor' ? 'rgba(16, 185, 129, 0.1)' : 'rgba(245, 185, 66, 0.1)',
+              border: product.sellerType === 'vendor' ? '1px solid rgba(16, 185, 129, 0.32)' : '1px solid rgba(245, 185, 66, 0.32)',
+              marginBottom: '0.95rem',
+              cursor: product.sellerType === 'vendor' && product.vendorId ? 'pointer' : 'default',
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', minWidth: 0 }}>
+              <div
+                style={{
+                  width: '34px',
+                  height: '34px',
+                  borderRadius: '10px',
+                  background: product.sellerType === 'vendor' ? 'rgba(16, 185, 129, 0.2)' : 'rgba(245, 185, 66, 0.2)',
+                  color: product.sellerType === 'vendor' ? '#10b981' : '#F5B942',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  flexShrink: 0,
+                }}
+              >
+                {product.sellerType === 'vendor' ? <Store size={17} /> : <ShieldCheck size={17} />}
+              </div>
+              <div style={{ minWidth: 0 }}>
+                <div style={{ fontSize: '0.66rem', fontWeight: 800, color: product.sellerType === 'vendor' ? '#10b981' : '#F5B942', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                  {product.sellerType === 'vendor' ? 'Verified Store Vendor Item' : 'StyleCorner Official Store'}
+                </div>
+                <div style={{ fontSize: '0.84rem', fontWeight: 800, color: 'var(--color-text-primary, #FFFFFF)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                  Sold by {product.vendorName || 'StyleCorner Official Atelier'}
+                </div>
+                {(product.vendorAddress || product.vendorState) && (
+                  <div style={{ fontSize: '0.7rem', color: '#9AA2B3', display: 'flex', alignItems: 'center', gap: '0.22rem', marginTop: '0.1rem' }}>
+                    <MapPin size={10} color="#F5B942" />
+                    <span>{[product.vendorAddress, product.vendorState].filter(Boolean).join(', ')}</span>
+                  </div>
+                )}
+              </div>
+            </div>
+            {product.sellerType === 'vendor' && product.vendorId && (
+              <span style={{ fontSize: '0.72rem', fontWeight: 800, color: '#10b981', display: 'inline-flex', alignItems: 'center', gap: '0.2rem', flexShrink: 0 }}>
+                View Shop <ArrowRight size={13} />
+              </span>
+            )}
+          </div>
 
           <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.6rem', marginBottom: '1.1rem' }}>
             <span style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '1.75rem', fontWeight: 900, color: '#F5B942' }}>

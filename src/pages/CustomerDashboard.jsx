@@ -17,6 +17,7 @@ import {
   Gift,
   Scissors,
   Crown,
+  UtensilsCrossed,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
@@ -47,6 +48,7 @@ export const CustomerDashboard = () => {
   const [deletingAccount, setDeletingAccount] = useState(false);
   const [showWithdrawModal, setShowWithdrawModal] = useState(false);
   const [navigatingToExpert, setNavigatingToExpert] = useState(false);
+  const [navigatingToVendors, setNavigatingToVendors] = useState(false);
   const [walletBalance, setWalletBalance] = useState(user?.walletBalance ?? 0);
 
   const handleBecomeExpertClick = async () => {
@@ -55,6 +57,14 @@ export const CustomerDashboard = () => {
     await new Promise((r) => setTimeout(r, 1600));
     setNavigatingToExpert(false);
     navigate('/signup?role=staff');
+  };
+
+  const handleHungryVendorsClick = async () => {
+    if (navigatingToVendors) return;
+    setNavigatingToVendors(true);
+    await new Promise((r) => setTimeout(r, 1550));
+    setNavigatingToVendors(false);
+    navigate('/vendors');
   };
 
   const handleDeleteAccount = async () => {
@@ -1125,6 +1135,108 @@ export const CustomerDashboard = () => {
         </div>
 
         {/* ══════════════════════════════════════════════
+            SECTION 5A — ARE YOU HUNGRY? RESTAURANTS & VENDORS
+        ══════════════════════════════════════════════ */}
+        <div
+          style={{
+            marginTop: '1.15rem',
+            background: isDark
+              ? 'linear-gradient(135deg, rgba(251, 146, 60, 0.16) 0%, rgba(20, 24, 36, 0.96) 100%)'
+              : 'linear-gradient(135deg, #fff7ed 0%, #ffedd5 100%)',
+            border: isDark ? '1px solid rgba(251, 146, 60, 0.4)' : '1px solid rgba(234, 88, 12, 0.28)',
+            borderRadius: '22px',
+            padding: '1.15rem',
+            boxShadow: 'var(--shadow-sm)',
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.85rem', flexWrap: 'wrap' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem', flex: '1 1 220px', minWidth: 0 }}>
+              <div
+                style={{
+                  width: '46px',
+                  height: '46px',
+                  borderRadius: '14px',
+                  background: 'linear-gradient(135deg, #fb923c 0%, #ea580c 100%)',
+                  color: '#ffffff',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  flexShrink: 0,
+                  boxShadow: '0 6px 16px rgba(251, 146, 60, 0.32)',
+                }}
+              >
+                <UtensilsCrossed size={21} />
+              </div>
+              <div style={{ minWidth: 0 }}>
+                <div
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '0.28rem',
+                    fontSize: '0.66rem',
+                    fontWeight: 800,
+                    letterSpacing: '0.07em',
+                    textTransform: 'uppercase',
+                    color: isDark ? '#fdba74' : '#c2410c',
+                    fontFamily: 'var(--font-heading)',
+                    marginBottom: '0.18rem',
+                  }}
+                >
+                  <ShieldCheck size={11} />
+                  <span>Escrow-Protected Food &amp; Vendors</span>
+                </div>
+                <h4
+                  style={{
+                    fontFamily: 'var(--font-heading)',
+                    fontSize: '1.02rem',
+                    fontWeight: 900,
+                    color: 'var(--color-text-primary)',
+                    margin: '0 0 0.2rem',
+                  }}
+                >
+                  Are you hungry?
+                </h4>
+                <p
+                  style={{
+                    fontSize: '0.75rem',
+                    color: 'var(--color-text-secondary)',
+                    margin: 0,
+                    lineHeight: 1.4,
+                  }}
+                >
+                  Browse verified restaurants, food kitchens, snacks &amp; StyleCorner vendor stores, open their menu &amp; order safely via escrow.
+                </p>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={handleHungryVendorsClick}
+              style={{
+                background: 'linear-gradient(135deg, #fb923c 0%, #ea580c 100%)',
+                color: '#ffffff',
+                border: 'none',
+                borderRadius: '12px',
+                padding: '0.65rem 1rem',
+                fontFamily: 'var(--font-heading)',
+                fontSize: '0.8rem',
+                fontWeight: 900,
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '0.35rem',
+                flexShrink: 0,
+                cursor: 'pointer',
+                boxShadow: '0 4px 12px rgba(234, 88, 12, 0.28)',
+                touchAction: 'manipulation',
+              }}
+            >
+              <span>Explore Food &amp; Vendors</span>
+              <ArrowRight size={14} />
+            </button>
+          </div>
+        </div>
+
+        {/* ══════════════════════════════════════════════
             SECTION 5B — DO YOU WANT TO BECOME AN EXPERT?
         ══════════════════════════════════════════════ */}
         <div
@@ -1425,9 +1537,9 @@ export const CustomerDashboard = () => {
         }}
       />
       <StyleCornerLoadingOverlay
-        visible={navigatingToExpert}
+        visible={navigatingToExpert || navigatingToVendors}
         label="StyleCorner"
-        sublabel="Preparing Expert Assessment..."
+        sublabel={navigatingToVendors ? 'Loading Restaurants & Vendors...' : 'Preparing Expert Assessment...'}
         durationMs={1600}
       />
     </PageContainer>

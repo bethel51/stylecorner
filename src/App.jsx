@@ -19,6 +19,10 @@ const routeLoaders = {
   '/expert-profile': () => import('./pages/ExpertProfile'),
   '/gallery': () => import('./pages/Gallery'),
   '/store': () => import('./pages/Store'),
+  '/food-menu': () => import('./pages/FoodMenu'),
+  '/vendors': () => import('./pages/VendorsMarketplace'),
+  '/vendor-dashboard': () => import('./pages/VendorDashboard'),
+  '/food-dashboard': () => import('./pages/FoodVendorDashboard'),
   '/cart': () => import('./pages/Cart'),
   '/booking': () => import('./pages/Booking'),
   '/my-bookings': () => import('./pages/MyBookings'),
@@ -124,6 +128,11 @@ const ExpertChatPage = safeLazy(() => import('./pages/ExpertChatPage').then(m =>
 const ExpertWithdrawPage = safeLazy(() => import('./pages/ExpertWithdrawPage').then(m => ({ default: m.ExpertWithdrawPage || m.default })));
 const ExpertTopUpPage = safeLazy(() => import('./pages/ExpertTopUpPage').then(m => ({ default: m.ExpertTopUpPage || m.default })));
 const OrderTrackingPage = safeLazy(() => import('./pages/OrderTrackingPage').then(m => ({ default: m.OrderTrackingPage || m.default })));
+const VendorDashboard = safeLazy(() => import('./pages/VendorDashboard').then(m => ({ default: m.VendorDashboard || m.default })));
+const FoodVendorDashboard = safeLazy(() => import('./pages/FoodVendorDashboard').then(m => ({ default: m.FoodVendorDashboard || m.default })));
+const FoodMenu = safeLazy(() => import('./pages/FoodMenu').then(m => ({ default: m.FoodMenu || m.default })));
+const VendorsMarketplace = safeLazy(() => import('./pages/VendorsMarketplace').then(m => ({ default: m.VendorsMarketplace || m.default })));
+const VendorProfileMenuPage = safeLazy(() => import('./pages/VendorProfileMenuPage').then(m => ({ default: m.VendorProfileMenuPage || m.default })));
 
 // High-Performance Smooth PageLoader (Theme Responsive & 60fps)
 export const PageLoader = () => (
@@ -196,6 +205,9 @@ export const App = () => {
               <Route path="/expert-profile" element={<ExpertProfile />} />
               <Route path="/gallery" element={<Gallery />} />
               <Route path="/store" element={<Store />} />
+              <Route path="/food-menu" element={<FoodMenu />} />
+              <Route path="/vendors" element={<VendorsMarketplace />} />
+              <Route path="/vendor/:id" element={<VendorProfileMenuPage />} />
               <Route path="/cart" element={<Cart />} />
               <Route path="/product/:id" element={<ProductDetail />} />
               <Route path="/booking" element={<Booking />} />
@@ -260,6 +272,24 @@ export const App = () => {
                 element={
                   <ProtectedRoute requiredRole="customer">
                     <CustomerDashboard />
+                  </ProtectedRoute>
+                }
+              />
+
+              <Route
+                path="/vendor-dashboard"
+                element={
+                  <ProtectedRoute requiredRole="vendor">
+                    <VendorDashboard />
+                  </ProtectedRoute>
+                }
+              />
+
+              <Route
+                path="/food-dashboard"
+                element={
+                  <ProtectedRoute requiredRole="food_vendor">
+                    <FoodVendorDashboard />
                   </ProtectedRoute>
                 }
               />

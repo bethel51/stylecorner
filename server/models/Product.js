@@ -9,6 +9,13 @@ const productSchema = new mongoose.Schema({
   category: { type: String, default: 'General' },
   image: { type: String, required: true },
   secondaryImage: { type: String, default: '' },
+  sellerType: { type: String, enum: ['admin', 'vendor'], default: 'admin' },
+  vendorId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
+  vendorName: { type: String, default: 'StyleCorner Official Atelier' },
+  vendorState: { type: String, default: '' },
+  vendorAddress: { type: String, default: '' },
+  vendorPhone: { type: String, default: '' },
+  stock: { type: Number, default: 25 },
   createdAt: { type: Date, default: Date.now }
 });
 
