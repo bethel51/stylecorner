@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams, Link } from 'react-router-dom';
 import {
   Scissors,
   Sparkles,
+  ArrowLeft,
   ArrowRight,
   Check,
   Gift,
@@ -243,18 +244,18 @@ export const Signup = () => {
     }
   };
 
-  // Theme-aware tokens
+  // Theme-aware tokens matching the upgraded Create Your Account gold-wave card
   const surfaceBg = isDark
-    ? 'linear-gradient(160deg, #161926 0%, #10131d 100%)'
-    : 'linear-gradient(160deg, #ffffff 0%, #fdfbf7 100%)';
-  const cardBorder = isDark ? 'rgba(245, 185, 66, 0.22)' : 'rgba(245, 185, 66, 0.35)';
-  const inputBg = isDark ? '#0b0d14' : '#f8fafc';
-  const inputBorder = isDark ? 'rgba(255, 255, 255, 0.1)' : 'rgba(15, 23, 42, 0.12)';
+    ? 'radial-gradient(circle at 50% 6%, rgba(245,185,66,0.12) 0%, #111520 50%, #0D1017 100%)'
+    : 'linear-gradient(180deg, #FFFDF7 0%, #FDF8EB 100%)';
+  const cardBorder = isDark ? 'rgba(245, 185, 66, 0.22)' : 'rgba(212, 175, 55, 0.28)';
+  const inputBg = isDark ? '#0b0d14' : '#ffffff';
+  const inputBorder = isDark ? 'rgba(255, 255, 255, 0.1)' : 'rgba(212, 175, 55, 0.26)';
   const textPrimary = isDark ? '#ffffff' : '#0F172A';
-  const textSecondary = isDark ? '#94a3b8' : '#64748b';
-  const goldText = isDark ? '#f5b942' : '#b47806';
-  const innerCardBg = isDark ? 'rgba(255, 255, 255, 0.025)' : 'rgba(15, 23, 42, 0.025)';
-  const innerCardBorder = isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(15, 23, 42, 0.08)';
+  const textSecondary = isDark ? '#94a3b8' : '#475569';
+  const goldText = isDark ? '#f5b942' : '#946206';
+  const innerCardBg = isDark ? 'rgba(255, 255, 255, 0.03)' : 'rgba(255, 255, 255, 0.78)';
+  const innerCardBorder = isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(212, 175, 55, 0.24)';
 
   const labelStyle = {
     display: 'block',
@@ -274,7 +275,7 @@ export const Signup = () => {
     border: `1px solid ${inputBorder}`,
     color: textPrimary,
     fontFamily: 'Plus Jakarta Sans',
-    fontSize: '15px',
+    fontSize: '16px',
     outline: 'none',
     boxSizing: 'border-box',
     transition: 'border-color 0.15s ease',
@@ -289,6 +290,15 @@ export const Signup = () => {
     pointerEvents: 'none',
   };
 
+  const roleBadgeMeta =
+    accountRole === 'staff'
+      ? { label: 'Beauty Expert · ₦3,000 Activation', Icon: Scissors }
+      : accountRole === 'vendor'
+      ? { label: 'Store Vendor · ₦4,000 Activation', Icon: Store }
+      : accountRole === 'food_vendor'
+      ? { label: 'Food Vendor · ₦4,000 Activation', Icon: UtensilsCrossed }
+      : { label: 'Client Account', Icon: User };
+
   return (
     <PageContainer
       title={`Register as ${
@@ -301,54 +311,131 @@ export const Signup = () => {
           : 'Client'
       }`}
     >
-      <div style={{ maxWidth: '480px', margin: '0.25rem auto 2.5rem' }}>
-        {/* Main Elevated Signup Card */}
+      <div style={{ maxWidth: '500px', margin: '0.25rem auto 2.5rem' }}>
+        {/* Main Elevated Gold-Wave Signup Card */}
         <div
           style={{
             position: 'relative',
             background: surfaceBg,
-            borderRadius: '28px',
+            borderRadius: '26px',
             border: `1px solid ${cardBorder}`,
             boxShadow: isDark
-              ? '0 24px 56px -14px rgba(0, 0, 0, 0.75), 0 0 32px rgba(245, 185, 66, 0.06)'
-              : '0 20px 48px -14px rgba(15, 23, 42, 0.1), 0 0 24px rgba(245, 185, 66, 0.08)',
+              ? '0 24px 56px -18px rgba(0, 0, 0, 0.75)'
+              : '0 22px 48px -18px rgba(180, 120, 6, 0.16)',
             overflow: 'hidden',
             marginBottom: '1.25rem',
+            paddingBottom: '1.65rem',
           }}
         >
-          {/* Top Accent Shimmer Bar */}
-          <div
+          {/* Decorative Corner Gold Arcs */}
+          <svg
+            viewBox="0 0 120 120"
+            aria-hidden="true"
             style={{
-              height: '4px',
-              width: '100%',
-              background: 'linear-gradient(90deg, rgba(245,185,66,0.2), #f5b942, rgba(245,185,66,0.2))',
-            }}
-          />
-
-          {/* Card Header Banner */}
-          <div
-            style={{
-              padding: '1.5rem 1.4rem 1.15rem',
-              textAlign: 'center',
-              borderBottom: `1px solid ${innerCardBorder}`,
-              background: isDark
-                ? 'radial-gradient(circle at 50% 0%, rgba(245,185,66,0.12) 0%, transparent 75%)'
-                : 'radial-gradient(circle at 50% 0%, rgba(245,185,66,0.14) 0%, transparent 75%)',
+              position: 'absolute',
+              top: 0,
+              left: 0,
+              width: '88px',
+              height: '88px',
+              pointerEvents: 'none',
+              opacity: isDark ? 0.25 : 0.45,
             }}
           >
+            <path d="M 0 88 C 44 82, 74 52, 86 0" fill="none" stroke="#D4AF37" strokeWidth="1.2" />
+            <path d="M 0 54 C 24 48, 44 28, 52 0" fill="none" stroke="#D4AF37" strokeWidth="1" />
+          </svg>
+
+          <svg
+            viewBox="0 0 120 120"
+            aria-hidden="true"
+            style={{
+              position: 'absolute',
+              top: 0,
+              right: 0,
+              width: '88px',
+              height: '88px',
+              pointerEvents: 'none',
+              opacity: isDark ? 0.25 : 0.45,
+            }}
+          >
+            <path d="M 120 96 C 72 86, 42 54, 28 0" fill="none" stroke="#D4AF37" strokeWidth="1.2" />
+          </svg>
+
+          {/* Bottom Gold Wave Ribbon */}
+          <svg
+            viewBox="0 0 500 64"
+            preserveAspectRatio="none"
+            aria-hidden="true"
+            style={{
+              position: 'absolute',
+              left: 0,
+              right: 0,
+              bottom: 0,
+              width: '100%',
+              height: '38px',
+              pointerEvents: 'none',
+            }}
+          >
+            <defs>
+              <linearGradient id="scSignupGoldWave" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stopColor="#E6B94D" stopOpacity={isDark ? '0.35' : '0.85'} />
+                <stop offset="50%" stopColor="#F6D77E" stopOpacity={isDark ? '0.24' : '0.7'} />
+                <stop offset="100%" stopColor="#D69A24" stopOpacity={isDark ? '0.38' : '0.9'} />
+              </linearGradient>
+            </defs>
+            <path
+              d="M0,20 C130,55 340,-10 500,32 L500,64 L0,64 Z"
+              fill="url(#scSignupGoldWave)"
+            />
+          </svg>
+
+          {/* Card Header Banner (No legacy Client/Expert/Vendor tab bar) */}
+          <div
+            style={{
+              position: 'relative',
+              zIndex: 2,
+              padding: '1.75rem 1.35rem 1.15rem',
+              textAlign: 'center',
+              borderBottom: `1px solid ${innerCardBorder}`,
+            }}
+          >
+            <div style={{ display: 'flex', justifyContent: 'flex-start', marginBottom: '0.5rem' }}>
+              <button
+                type="button"
+                onClick={() => navigate('/role-selection')}
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '0.35rem',
+                  background: isDark ? 'rgba(255,255,255,0.05)' : '#FFFFFF',
+                  border: `1px solid ${innerCardBorder}`,
+                  borderRadius: '999px',
+                  padding: '0.32rem 0.72rem',
+                  fontSize: '0.72rem',
+                  fontWeight: 700,
+                  color: textPrimary,
+                  cursor: 'pointer',
+                  fontFamily: 'Plus Jakarta Sans',
+                }}
+              >
+                <ArrowLeft size={13} color="#C89216" />
+                <span>Change Role</span>
+              </button>
+            </div>
+
             <div
               style={{
-                width: '56px',
-                height: '56px',
-                borderRadius: '16px',
+                width: '62px',
+                height: '62px',
+                borderRadius: '18px',
                 overflow: 'hidden',
                 margin: '0 auto 0.85rem',
-                border: '2px solid rgba(245, 185, 66, 0.5)',
-                boxShadow: '0 8px 22px rgba(245, 185, 66, 0.25)',
+                border: '1.5px solid rgba(245, 185, 66, 0.45)',
+                boxShadow: '0 10px 26px -6px rgba(200, 140, 20, 0.35)',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                background: '#0c0e14',
+                background: '#08090C',
               }}
             >
               <img
@@ -363,17 +450,17 @@ export const Signup = () => {
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: '0.35rem',
-                background: isDark ? 'rgba(245, 185, 66, 0.12)' : 'rgba(245, 185, 66, 0.15)',
-                border: '1px solid rgba(245, 185, 66, 0.3)',
-                borderRadius: '50px',
-                padding: '0.2rem 0.65rem',
+                background: isDark ? 'rgba(245, 185, 66, 0.12)' : '#FDF1D2',
+                border: `1px solid ${isDark ? 'rgba(245, 185, 66, 0.3)' : 'rgba(212, 175, 55, 0.45)'}`,
+                borderRadius: '999px',
+                padding: '0.26rem 0.8rem',
                 fontSize: '0.68rem',
                 fontWeight: 800,
                 color: goldText,
                 fontFamily: 'Plus Jakarta Sans',
                 textTransform: 'uppercase',
-                letterSpacing: '0.06em',
-                marginBottom: '0.55rem',
+                letterSpacing: '0.08em',
+                marginBottom: '0.65rem',
               }}
             >
               <Sparkles size={11} /> StyleCorner Atelier
@@ -382,124 +469,54 @@ export const Signup = () => {
             <h2
               style={{
                 fontFamily: 'Plus Jakarta Sans',
-                fontSize: '1.5rem',
-                fontWeight: 900,
+                fontSize: '1.55rem',
+                fontWeight: 800,
                 color: textPrimary,
-                margin: '0 0 0.25rem',
-                letterSpacing: '-0.02em',
+                margin: '0 0 0.32rem',
+                letterSpacing: '-0.025em',
               }}
             >
               {accountRole === 'staff'
                 ? 'Join as a Beauty Expert'
                 : accountRole === 'vendor'
-                ? 'Join Store Vendor Space'
+                ? 'Open Store Vendor Account'
                 : accountRole === 'food_vendor'
-                ? 'Join Food & Snacks Space'
-                : 'Create Your Account'}
+                ? 'Open Food Vendor Account'
+                : 'Create Client Account'}
             </h2>
-            <p style={{ color: textSecondary, fontSize: '0.82rem', margin: '0 auto 1rem', maxWidth: '340px', lineHeight: 1.45 }}>
+            <p style={{ color: textSecondary, fontSize: '0.84rem', margin: '0 auto 0.75rem', maxWidth: '350px', lineHeight: 1.45 }}>
               {accountRole === 'staff'
                 ? 'Showcase your craft, set your own prices, and receive escrow-backed bookings.'
                 : accountRole === 'vendor'
-                ? 'Post hair, beauty, snacks, and lifestyle items directly to StyleCorner Store (₦4,000 activation).'
+                ? 'Post beauty products, tools, and snacks directly to StyleCorner Store.'
                 : accountRole === 'food_vendor'
-                ? 'Publish hot meals, pastries, small chops & drinks on the dedicated Food Menu page (₦4,000 activation).'
+                ? 'Publish hot meals, pastries, small chops & drinks on the Food Menu page.'
                 : 'Book verified specialists near you with protected payments & rewards.'}
             </p>
 
-            {/* Role Toggle Pill (Client | Expert | Vendor Space) */}
+            {/* Selected Role Indicator Pill */}
             <div
               style={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(3, 1fr)',
-                gap: '0.3rem',
-                background: isDark ? 'rgba(0, 0, 0, 0.35)' : 'rgba(15, 23, 42, 0.05)',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '0.38rem',
+                padding: '0.32rem 0.8rem',
+                borderRadius: '999px',
+                background: isDark ? 'rgba(255,255,255,0.05)' : '#FFFFFF',
                 border: `1px solid ${innerCardBorder}`,
-                borderRadius: '14px',
-                padding: '0.28rem',
+                fontSize: '0.73rem',
+                fontWeight: 800,
+                color: textPrimary,
+                boxShadow: isDark ? 'none' : '0 3px 10px rgba(15, 23, 42, 0.05)',
               }}
             >
-              <button
-                type="button"
-                onClick={() => handleRoleSwitch('customer')}
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: '0.32rem',
-                  padding: '0.55rem 0.45rem',
-                  borderRadius: '11px',
-                  border: 'none',
-                  cursor: 'pointer',
-                  fontFamily: 'Plus Jakarta Sans',
-                  fontSize: '0.76rem',
-                  fontWeight: 800,
-                  background: accountRole === 'customer'
-                    ? 'linear-gradient(135deg, #f5b942 0%, #e0a32d 100%)'
-                    : 'transparent',
-                  color: accountRole === 'customer' ? '#0c0e14' : textSecondary,
-                  boxShadow: accountRole === 'customer' ? '0 4px 12px rgba(245, 185, 66, 0.28)' : 'none',
-                  transition: 'all 0.18s ease',
-                }}
-              >
-                <User size={13} /> Client
-              </button>
-
-              <button
-                type="button"
-                onClick={() => handleRoleSwitch('staff')}
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: '0.32rem',
-                  padding: '0.55rem 0.45rem',
-                  borderRadius: '11px',
-                  border: 'none',
-                  cursor: 'pointer',
-                  fontFamily: 'Plus Jakarta Sans',
-                  fontSize: '0.76rem',
-                  fontWeight: 800,
-                  background: accountRole === 'staff'
-                    ? 'linear-gradient(135deg, #f5b942 0%, #e0a32d 100%)'
-                    : 'transparent',
-                  color: accountRole === 'staff' ? '#0c0e14' : textSecondary,
-                  boxShadow: accountRole === 'staff' ? '0 4px 12px rgba(245, 185, 66, 0.28)' : 'none',
-                  transition: 'all 0.18s ease',
-                }}
-              >
-                <Scissors size={13} /> Expert
-              </button>
-
-              <button
-                type="button"
-                onClick={() => handleRoleSwitch(isVendorRole ? accountRole : 'vendor')}
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: '0.32rem',
-                  padding: '0.55rem 0.45rem',
-                  borderRadius: '11px',
-                  border: 'none',
-                  cursor: 'pointer',
-                  fontFamily: 'Plus Jakarta Sans',
-                  fontSize: '0.76rem',
-                  fontWeight: 800,
-                  background: isVendorRole
-                    ? 'linear-gradient(135deg, #f5b942 0%, #e0a32d 100%)'
-                    : 'transparent',
-                  color: isVendorRole ? '#0c0e14' : textSecondary,
-                  boxShadow: isVendorRole ? '0 4px 12px rgba(245, 185, 66, 0.28)' : 'none',
-                  transition: 'all 0.18s ease',
-                }}
-              >
-                <Store size={13} /> Vendor Space
-              </button>
+              <roleBadgeMeta.Icon size={13} color="#C89216" />
+              <span>{roleBadgeMeta.label}</span>
             </div>
           </div>
 
           {/* 3-Phase Interactive Quiz Gate for Beauty Experts OR Full Signup Form */}
+          <div style={{ position: 'relative', zIndex: 2 }}>
           {accountRole === 'staff' && !expertQuizPassed ? (
             <ExpertQualificationQuiz
               services={EXPERT_SERVICES}
@@ -972,7 +989,7 @@ export const Signup = () => {
                     ...inputBaseStyle,
                     border: referrerInfo ? '1.5px solid #10b981' : `1px solid ${inputBorder}`,
                     fontFamily: 'Space Grotesk, monospace',
-                    fontSize: '14px',
+                    fontSize: '16px',
                     letterSpacing: '0.05em',
                   }}
                 />
@@ -1034,6 +1051,7 @@ export const Signup = () => {
             </div>
           </form>
           )}
+          </div>
         </div>
 
         {/* Bottom Login Link */}
