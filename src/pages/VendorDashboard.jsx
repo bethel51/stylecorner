@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
   Store,
   Package,
@@ -9,7 +10,6 @@ import {
   ShoppingBag,
   Truck,
   CheckCircle2,
-  Upload,
   RefreshCw,
   LogOut,
   MapPin,
@@ -17,32 +17,19 @@ import {
   MessageSquare,
   Send,
   Phone,
-  X,
 } from 'lucide-react';
 import { api } from '../services/api';
-import { uploadToCloudinary } from '../services/cloudinary';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import { PageContainer } from '../components/common/PageContainer';
 import { BottomSheet } from '../components/common/BottomSheet';
 import { WithdrawFundsModal } from '../components/common/WithdrawFundsModal';
-import { StyleCornerLoader } from '../components/common/StyleCornerLoader';
+import { StyleCornerLoader, StyleCornerLoadingOverlay } from '../components/common/StyleCornerLoader';
 import { VendorActivationGate, isVendorAccountActivated } from '../components/vendor/VendorActivationGate';
 import { VendorAvatarUpload } from '../components/vendor/VendorAvatarUpload';
 
-const STORE_CATEGORIES = [
-  'Hair',
-  'Skincare',
-  'Makeup',
-  'Nails',
-  'Tools',
-  'Snacks',
-  'Fashion',
-  'Accessories',
-  'Other',
-];
-
 export const VendorDashboard = () => {
+  const navigate = useNavigate();
   const { user, logout, updateUser, showToast } = useAuth();
   const { isDark } = useTheme();
 
@@ -56,21 +43,7 @@ export const VendorDashboard = () => {
   const [loading, setLoading] = useState(true);
   const [updatingOrderId, setUpdatingOrderId] = useState(null);
   const [showWithdrawModal, setShowWithdrawModal] = useState(false);
-
-  // Add/Edit Product Modal
-  const [showProductSheet, setShowProductSheet] = useState(false);
-  const [editingProduct, setEditingProduct] = useState(null);
-  const [savingProduct, setSavingProduct] = useState(false);
-  const [uploadingPhoto, setUploadingPhoto] = useState(false);
-  const [productForm, setProductForm] = useState({
-    title: '',
-    category: 'Hair',
-    price: '',
-    stock: '20',
-    badge: '',
-    desc: '',
-    image: '',
-  });
+  const [navLoading, setNavLoading] = useState({ visible: false, sublabel: '' });
 
   // Order Chat Sheet
   const [chatOrder, setChatOrder] = useState(null);
@@ -110,81 +83,20 @@ export const VendorDashboard = () => {
     );
   }
 
-  const openAddProduct = () => {
-    setEditingProduct(null);
-    setProductForm({
-      title: '',
-      category: 'Hair',
-      price: '',
-      stock: '20',
-      badge: '',
-      desc: '',
-      image: '',
-    });
-    setShowProductSheet(true);
+  const openAddProduct = async () => {
+    if (navLoading.visible) return;
+    setNavLoading({ visible: true, sublabel: 'Opening Product Builder...' });
+    await new Promise((r) => setTimeout(r, 1500));
+    setNavLoading({ visible: false, sublabel: '' });
+    navigate('/vendor-dashboard/product');
   };
 
-  const openEditProduct = (prod) => {
-    setEditingProduct(prod);
-    setProductForm({
-      title: prod.title || '',
-      category: prod.category || 'Hair',
-      price: String(prod.price || ''),
-      stock: String(prod.stock ?? 20),
-      badge: prod.badge || '',
-      desc: prod.desc || '',
-      image: prod.image || '',
-    });
-    setShowProductSheet(true);
-  };
-
-  const handleImageUpload = async (e) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    setUploadingPhoto(true);
-    try {
-      const url = await uploadToCloudinary(file);
-      setProductForm((prev) => ({ ...prev, image: url }));
-      showToast('Product image uploaded!', 'success');
-    } catch (err) {
-      showToast(err.message || 'Image upload failed', 'error');
-    } finally {
-      setUploadingPhoto(false);
-    }
-  };
-
-  const handleSaveProduct = async (e) => {
-    e.preventDefault();
-    if (!productForm.title.trim() || !productForm.price || Number(productForm.price) <= 0 || !productForm.image.trim()) {
-      showToast('Please enter item title, valid price, and upload a photo.', 'error');
-      return;
-    }
-    setSavingProduct(true);
-    try {
-      const payload = {
-        title: productForm.title.trim(),
-        category: productForm.category,
-        price: Number(productForm.price),
-        stock: Number(productForm.stock) || 0,
-        badge: productForm.badge.trim(),
-        desc: productForm.desc.trim(),
-        image: productForm.image.trim(),
-      };
-      if (editingProduct) {
-        const updated = await api.updateVendorProduct(editingProduct._id, payload);
-        setProducts((prev) => prev.map((p) => (p._id === updated._id ? updated : p)));
-        showToast('Store item updated!', 'success');
-      } else {
-        const created = await api.createVendorProduct(payload);
-        setProducts((prev) => [created, ...prev]);
-        showToast('Item published live to Store page!', 'success');
-      }
-      setShowProductSheet(false);
-    } catch (err) {
-      showToast(err.message || 'Failed to save product', 'error');
-    } finally {
-      setSavingProduct(false);
-    }
+  const openEditProduct = async (prod) => {
+    if (navLoading.visible) return;
+    setNavLoading({ visible: true, sublabel: `Loading ${prod.title || 'Product'}...` });
+    await new Promise((r) => setTimeout(r, 1500));
+    setNavLoading({ visible: false, sublabel: '' });
+    navigate(`/vendor-dashboard/product/${prod._id}`, { state: { product: prod } });
   };
 
   const handleDeleteProduct = async (prod) => {
@@ -596,129 +508,6 @@ export const VendorDashboard = () => {
         </button>
       </div>
 
-      {/* Add / Edit Store Product Sheet */}
-      <BottomSheet
-        isOpen={showProductSheet}
-        onClose={() => setShowProductSheet(false)}
-        title={editingProduct ? 'Edit Store Product' : 'Post New Store Product'}
-      >
-        <form onSubmit={handleSaveProduct} style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem', paddingBottom: '1rem' }}>
-          <div>
-            <label className="app-label">Product Name *</label>
-            <input
-              type="text"
-              required
-              value={productForm.title}
-              onChange={(e) => setProductForm((p) => ({ ...p, title: e.target.value }))}
-              placeholder="e.g. Chin-Chin Jar, Shea Butter, Silk Scarf"
-              className="app-input"
-              style={{ fontSize: '16px' }}
-            />
-          </div>
-
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.65rem' }}>
-            <div>
-              <label className="app-label">Category *</label>
-              <select
-                value={productForm.category}
-                onChange={(e) => setProductForm((p) => ({ ...p, category: e.target.value }))}
-                className="app-input"
-                style={{ fontSize: '16px', appearance: 'auto' }}
-              >
-                {STORE_CATEGORIES.map((c) => (
-                  <option key={c} value={c}>{c}</option>
-                ))}
-              </select>
-            </div>
-            <div>
-              <label className="app-label">Price (₦) *</label>
-              <input
-                type="number"
-                required
-                min="50"
-                value={productForm.price}
-                onChange={(e) => setProductForm((p) => ({ ...p, price: e.target.value }))}
-                placeholder="4500"
-                className="app-input"
-                style={{ fontSize: '16px' }}
-              />
-            </div>
-          </div>
-
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.65rem' }}>
-            <div>
-              <label className="app-label">Stock Quantity</label>
-              <input
-                type="number"
-                min="0"
-                value={productForm.stock}
-                onChange={(e) => setProductForm((p) => ({ ...p, stock: e.target.value }))}
-                className="app-input"
-                style={{ fontSize: '16px' }}
-              />
-            </div>
-            <div>
-              <label className="app-label">Tag Badge (Optional)</label>
-              <input
-                type="text"
-                value={productForm.badge}
-                onChange={(e) => setProductForm((p) => ({ ...p, badge: e.target.value }))}
-                placeholder="e.g. Fresh, New, Popular"
-                className="app-input"
-                style={{ fontSize: '16px' }}
-              />
-            </div>
-          </div>
-
-          <div>
-            <label className="app-label">Product Photo *</label>
-            <div style={{ display: 'flex', gap: '0.6rem', alignItems: 'center' }}>
-              <label
-                style={{
-                  padding: '0.65rem 0.95rem',
-                  borderRadius: '12px',
-                  background: '#f5b942',
-                  color: '#0c0e14',
-                  fontWeight: 800,
-                  fontSize: '0.78rem',
-                  cursor: uploadingPhoto ? 'wait' : 'pointer',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '0.35rem',
-                }}
-              >
-                <Upload size={14} /> {uploadingPhoto ? 'Uploading...' : 'Upload Photo'}
-                <input type="file" accept="image/*" onChange={handleImageUpload} disabled={uploadingPhoto} style={{ display: 'none' }} />
-              </label>
-              {productForm.image && (
-                <img src={productForm.image} alt="Preview" style={{ width: '44px', height: '44px', borderRadius: '10px', objectFit: 'cover' }} />
-              )}
-            </div>
-          </div>
-
-          <div>
-            <label className="app-label">Description</label>
-            <textarea
-              rows={3}
-              value={productForm.desc}
-              onChange={(e) => setProductForm((p) => ({ ...p, desc: e.target.value }))}
-              placeholder="Describe ingredients, pack size, usage, or delivery notes..."
-              className="app-textarea"
-              style={{ width: '100%', padding: '0.7rem', borderRadius: '12px', fontSize: '16px', boxSizing: 'border-box' }}
-            />
-          </div>
-
-          <button
-            type="submit"
-            disabled={savingProduct || uploadingPhoto}
-            className="app-btn app-btn-accent"
-            style={{ minHeight: '48px', borderRadius: '14px', fontWeight: 900 }}
-          >
-            {savingProduct ? 'Saving...' : editingProduct ? 'Save Changes' : 'Publish Item to Store'}
-          </button>
-        </form>
-      </BottomSheet>
-
       {/* Buyer Message Sheet */}
       <BottomSheet
         isOpen={!!chatOrder}
@@ -772,6 +561,13 @@ export const VendorDashboard = () => {
         onClose={() => setShowWithdrawModal(false)}
         walletBalance={walletBalance}
         onSuccess={(newBal) => setWalletBalance(newBal)}
+      />
+
+      <StyleCornerLoadingOverlay
+        visible={navLoading.visible}
+        label="StyleCorner"
+        sublabel={navLoading.sublabel}
+        durationMs={1500}
       />
     </PageContainer>
   );

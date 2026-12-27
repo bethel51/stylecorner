@@ -23,7 +23,9 @@ const routeLoaders = {
   '/food-menu': () => import('./pages/FoodMenu'),
   '/vendors': () => import('./pages/VendorsMarketplace'),
   '/vendor-dashboard': () => import('./pages/VendorDashboard'),
+  '/vendor-dashboard/product': () => import('./pages/VendorProductFormPage'),
   '/food-dashboard': () => import('./pages/FoodVendorDashboard'),
+  '/food-dashboard/item': () => import('./pages/FoodVendorItemFormPage'),
   '/cart': () => import('./pages/Cart'),
   '/booking': () => import('./pages/Booking'),
   '/my-bookings': () => import('./pages/MyBookings'),
@@ -129,7 +131,9 @@ const ExpertWithdrawPage = safeLazy(() => import('./pages/ExpertWithdrawPage').t
 const ExpertTopUpPage = safeLazy(() => import('./pages/ExpertTopUpPage').then(m => ({ default: m.ExpertTopUpPage || m.default })));
 const OrderTrackingPage = safeLazy(() => import('./pages/OrderTrackingPage').then(m => ({ default: m.OrderTrackingPage || m.default })));
 const VendorDashboard = safeLazy(() => import('./pages/VendorDashboard').then(m => ({ default: m.VendorDashboard || m.default })));
+const VendorProductFormPage = safeLazy(() => import('./pages/VendorProductFormPage').then(m => ({ default: m.VendorProductFormPage || m.default })));
 const FoodVendorDashboard = safeLazy(() => import('./pages/FoodVendorDashboard').then(m => ({ default: m.FoodVendorDashboard || m.default })));
+const FoodVendorItemFormPage = safeLazy(() => import('./pages/FoodVendorItemFormPage').then(m => ({ default: m.FoodVendorItemFormPage || m.default })));
 const FoodMenu = safeLazy(() => import('./pages/FoodMenu').then(m => ({ default: m.FoodMenu || m.default })));
 const VendorsMarketplace = safeLazy(() => import('./pages/VendorsMarketplace').then(m => ({ default: m.VendorsMarketplace || m.default })));
 const VendorProfileMenuPage = safeLazy(() => import('./pages/VendorProfileMenuPage').then(m => ({ default: m.VendorProfileMenuPage || m.default })));
@@ -284,12 +288,44 @@ export const App = () => {
                   </ProtectedRoute>
                 }
               />
+              <Route
+                path="/vendor-dashboard/product"
+                element={
+                  <ProtectedRoute requiredRole="vendor">
+                    <VendorProductFormPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/vendor-dashboard/product/:id"
+                element={
+                  <ProtectedRoute requiredRole="vendor">
+                    <VendorProductFormPage />
+                  </ProtectedRoute>
+                }
+              />
 
               <Route
                 path="/food-dashboard"
                 element={
                   <ProtectedRoute requiredRole="food_vendor">
                     <FoodVendorDashboard />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/food-dashboard/item"
+                element={
+                  <ProtectedRoute requiredRole="food_vendor">
+                    <FoodVendorItemFormPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/food-dashboard/item/:id"
+                element={
+                  <ProtectedRoute requiredRole="food_vendor">
+                    <FoodVendorItemFormPage />
                   </ProtectedRoute>
                 }
               />

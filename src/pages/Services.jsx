@@ -1,22 +1,16 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState } from 'react';
 import { SEOHead } from '../components/common/SEOHead';
 import { useNavigate } from 'react-router-dom';
 import {
   Sparkles,
   ChevronRight,
   ArrowRight,
-  Store,
   UtensilsCrossed,
-  ShieldCheck,
-  MapPin,
-  Package,
 } from 'lucide-react';
 import { PageContainer } from '../components/common/PageContainer';
-import { Avatar } from '../components/common/Avatar';
 import { StyleCornerLoadingOverlay } from '../components/common/StyleCornerLoader';
 import { preloadRoute } from '../App';
 import { useTheme } from '../context/ThemeContext';
-import { api } from '../services/api';
 
 const SERVICES_LIST = [
   {
@@ -102,46 +96,34 @@ export const Services = () => {
   const navigate = useNavigate();
   const { isDark } = useTheme();
 
-  const [vendors, setVendors] = useState([]);
-  const [loadingVendors, setLoadingVendors] = useState(true);
-  const [vendorFilter, setVendorFilter] = useState('all'); // 'all' | 'food_vendor' | 'vendor'
-  const [openingHungryHub, setOpeningHungryHub] = useState(false);
+  const [navLoading, setNavLoading] = useState({ visible: false, sublabel: '' });
 
-  useEffect(() => {
-    setLoadingVendors(true);
-    api.getVendors()
-      .then((list) => setVendors(Array.isArray(list) ? list : []))
-      .catch(() => setVendors([]))
-      .finally(() => setLoadingVendors(false));
-  }, []);
-
-  const filteredVendors = useMemo(() => {
-    if (vendorFilter === 'all') return vendors;
-    return vendors.filter((v) => v.role === vendorFilter);
-  }, [vendors, vendorFilter]);
-
-  const handleSelectService = (categoryKey) => {
-    navigate(`/experts?category=${encodeURIComponent(categoryKey)}`);
+  const navigateWithLoader = async (path, sublabel, duration = 1500) => {
+    if (navLoading.visible) return;
+    preloadRoute(path.split('?')[0]);
+    setNavLoading({ visible: true, sublabel });
+    await new Promise((r) => setTimeout(r, duration));
+    setNavLoading({ visible: false, sublabel: '' });
+    navigate(path);
   };
 
-  const handleBrowseHungryVendors = async () => {
-    if (openingHungryHub) return;
-    setOpeningHungryHub(true);
-    preloadRoute('/vendors');
-    await new Promise((r) => setTimeout(r, 1500));
-    setOpeningHungryHub(false);
-    navigate('/vendors');
+  const handleSelectService = (service) => {
+    navigateWithLoader(
+      `/experts?category=${encodeURIComponent(service.categoryKey)}`,
+      `Finding verified ${service.title} specialists...`
+    );
   };
 
-  const cardBg = isDark ? '#151822' : '#ffffff';
-  const cardBorder = isDark ? 'rgba(255,255,255,0.08)' : 'rgba(15,23,42,0.08)';
   const textPrimary = isDark ? '#ffffff' : '#0F172A';
   const textSecondary = isDark ? '#94a3b8' : '#64748b';
 
   return (
-    <PageContainer showBack={true} onOpenAiMatcher={() => navigate('/ai-matcher')}>
+    <PageContainer
+      showBack={true}
+      onOpenAiMatcher={() => navigateWithLoader('/ai-matcher', 'Launching AI Style Matcher...')}
+    >
       <SEOHead
-        title="Salon, Grooming Services & Verified Vendor Space"
+        title="Salon, Grooming Services & Food Marketplace"
         description="Explore professional salon and grooming services, verified StyleCorner vendors, and food kitchens to satisfy your cravings."
         canonicalPath="/services"
         keywords="salon services, haircut, wig installation, knotless braids, luxury nail art, lash extensions, barbering, food vendors, vendor space"
@@ -155,11 +137,12 @@ export const Services = () => {
               Atelier Services
             </h1>
             <p style={{ color: textSecondary, fontSize: '0.84rem', margin: 0 }}>
-              Tap any service to view registered & verified specialists near you.
+              Tap any service to view registered &amp; verified specialists near you.
             </p>
           </div>
           <button
-            onClick={() => navigate('/ai-matcher')}
+            type="button"
+            onClick={() => navigateWithLoader('/ai-matcher', 'Launching AI Style Matcher...')}
             onMouseEnter={() => preloadRoute('/ai-matcher')}
             style={{
               display: 'flex', alignItems: 'center', gap: '0.4rem',
@@ -175,7 +158,10 @@ export const Services = () => {
 
         {/* AI Matcher Hero Banner */}
         <div
-          onClick={() => navigate('/ai-matcher')}
+          role="button"
+          tabIndex={0}
+          onClick={() => navigateWithLoader('/ai-matcher', 'Launching AI Style Matcher...')}
+          onKeyDown={(e) => e.key === 'Enter' && navigateWithLoader('/ai-matcher', 'Launching AI Style Matcher...')}
           onMouseEnter={() => preloadRoute('/ai-matcher')}
           style={{
             background: isDark
@@ -220,7 +206,7 @@ export const Services = () => {
           {SERVICES_LIST.map((service) => (
             <div
               key={service.id}
-              onClick={() => handleSelectService(service.categoryKey)}
+              onClick={() => handleSelectService(service)}
               onMouseEnter={() => preloadRoute('/experts')}
               style={{
                 background: 'var(--color-surface, #151822)',
@@ -308,6 +294,7 @@ export const Services = () => {
 
         {/* ══════════════════════════════════════════════
             ARE YOU HUNGRY? PLAYFUL CRAVING BANNER
+            Navigates cleanly to standalone /vendors & /food-menu pages
         ══════════════════════════════════════════════ */}
         <div
           style={{
@@ -396,7 +383,7 @@ export const Services = () => {
             <div style={{ display: 'flex', gap: '0.55rem', flexWrap: 'wrap', alignItems: 'center' }}>
               <button
                 type="button"
-                onClick={handleBrowseHungryVendors}
+                onClick={() => navigateWithLoader('/vendors', 'Loading Verified Food & Store Vendors...')}
                 style={{
                   background: 'linear-gradient(135deg, #fb923c 0%, #ea580c 100%)',
                   color: '#ffffff',
@@ -420,7 +407,7 @@ export const Services = () => {
 
               <button
                 type="button"
-                onClick={() => navigate('/food-menu')}
+                onClick={() => navigateWithLoader('/food-menu', 'Opening Food & Snacks Menu...')}
                 onMouseEnter={() => preloadRoute('/food-menu')}
                 style={{
                   background: isDark ? 'rgba(255,255,255,0.06)' : '#ffffff',
@@ -445,168 +432,12 @@ export const Services = () => {
           </div>
         </div>
 
-        {/* ══════════════════════════════════════════════
-            VERIFIED VENDOR SPACE (ONLY VERIFIED, PAID & ACTIVATED VENDORS)
-        ══════════════════════════════════════════════ */}
-        <section style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem', marginTop: '0.35rem' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: '0.6rem' }}>
-            <div>
-              <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem', fontSize: '0.7rem', fontWeight: 800, color: '#10b981', textTransform: 'uppercase', letterSpacing: '0.09em', marginBottom: '0.2rem' }}>
-                <ShieldCheck size={13} />
-                <span>Verified &amp; Activated Vendor Space</span>
-              </div>
-              <h2 style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '1.22rem', fontWeight: 900, color: textPrimary, margin: 0 }}>
-                Verified Store &amp; Food Vendors
-              </h2>
-            </div>
-
-            <button
-              type="button"
-              onClick={handleBrowseHungryVendors}
-              style={{
-                background: 'none',
-                border: 'none',
-                color: isDark ? '#f5b942' : '#b45309',
-                fontFamily: 'Plus Jakarta Sans',
-                fontSize: '0.8rem',
-                fontWeight: 800,
-                cursor: 'pointer',
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '0.25rem',
-                padding: 0,
-              }}
-            >
-              <span>View All ({vendors.length})</span>
-              <ArrowRight size={14} />
-            </button>
-          </div>
-
-          {/* Filter Pills */}
-          <div style={{ display: 'flex', gap: '0.45rem', overflowX: 'auto', paddingBottom: '0.15rem', scrollbarWidth: 'none' }}>
-            {[
-              { id: 'all', label: `All Verified (${vendors.length})` },
-              { id: 'food_vendor', label: `Food Vendors 😋 (${vendors.filter((v) => v.role === 'food_vendor').length})` },
-              { id: 'vendor', label: `Store Vendors (${vendors.filter((v) => v.role === 'vendor').length})` },
-            ].map((chip) => {
-              const active = vendorFilter === chip.id;
-              return (
-                <button
-                  key={chip.id}
-                  type="button"
-                  onClick={() => setVendorFilter(chip.id)}
-                  className={`category-chip ${active ? 'active' : ''}`}
-                  style={{ whiteSpace: 'nowrap', flexShrink: 0 }}
-                >
-                  {chip.label}
-                </button>
-              );
-            })}
-          </div>
-
-          {loadingVendors ? (
-            <div style={{ padding: '1.25rem', borderRadius: '18px', background: cardBg, border: `1px solid ${cardBorder}`, textAlign: 'center', color: textSecondary, fontSize: '0.82rem' }}>
-              Loading verified &amp; activated vendors...
-            </div>
-          ) : filteredVendors.length === 0 ? (
-            <div style={{ padding: '1.5rem 1.25rem', borderRadius: '18px', background: cardBg, border: `1px solid ${cardBorder}`, textAlign: 'center' }}>
-              <Store size={30} color="#f5b942" style={{ opacity: 0.75, marginBottom: '0.45rem' }} />
-              <h4 style={{ fontFamily: 'Plus Jakarta Sans', color: textPrimary, margin: '0 0 0.25rem', fontSize: '0.96rem', fontWeight: 800 }}>
-                No Activated Vendors in This Category Yet
-              </h4>
-              <p style={{ color: textSecondary, fontSize: '0.78rem', margin: 0 }}>
-                Only verified vendors who have completed activation appear here for your safety.
-              </p>
-            </div>
-          ) : (
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(250px, 1fr))', gap: '0.9rem' }}>
-              {filteredVendors.map((v) => {
-                const isFood = v.role === 'food_vendor';
-                const accent = isFood ? '#fb923c' : '#f5b942';
-                const accentText = isFood ? (isDark ? '#fb923c' : '#c2410c') : (isDark ? '#f5b942' : '#b45309');
-                return (
-                  <div
-                    key={v.id}
-                    role="button"
-                    tabIndex={0}
-                    onClick={() => navigate(`/vendor/${v.id}`)}
-                    onKeyDown={(e) => e.key === 'Enter' && navigate(`/vendor/${v.id}`)}
-                    style={{
-                      background: cardBg,
-                      border: `1px solid ${cardBorder}`,
-                      borderRadius: '20px',
-                      padding: '1rem',
-                      cursor: 'pointer',
-                      display: 'flex',
-                      flexDirection: 'column',
-                      gap: '0.65rem',
-                      transition: 'transform 0.16s ease, border-color 0.16s ease',
-                      boxShadow: isDark ? '0 8px 22px rgba(0,0,0,0.28)' : '0 4px 14px rgba(15,23,42,0.05)',
-                    }}
-                  >
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-                      <Avatar src={v.avatarUrl || v.previewImage} name={v.businessName} size={50} borderRadius="14px" />
-                      <div style={{ minWidth: 0, flex: 1 }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', flexWrap: 'wrap', marginBottom: '0.18rem' }}>
-                          <span
-                            style={{
-                              fontSize: '0.64rem',
-                              fontWeight: 800,
-                              padding: '0.13rem 0.5rem',
-                              borderRadius: '999px',
-                              background: isFood ? 'rgba(251,146,60,0.14)' : 'rgba(245,185,66,0.14)',
-                              color: accentText,
-                              border: `1px solid ${isFood ? 'rgba(251,146,60,0.32)' : 'rgba(245,185,66,0.35)'}`,
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              gap: '0.22rem',
-                            }}
-                          >
-                            {isFood ? <UtensilsCrossed size={10} /> : <Store size={10} />}
-                            {isFood ? 'Food Vendor' : 'Store Vendor'}
-                          </span>
-                          <ShieldCheck size={13} color="#10b981" />
-                        </div>
-                        <h3 style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '0.96rem', fontWeight: 900, color: textPrimary, margin: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                          {v.businessName}
-                        </h3>
-                      </div>
-                    </div>
-
-                    <p style={{ fontSize: '0.74rem', color: textSecondary, margin: 0, lineHeight: 1.4 }}>
-                      {v.vendorCategory}
-                    </p>
-
-                    {v.businessAddress && (
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.28rem', fontSize: '0.71rem', color: textSecondary }}>
-                        <MapPin size={12} color={accent} style={{ flexShrink: 0 }} />
-                        <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                          {[v.businessAddress, v.state].filter(Boolean).join(', ')}
-                        </span>
-                      </div>
-                    )}
-
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: 'auto', paddingTop: '0.5rem', borderTop: `1px solid ${cardBorder}` }}>
-                      <span style={{ fontSize: '0.71rem', fontWeight: 700, color: textSecondary, display: 'inline-flex', alignItems: 'center', gap: '0.24rem' }}>
-                        <Package size={12} color={accent} /> {v.itemCount} {v.itemCount === 1 ? 'item' : 'items'}
-                      </span>
-                      <span style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '0.76rem', fontWeight: 900, color: accentText, display: 'inline-flex', alignItems: 'center', gap: '0.24rem' }}>
-                        {isFood ? 'Open Menu' : 'Visit Store'} <ArrowRight size={13} />
-                      </span>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </section>
-
       </div>
 
       <StyleCornerLoadingOverlay
-        visible={openingHungryHub}
+        visible={navLoading.visible}
         label="StyleCorner"
-        sublabel="Loading Verified Food & Vendors..."
+        sublabel={navLoading.sublabel}
         durationMs={1500}
       />
     </PageContainer>

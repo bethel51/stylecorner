@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
   UtensilsCrossed,
   Plus,
@@ -8,7 +9,6 @@ import {
   ChefHat,
   Clock,
   CheckCircle2,
-  Upload,
   RefreshCw,
   LogOut,
   MapPin,
@@ -19,26 +19,17 @@ import {
   Truck,
 } from 'lucide-react';
 import { api } from '../services/api';
-import { uploadToCloudinary } from '../services/cloudinary';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import { PageContainer } from '../components/common/PageContainer';
 import { BottomSheet } from '../components/common/BottomSheet';
 import { WithdrawFundsModal } from '../components/common/WithdrawFundsModal';
-import { StyleCornerLoader } from '../components/common/StyleCornerLoader';
+import { StyleCornerLoader, StyleCornerLoadingOverlay } from '../components/common/StyleCornerLoader';
 import { VendorActivationGate, isVendorAccountActivated } from '../components/vendor/VendorActivationGate';
 import { VendorAvatarUpload } from '../components/vendor/VendorAvatarUpload';
 
-const FOOD_CATEGORIES = [
-  'Meals',
-  'Snacks & Pastries',
-  'Small Chops',
-  'Drinks & Smoothies',
-  'Grill & Protein',
-  'Combos',
-];
-
 export const FoodVendorDashboard = () => {
+  const navigate = useNavigate();
   const { user, logout, updateUser, showToast } = useAuth();
   const { isDark } = useTheme();
 
@@ -52,20 +43,7 @@ export const FoodVendorDashboard = () => {
   const [loading, setLoading] = useState(true);
   const [updatingOrderId, setUpdatingOrderId] = useState(null);
   const [showWithdrawModal, setShowWithdrawModal] = useState(false);
-
-  const [showFoodSheet, setShowFoodSheet] = useState(false);
-  const [editingItem, setEditingItem] = useState(null);
-  const [savingItem, setSavingItem] = useState(false);
-  const [uploadingPhoto, setUploadingPhoto] = useState(false);
-  const [foodForm, setFoodForm] = useState({
-    title: '',
-    category: 'Meals',
-    price: '',
-    prepTime: '25 mins',
-    desc: '',
-    image: '',
-    isAvailable: true,
-  });
+  const [navLoading, setNavLoading] = useState({ visible: false, sublabel: '' });
 
   const [chatOrder, setChatOrder] = useState(null);
   const [chatText, setChatText] = useState('');
@@ -104,81 +82,20 @@ export const FoodVendorDashboard = () => {
     );
   }
 
-  const openAddDish = () => {
-    setEditingItem(null);
-    setFoodForm({
-      title: '',
-      category: 'Meals',
-      price: '',
-      prepTime: '25 mins',
-      desc: '',
-      image: '',
-      isAvailable: true,
-    });
-    setShowFoodSheet(true);
+  const openAddDish = async () => {
+    if (navLoading.visible) return;
+    setNavLoading({ visible: true, sublabel: 'Opening Dish Builder...' });
+    await new Promise((r) => setTimeout(r, 1500));
+    setNavLoading({ visible: false, sublabel: '' });
+    navigate('/food-dashboard/item');
   };
 
-  const openEditDish = (item) => {
-    setEditingItem(item);
-    setFoodForm({
-      title: item.title || '',
-      category: item.category || 'Meals',
-      price: String(item.price || ''),
-      prepTime: item.prepTime || '25 mins',
-      desc: item.desc || '',
-      image: item.image || '',
-      isAvailable: item.isAvailable !== false,
-    });
-    setShowFoodSheet(true);
-  };
-
-  const handlePhotoUpload = async (e) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    setUploadingPhoto(true);
-    try {
-      const url = await uploadToCloudinary(file);
-      setFoodForm((p) => ({ ...p, image: url }));
-      showToast('Food photo uploaded!', 'success');
-    } catch (err) {
-      showToast(err.message || 'Upload failed', 'error');
-    } finally {
-      setUploadingPhoto(false);
-    }
-  };
-
-  const handleSaveFoodItem = async (e) => {
-    e.preventDefault();
-    if (!foodForm.title.trim() || !foodForm.price || Number(foodForm.price) <= 0 || !foodForm.image.trim()) {
-      showToast('Please enter dish name, price, and photo.', 'error');
-      return;
-    }
-    setSavingItem(true);
-    try {
-      const payload = {
-        title: foodForm.title.trim(),
-        category: foodForm.category,
-        price: Number(foodForm.price),
-        prepTime: foodForm.prepTime.trim() || '25 mins',
-        desc: foodForm.desc.trim(),
-        image: foodForm.image.trim(),
-        isAvailable: foodForm.isAvailable,
-      };
-      if (editingItem) {
-        const updated = await api.updateFoodItem(editingItem._id, payload);
-        setMenuItems((prev) => prev.map((it) => (it._id === updated._id ? updated : it)));
-        showToast('Food menu item updated!', 'success');
-      } else {
-        const created = await api.createFoodItem(payload);
-        setMenuItems((prev) => [created, ...prev]);
-        showToast('Dish published live to the Food Menu page!', 'success');
-      }
-      setShowFoodSheet(false);
-    } catch (err) {
-      showToast(err.message || 'Failed to save menu item', 'error');
-    } finally {
-      setSavingItem(false);
-    }
+  const openEditDish = async (item) => {
+    if (navLoading.visible) return;
+    setNavLoading({ visible: true, sublabel: `Loading ${item.title || 'Dish'}...` });
+    await new Promise((r) => setTimeout(r, 1500));
+    setNavLoading({ visible: false, sublabel: '' });
+    navigate(`/food-dashboard/item/${item._id}`, { state: { item } });
   };
 
   const handleToggleAvailability = async (item) => {
@@ -636,116 +553,6 @@ export const FoodVendorDashboard = () => {
         </button>
       </div>
 
-      {/* Add / Edit Food Dish Sheet */}
-      <BottomSheet
-        isOpen={showFoodSheet}
-        onClose={() => setShowFoodSheet(false)}
-        title={editingItem ? 'Edit Food / Snack Item' : 'Add Dish / Snack to Menu'}
-      >
-        <form onSubmit={handleSaveFoodItem} style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem', paddingBottom: '1rem' }}>
-          <div>
-            <label className="app-label">Dish or Snack Name *</label>
-            <input
-              type="text"
-              required
-              value={foodForm.title}
-              onChange={(e) => setFoodForm((p) => ({ ...p, title: e.target.value }))}
-              placeholder="e.g. Smokey Jollof & Peppered Chicken, Meat Pie Box"
-              className="app-input"
-              style={{ fontSize: '16px' }}
-            />
-          </div>
-
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.65rem' }}>
-            <div>
-              <label className="app-label">Category *</label>
-              <select
-                value={foodForm.category}
-                onChange={(e) => setFoodForm((p) => ({ ...p, category: e.target.value }))}
-                className="app-input"
-                style={{ fontSize: '16px', appearance: 'auto' }}
-              >
-                {FOOD_CATEGORIES.map((c) => (
-                  <option key={c} value={c}>{c}</option>
-                ))}
-              </select>
-            </div>
-            <div>
-              <label className="app-label">Price (₦) *</label>
-              <input
-                type="number"
-                required
-                min="50"
-                value={foodForm.price}
-                onChange={(e) => setFoodForm((p) => ({ ...p, price: e.target.value }))}
-                placeholder="3500"
-                className="app-input"
-                style={{ fontSize: '16px' }}
-              />
-            </div>
-          </div>
-
-          <div>
-            <label className="app-label">Prep Time</label>
-            <input
-              type="text"
-              value={foodForm.prepTime}
-              onChange={(e) => setFoodForm((p) => ({ ...p, prepTime: e.target.value }))}
-              placeholder="e.g. 20 mins"
-              className="app-input"
-              style={{ fontSize: '16px' }}
-            />
-          </div>
-
-          <div>
-            <label className="app-label">Food Photo *</label>
-            <div style={{ display: 'flex', gap: '0.6rem', alignItems: 'center' }}>
-              <label
-                style={{
-                  padding: '0.65rem 0.95rem',
-                  borderRadius: '12px',
-                  background: '#f5b942',
-                  color: '#0c0e14',
-                  fontWeight: 800,
-                  fontSize: '0.78rem',
-                  cursor: uploadingPhoto ? 'wait' : 'pointer',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '0.35rem',
-                }}
-              >
-                <Upload size={14} /> {uploadingPhoto ? 'Uploading...' : 'Upload Photo'}
-                <input type="file" accept="image/*" onChange={handlePhotoUpload} disabled={uploadingPhoto} style={{ display: 'none' }} />
-              </label>
-              {foodForm.image && (
-                <img src={foodForm.image} alt="Preview" style={{ width: '44px', height: '44px', borderRadius: '10px', objectFit: 'cover' }} />
-              )}
-            </div>
-          </div>
-
-          <div>
-            <label className="app-label">Menu Description</label>
-            <textarea
-              rows={3}
-              value={foodForm.desc}
-              onChange={(e) => setFoodForm((p) => ({ ...p, desc: e.target.value }))}
-              placeholder="Portion size, spice level, sides included..."
-              className="app-textarea"
-              style={{ width: '100%', padding: '0.7rem', borderRadius: '12px', fontSize: '16px', boxSizing: 'border-box' }}
-            />
-          </div>
-
-          <button
-            type="submit"
-            disabled={savingItem || uploadingPhoto}
-            className="app-btn app-btn-accent"
-            style={{ minHeight: '48px', borderRadius: '14px', fontWeight: 900 }}
-          >
-            {savingItem ? 'Saving...' : editingItem ? 'Save Menu Changes' : 'Publish to Food Menu'}
-          </button>
-        </form>
-      </BottomSheet>
-
       {/* Customer Chat Sheet */}
       <BottomSheet
         isOpen={!!chatOrder}
@@ -799,6 +606,13 @@ export const FoodVendorDashboard = () => {
         onClose={() => setShowWithdrawModal(false)}
         walletBalance={walletBalance}
         onSuccess={(newBal) => setWalletBalance(newBal)}
+      />
+
+      <StyleCornerLoadingOverlay
+        visible={navLoading.visible}
+        label="StyleCorner"
+        sublabel={navLoading.sublabel}
+        durationMs={1500}
       />
     </PageContainer>
   );
