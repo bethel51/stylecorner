@@ -15,6 +15,8 @@ import {
   MapPin,
   QrCode,
   Gift,
+  Scissors,
+  Crown,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
@@ -23,6 +25,7 @@ import { PageContainer } from '../components/common/PageContainer';
 import { BottomSheet } from '../components/common/BottomSheet';
 import { PopupModal } from '../components/common/PopupModal';
 import { WithdrawFundsModal } from '../components/common/WithdrawFundsModal';
+import { StyleCornerLoadingOverlay } from '../components/common/StyleCornerLoader';
 import { Avatar } from '../components/common/Avatar';
 import { formatUserAddress, isMatchingAddress } from '../utils/locations';
 import { BookingChatSheet } from '../components/booking/BookingChatSheet';
@@ -43,7 +46,16 @@ export const CustomerDashboard = () => {
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [deletingAccount, setDeletingAccount] = useState(false);
   const [showWithdrawModal, setShowWithdrawModal] = useState(false);
+  const [navigatingToExpert, setNavigatingToExpert] = useState(false);
   const [walletBalance, setWalletBalance] = useState(user?.walletBalance ?? 0);
+
+  const handleBecomeExpertClick = async () => {
+    if (navigatingToExpert) return;
+    setNavigatingToExpert(true);
+    await new Promise((r) => setTimeout(r, 1600));
+    setNavigatingToExpert(false);
+    navigate('/signup?role=staff');
+  };
 
   const handleDeleteAccount = async () => {
     setDeletingAccount(true);
@@ -1113,6 +1125,124 @@ export const CustomerDashboard = () => {
         </div>
 
         {/* ══════════════════════════════════════════════
+            SECTION 5B — DO YOU WANT TO BECOME AN EXPERT?
+        ══════════════════════════════════════════════ */}
+        <div
+          role="button"
+          tabIndex={0}
+          onClick={handleBecomeExpertClick}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              handleBecomeExpertClick();
+            }
+          }}
+          style={{
+            marginTop: '1.15rem',
+            background: isDark
+              ? 'linear-gradient(135deg, rgba(245, 185, 66, 0.14) 0%, rgba(20, 24, 36, 0.96) 100%)'
+              : 'linear-gradient(135deg, #fffdf7 0%, #fef3c7 100%)',
+            border: isDark ? '1px solid rgba(245, 185, 66, 0.38)' : '1px solid rgba(217, 154, 30, 0.34)',
+            borderRadius: '22px',
+            padding: '1.15rem',
+            boxShadow: 'var(--shadow-sm)',
+            cursor: 'pointer',
+            touchAction: 'manipulation',
+            WebkitTapHighlightColor: 'transparent',
+            transition: 'transform 0.16s ease, box-shadow 0.16s ease',
+          }}
+          onMouseEnter={(e) => {
+            e.currentTarget.style.transform = 'translateY(-2px)';
+            e.currentTarget.style.boxShadow = '0 10px 24px rgba(245, 185, 66, 0.16)';
+          }}
+          onMouseLeave={(e) => {
+            e.currentTarget.style.transform = '';
+            e.currentTarget.style.boxShadow = 'var(--shadow-sm)';
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.85rem', flexWrap: 'wrap' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem', flex: '1 1 220px', minWidth: 0 }}>
+              <div
+                style={{
+                  width: '46px',
+                  height: '46px',
+                  borderRadius: '14px',
+                  background: 'linear-gradient(135deg, #f5b942 0%, #d49617 100%)',
+                  color: '#0c0e14',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  flexShrink: 0,
+                  boxShadow: '0 6px 16px rgba(245, 185, 66, 0.28)',
+                }}
+              >
+                <Scissors size={21} />
+              </div>
+              <div style={{ minWidth: 0 }}>
+                <div
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '0.28rem',
+                    fontSize: '0.66rem',
+                    fontWeight: 800,
+                    letterSpacing: '0.07em',
+                    textTransform: 'uppercase',
+                    color: isDark ? '#f5b942' : '#b45309',
+                    fontFamily: 'var(--font-heading)',
+                    marginBottom: '0.18rem',
+                  }}
+                >
+                  <Crown size={11} />
+                  <span>Earn as a Verified Specialist</span>
+                </div>
+                <h4
+                  style={{
+                    fontFamily: 'var(--font-heading)',
+                    fontSize: '0.98rem',
+                    fontWeight: 900,
+                    color: 'var(--color-text-primary)',
+                    margin: '0 0 0.2rem',
+                  }}
+                >
+                  Do you want to become an Expert?
+                </h4>
+                <p
+                  style={{
+                    fontSize: '0.75rem',
+                    color: 'var(--color-text-secondary)',
+                    margin: 0,
+                    lineHeight: 1.4,
+                  }}
+                >
+                  Take a quick 3-step assessment, set your own prices, and receive paid bookings on StyleCorner.
+                </p>
+              </div>
+            </div>
+
+            <div
+              style={{
+                background: 'linear-gradient(135deg, #f5b942 0%, #d49617 100%)',
+                color: '#0c0e14',
+                borderRadius: '12px',
+                padding: '0.58rem 0.95rem',
+                fontFamily: 'var(--font-heading)',
+                fontSize: '0.78rem',
+                fontWeight: 900,
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '0.35rem',
+                flexShrink: 0,
+                boxShadow: '0 4px 12px rgba(245, 185, 66, 0.26)',
+              }}
+            >
+              <span>Become an Expert</span>
+              <ArrowRight size={14} />
+            </div>
+          </div>
+        </div>
+
+        {/* ══════════════════════════════════════════════
             SECTION 6 — ACCOUNT SETTINGS
         ══════════════════════════════════════════════ */}
 
@@ -1293,6 +1423,12 @@ export const CustomerDashboard = () => {
           );
           showToast('Arrival verified! Enjoy your session.', 'success');
         }}
+      />
+      <StyleCornerLoadingOverlay
+        visible={navigatingToExpert}
+        label="StyleCorner"
+        sublabel="Preparing Expert Assessment..."
+        durationMs={1600}
       />
     </PageContainer>
   );

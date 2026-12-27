@@ -20,6 +20,7 @@ import { useTheme } from '../context/ThemeContext';
 import { api } from '../services/api';
 import { PageContainer } from '../components/common/PageContainer';
 import { StyleCornerLoadingOverlay } from '../components/common/StyleCornerLoader';
+import { ExpertQualificationQuiz } from '../components/auth/ExpertQualificationQuiz';
 
 const EXPERT_SERVICES = [
   {
@@ -98,9 +99,20 @@ export const Signup = () => {
 
   const [showPassword, setShowPassword] = useState(false);
   const [selectedServices, setSelectedServices] = useState([]);
+  const [expertQuizPassed, setExpertQuizPassed] = useState(false);
   const [stateName, setStateName] = useState('');
   const [businessAddress, setBusinessAddress] = useState('');
   const [submitting, setSubmitting] = useState(false);
+
+  const handleQuizComplete = ({ craft }) => {
+    if (craft) {
+      setSelectedServices([craft]);
+    }
+    setExpertQuizPassed(true);
+    if (typeof window !== 'undefined') {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  };
 
   // Referral code state
   const refQueryParam = searchParams.get('ref') || searchParams.get('referral') || '';
@@ -413,8 +425,54 @@ export const Signup = () => {
             </div>
           </div>
 
-          {/* Form Body */}
+          {/* 3-Phase Interactive Quiz Gate for Beauty Experts OR Full Signup Form */}
+          {accountRole === 'staff' && !expertQuizPassed ? (
+            <ExpertQualificationQuiz
+              services={EXPERT_SERVICES}
+              initialCraft={selectedServices[0] || ''}
+              onComplete={handleQuizComplete}
+            />
+          ) : (
           <form onSubmit={handleSubmit} noValidate style={{ padding: '1.35rem 1.4rem 1.5rem' }}>
+            {accountRole === 'staff' && expertQuizPassed && (
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: '0.5rem',
+                  padding: '0.68rem 0.85rem',
+                  borderRadius: '14px',
+                  background: isDark ? 'rgba(16, 185, 129, 0.12)' : '#ecfdf5',
+                  border: '1px solid rgba(16, 185, 129, 0.32)',
+                  marginBottom: '1rem',
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', minWidth: 0 }}>
+                  <ShieldCheck size={16} color="#10b981" style={{ flexShrink: 0 }} />
+                  <span style={{ fontSize: '0.76rem', fontWeight: 800, color: isDark ? '#6ee7b7' : '#065f46', fontFamily: 'Plus Jakarta Sans' }}>
+                    3-Phase Expert Check Passed ✓
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setExpertQuizPassed(false)}
+                  style={{
+                    background: 'none',
+                    border: 'none',
+                    color: goldText,
+                    fontSize: '0.72rem',
+                    fontWeight: 800,
+                    fontFamily: 'Plus Jakarta Sans',
+                    cursor: 'pointer',
+                    textDecoration: 'underline',
+                    flexShrink: 0,
+                  }}
+                >
+                  Edit Answers
+                </button>
+              </div>
+            )}
             {/* Name Row */}
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.7rem', marginBottom: '0.9rem' }}>
               <div>
@@ -790,6 +848,7 @@ export const Signup = () => {
               <span>OTP verified signup · 100% escrow-protected bookings</span>
             </div>
           </form>
+          )}
         </div>
 
         {/* Bottom Login Link */}
