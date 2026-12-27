@@ -400,6 +400,9 @@ async function notifyPaidOrderAlerts(savedOrder) {
       deliveryAddress: orderDoc.address || orderDoc.customerInfo?.address || orderDoc.street || '',
       phone: orderDoc.phone || orderDoc.customerInfo?.phone || '',
       paymentMethod: orderDoc.paymentMethod || '',
+      orderChannel: orderDoc.orderChannel || 'store',
+      sellerType,
+      vendorName,
     };
 
     if (orderDoc.email) {
@@ -435,7 +438,7 @@ async function notifyPaidOrderAlerts(savedOrder) {
           sellerUser.email,
           `[${roleTag}] New Paid Order #${shortId} — ₦${orderTotal.toLocaleString()}`,
           `Hi ${sellerUser.businessName || sellerUser.firstname},\n\nYou have received a PAID order on StyleCorner (${channelLabel})!\n\n- Order ID: #${shortId}\n- Items: ${orderItems}\n- Customer: ${emailPayload.clientName}\n- Phone: ${emailPayload.phone || 'N/A'}\n- Delivery Address: ${emailPayload.deliveryAddress || 'N/A'}\n- Total Paid: ₦${orderTotal.toLocaleString()}\n\nLog in to your ${sellerType === 'food_vendor' ? 'Food Vendor' : 'Vendor'} Dashboard to prepare and update delivery tracking.`,
-          getStoreOrderEmail({ ...emailPayload, isAdmin: true })
+          getStoreOrderEmail({ ...emailPayload, isVendor: true })
         );
       }
 

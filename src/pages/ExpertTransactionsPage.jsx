@@ -71,13 +71,24 @@ export const ExpertTransactionsPage = () => {
     fetchWalletData();
   }, []);
 
+  const isTransactionCredit = (t) => {
+    if (!t) return false;
+    if (t.direction === 'credit') return true;
+    if (t.direction === 'debit') return false;
+    const debitTypes = ['withdrawal', 'expert_activation', 'vendor_activation', 'store_purchase', 'food_purchase', 'service_payment', 'debit'];
+    if (debitTypes.includes(t.type)) return false;
+    const creditTypes = ['wallet_topup', 'service_earning', 'order_payout', 'referral_bonus', 'wallet_refund', 'credit'];
+    if (creditTypes.includes(t.type)) return true;
+    return Number(t.amount || 0) > 0;
+  };
+
   // Compute lifetime earnings & outflow
   const { totalInflow, totalOutflow } = useMemo(() => {
     let inflow = 0;
     let outflow = 0;
     transactions.forEach((t) => {
       const amt = Math.abs(Number(t.amount || 0));
-      if (t.type === 'credit' || t.amount > 0) {
+      if (isTransactionCredit(t)) {
         inflow += amt;
       } else {
         outflow += amt;
@@ -89,7 +100,7 @@ export const ExpertTransactionsPage = () => {
   // Filtered transactions
   const filteredTransactions = useMemo(() => {
     return transactions.filter((t) => {
-      const isCredit = t.type === 'credit' || t.amount > 0;
+      const isCredit = isTransactionCredit(t);
       if (filterType === 'credit' && !isCredit) return false;
       if (filterType === 'debit' && isCredit) return false;
 
@@ -112,7 +123,7 @@ export const ExpertTransactionsPage = () => {
     const rows = transactions.map((t) => [
       t.createdAt ? new Date(t.createdAt).toLocaleDateString() : 'Recent',
       `"${(t.description || t.type || 'Wallet Activity').replace(/"/g, '""')}"`,
-      t.type === 'credit' || t.amount > 0 ? 'Credit' : 'Debit',
+      isTransactionCredit(t) ? 'Credit' : 'Debit',
       Math.abs(Number(t.amount || 0)),
       `"${t.reference || t._id || ''}"`,
     ]);
@@ -142,7 +153,15 @@ export const ExpertTransactionsPage = () => {
               if (window.history.length > 2) {
                 navigate(-1);
               } else {
-                navigate(user?.role === 'staff' || user?.role === 'expert' ? '/expert-dashboard' : '/wallet');
+                const fallbackPath =
+                  user?.role === 'staff' || user?.role === 'expert'
+                    ? '/expert-dashboard'
+                    : user?.role === 'vendor'
+                    ? '/vendor-dashboard'
+                    : user?.role === 'food_vendor'
+                    ? '/food-dashboard'
+                    : '/wallet';
+                navigate(fallbackPath);
               }
             }}
             style={{
@@ -439,7 +458,7 @@ export const ExpertTransactionsPage = () => {
         ) : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
             {filteredTransactions.map((t, idx) => {
-              const isCredit = t.type === 'credit' || t.amount > 0;
+              const isCredit = isTransactionCredit(t);
               const formattedDate = t.createdAt
                 ? new Date(t.createdAt).toLocaleDateString(undefined, {
                     month: 'short',

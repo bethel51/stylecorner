@@ -430,7 +430,14 @@ export const Wallet = () => {
               </p>
             </div>
           ) : (
-            transactions.map((tx, idx) => (
+            transactions.map((tx, idx) => {
+              const debitTypes = ['withdrawal', 'expert_activation', 'vendor_activation', 'store_purchase', 'food_purchase', 'service_payment', 'debit'];
+              const isCredit = tx.direction === 'credit'
+                ? true
+                : tx.direction === 'debit' || debitTypes.includes(tx.type)
+                ? false
+                : Number(tx.amount || 0) > 0;
+              return (
               <div
                 key={tx._id || tx.id || idx}
                 style={{
@@ -445,7 +452,7 @@ export const Wallet = () => {
               >
                 <div>
                   <h4 style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '0.88rem', fontWeight: 800, color: 'var(--color-text-primary)', margin: '0 0 0.15rem' }}>
-                    {tx.type || tx.description || 'Transaction'}
+                    {tx.description || tx.type || 'Transaction'}
                   </h4>
                   <span style={{ fontSize: '0.72rem', color: 'var(--color-text-secondary)' }}>
                     {tx.date || (tx.createdAt ? new Date(tx.createdAt).toLocaleString('en-NG', { dateStyle: 'medium', timeStyle: 'short' }) : '')}
@@ -456,13 +463,13 @@ export const Wallet = () => {
                     fontFamily: 'Plus Jakarta Sans',
                     fontSize: '0.92rem',
                     fontWeight: 800,
-                    color: tx.amount > 0 ? '#10b981' : 'var(--color-text-primary)',
+                    color: isCredit ? '#10b981' : '#f87171',
                   }}
                 >
-                  {tx.amount > 0 ? `+₦${Number(tx.amount).toLocaleString()}` : `-₦${Math.abs(Number(tx.amount)).toLocaleString()}`}
+                  {isCredit ? `+₦${Math.abs(Number(tx.amount || 0)).toLocaleString()}` : `-₦${Math.abs(Number(tx.amount || 0)).toLocaleString()}`}
                 </span>
               </div>
-            ))
+            );})
           )}
         </div>
       </PopupModal>

@@ -528,18 +528,24 @@ function getBookingAcceptedEmail(opts = {}) {
 }
 
 /**
- * 7. Store Order Received Confirmation (Paid & Verified)
+ * 7. Store / Vendor / Food Order Received Confirmation (Paid & Verified)
  */
 function getStoreOrderEmail(rawInput = {}, isAdminArg) {
   const doc = typeof rawInput?.toObject === 'function' ? rawInput.toObject() : (rawInput || {});
-  const isAdmin = typeof isAdminArg === 'boolean' ? isAdminArg : Boolean(doc.isAdmin);
+  const isVendor = Boolean(doc.isVendor);
+  const isAdmin = !isVendor && (typeof isAdminArg === 'boolean' ? isAdminArg : Boolean(doc.isAdmin));
+  const orderChannel = doc.orderChannel || 'store';
+  const sellerType = doc.sellerType || (orderChannel === 'food' ? 'food_vendor' : 'admin');
+  const isFoodOrder = orderChannel === 'food' || sellerType === 'food_vendor';
+  const isThirdPartyVendor = sellerType === 'vendor' || sellerType === 'food_vendor';
+  const vendorName = doc.vendorName || '';
   const clientName = doc.clientName || doc.name || doc.customerInfo?.name || 'Valued Customer';
   const rawOrderId = doc.orderId || doc._id || doc.id || '';
   const shortId = rawOrderId ? String(rawOrderId).slice(-6).toUpperCase() : 'CONFIRMED';
 
   const resolvedItems = Array.isArray(doc.items) && doc.items.length > 0
     ? doc.items.map((i) => `${i.name || i.title || 'Item'}${i.quantity ? ` (x${i.quantity})` : ''}`).join(', ')
-    : (doc.items || doc.item || 'Atelier Store Items');
+    : (doc.items || doc.item || (isFoodOrder ? 'Food & Snacks Order' : 'Atelier Store Items'));
 
   const resolvedTotal = Number(doc.totalPrice ?? doc.price ?? 0);
   const deliveryAddress = doc.deliveryAddress || doc.address || doc.customerInfo?.address || doc.street || '';
@@ -550,18 +556,23 @@ function getStoreOrderEmail(rawInput = {}, isAdminArg) {
 
   const formattedPrice = `₦${resolvedTotal.toLocaleString()}`;
   const trackingUrl = rawOrderId ? `${APP_URL}/order-tracking/${rawOrderId}` : `${APP_URL}/order-tracking`;
+  const vendorDashUrl = sellerType === 'food_vendor' ? `${APP_URL}/food-dashboard` : `${APP_URL}/vendor-dashboard`;
+
+  const introCopy = isVendor
+    ? `You have received a <strong style="color: #047857;">verified &amp; paid</strong> ${isFoodOrder ? 'food &amp; snacks' : 'store'} order from <strong style="color: #0f172a;">${escapeHtml(clientName)}</strong>. Funds are secured in <strong>StyleCorner Escrow</strong> and will be credited to your wallet as soon as delivery is confirmed.`
+    : isAdmin
+    ? `A new <strong style="color: #047857;">verified &amp; paid</strong> order has arrived from <strong style="color: #0f172a;">${escapeHtml(clientName)}</strong>.`
+    : `Thank you for your order, <strong style="color: #0f172a;">${escapeHtml(clientName)}</strong>! Your payment has been verified completely${vendorName ? ` and sent to <strong style="color: #0f172a;">${escapeHtml(vendorName)}</strong>` : ' and your order is now being prepared'}.`;
 
   const contentHtml = `
     <p style="margin: 0 0 14px 0;">
-      ${isAdmin
-        ? `A new <strong style="color: #047857;">verified &amp; paid</strong> order has arrived from <strong style="color: #0f172a;">${escapeHtml(clientName)}</strong>.`
-        : `Thank you for your purchase, <strong style="color: #0f172a;">${escapeHtml(clientName)}</strong>! Your payment has been verified completely and your order is now being prepared.`}
+      ${introCopy}
     </p>
 
-    ${!isAdmin ? `
+    ${!isAdmin && !isVendor ? `
     <div style="background-color: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 14px; padding: 13px 16px; margin-bottom: 18px;">
       <span style="font-size: 13px; font-weight: 800; color: #047857; display: block;">
-        &#10003; Payment Confirmed &amp; Order Dispatched to Atelier Team
+        &#10003; ${isThirdPartyVendor ? `Payment Protected by Escrow &amp; Sent to ${escapeHtml(vendorName || 'Vendor')}` : 'Payment Confirmed &amp; Order Dispatched to Atelier Team'}
       </span>
     </div>` : ''}
 
@@ -570,7 +581,7 @@ function getStoreOrderEmail(rawInput = {}, isAdminArg) {
       <table width="100%" cellpadding="0" cellspacing="0" border="0" style="padding-bottom: 10px; border-bottom: 1px solid #e2e8f0; margin-bottom: 4px;">
         <tr>
           <td style="font-size: 11px; font-weight: 800; color: #9a6404; text-transform: uppercase; letter-spacing: 0.1em; padding-bottom: 10px;">
-            Order Receipt
+            ${isFoodOrder ? 'Food Order Receipt' : 'Order Receipt'}
           </td>
           <td align="right" style="padding-bottom: 10px;">
             <span style="background-color: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; font-size: 11px; font-weight: 800; padding: 3px 9px; border-radius: 999px;">
@@ -581,8 +592,9 @@ function getStoreOrderEmail(rawInput = {}, isAdminArg) {
       </table>
 
       <table width="100%" cellpadding="0" cellspacing="0" border="0">
-        ${isAdmin ? renderReceiptRow('Customer', clientName) : ''}
+        ${(isAdmin || isVendor) ? renderReceiptRow('Customer', clientName) : ''}
         ${isAdmin && doc.email ? renderReceiptRow('Email', doc.email, { bold: false }) : ''}
+        ${!isVendor && vendorName ? renderReceiptRow(isFoodOrder ? 'Food Kitchen' : 'Vendor Store', vendorName) : ''}
         ${renderReceiptRow('Items Ordered', resolvedItems)}
         ${renderReceiptRow('Delivery To', deliveryAddress)}
         ${renderReceiptRow('Contact Phone', phone && phone !== 'N/A' ? phone : '')}
@@ -595,20 +607,36 @@ function getStoreOrderEmail(rawInput = {}, isAdminArg) {
     </div>
 
     <p style="margin: 0; font-size: 13px; color: #64748b;">
-      ${isAdmin
+      ${isVendor
+        ? `Open your ${sellerType === 'food_vendor' ? 'Food Vendor' : 'Store Vendor'} Dashboard to prepare this order and update live delivery tracking.`
+        : isAdmin
         ? `Open the Admin Dashboard to pack, ship, and update tracking for this order.`
-        : `You can follow packing, dispatch, and live delivery status anytime using the button below.`}
+        : `You can follow preparation, dispatch, and live delivery status anytime using the button below.`}
     </p>
   `;
 
   return buildBaseEmailLayout({
-    badge: isAdmin ? 'Admin Fulfillment Alert' : 'Order Paid & Confirmed',
-    badgeTone: isAdmin ? 'gold' : 'emerald',
-    title: isAdmin ? `New Paid Order #${shortId}` : `Thank You! Order #${shortId} Confirmed`,
+    badge: isVendor
+      ? (isFoodOrder ? 'Food Kitchen Order' : 'Store Vendor Order')
+      : isAdmin
+      ? 'Admin Fulfillment Alert'
+      : isFoodOrder
+      ? 'Food Order Paid & Confirmed'
+      : 'Order Paid & Confirmed',
+    badgeTone: (isAdmin || isVendor) ? 'gold' : 'emerald',
+    title: isVendor
+      ? `New Paid ${isFoodOrder ? 'Food ' : ''}Order #${shortId}`
+      : isAdmin
+      ? `New Paid Order #${shortId}`
+      : `Thank You! ${isFoodOrder ? 'Food ' : ''}Order #${shortId} Confirmed`,
     subtitle: `Total Paid: ${escapeHtml(formattedPrice)} &bull; ${escapeHtml(resolvedItems)}`,
     contentHtml,
-    ctaText: isAdmin ? 'Manage Orders in Admin' : 'Track My Order Live',
-    ctaUrl: isAdmin ? `${APP_URL}/admin` : trackingUrl,
+    ctaText: isVendor
+      ? (isFoodOrder ? 'Open Food Vendor Dashboard' : 'Open Store Vendor Dashboard')
+      : isAdmin
+      ? 'Manage Orders in Admin'
+      : 'Track My Order Live',
+    ctaUrl: isVendor ? vendorDashUrl : isAdmin ? `${APP_URL}/admin` : trackingUrl,
   });
 }
 
