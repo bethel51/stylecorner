@@ -26,8 +26,11 @@ window.addEventListener('error', (event) => {
     msg.includes('Loading chunk') ||
     msg.includes('dynamically imported module')
   ) {
-    console.warn('[PWA] Stale asset chunk detected after update. Reloading for latest build...');
-    window.location.reload();
+    if (!sessionStorage.getItem('pwa_chunk_error_reloaded')) {
+      sessionStorage.setItem('pwa_chunk_error_reloaded', 'true');
+      console.warn('[PWA] Stale asset chunk detected after update. Reloading for latest build...');
+      window.location.reload();
+    }
   }
 });
 

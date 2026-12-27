@@ -1,4 +1,4 @@
-const CACHE_NAME = 'style-corner-v112';
+const CACHE_NAME = 'style-corner-v113';
 const PRECACHE_ASSETS = [
   '/',
   '/index.html',
@@ -81,7 +81,7 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(
       fetch(event.request)
         .then((networkRes) => {
-          if (networkRes && networkRes.status === 200) {
+          if (networkRes && networkRes.status === 200 && !url.pathname.endsWith('/offline.html')) {
             const resClone = networkRes.clone();
             caches.open(CACHE_NAME).then((cache) => cache.put('/index.html', resClone));
           }

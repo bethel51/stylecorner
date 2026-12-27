@@ -2,7 +2,6 @@ import React from 'react';
 import { AppHeader } from './AppHeader';
 import { BottomNavigation } from './BottomNavigation';
 import { DesktopFooter } from './DesktopFooter';
-import { PwaInstallPrompt } from './PwaInstallPrompt';
 import { useAuth } from '../../context/AuthContext';
 
 export const PageContainer = ({
@@ -49,7 +48,6 @@ export const PageContainer = ({
       </main>
       {!hideFooter && <DesktopFooter />}
       {showBottomNav && <BottomNavigation />}
-      <PwaInstallPrompt />
     </div>
   );
 };

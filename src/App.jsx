@@ -7,6 +7,7 @@ import { ProtectedRoute } from './components/common/ProtectedRoute';
 import { ScrollToTop } from './components/common/ScrollToTop';
 import { TermsAcceptanceGate } from './components/common/TermsAcceptanceGate';
 import { StyleCornerLoader } from './components/common/StyleCornerLoader';
+import { PwaInstallPrompt } from './components/common/PwaInstallPrompt';
 
 
 // Eager load Home & RoleSelection for instant initial render
@@ -549,6 +550,7 @@ export const App = () => {
             </Routes>
             </PageTransition>
           </Suspense>
+          <PwaInstallPrompt />
         </BrowserRouter>
       </CartProvider>
     </AuthProvider>
