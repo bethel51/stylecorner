@@ -1001,6 +1001,33 @@ export const AdminDashboard = () => {
               )}
             </button>
             <button
+              type="button"
+              onClick={() => {
+                if (activeTab !== 'users') {
+                  setActiveTab('users');
+                  toggleSecretAccessMode(true);
+                } else {
+                  toggleSecretAccessMode();
+                }
+              }}
+              title="Manual Account Activation (Admin Extra Tool)"
+              aria-label="Manual Account Activation"
+              style={{
+                background: secretAccessUnlocked ? '#0f172a' : '#f8fafc',
+                border: secretAccessUnlocked ? '1px solid #d4af37' : '1px solid rgba(15, 23, 42, 0.1)',
+                color: secretAccessUnlocked ? '#f5b942' : '#475569',
+                padding: '0.45rem',
+                borderRadius: '10px',
+                cursor: 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                flexShrink: 0,
+              }}
+            >
+              <KeyRound size={15} />
+            </button>
+            <button
               onClick={fetchAdminData}
               title="Refresh"
               style={{
@@ -1738,7 +1765,52 @@ export const AdminDashboard = () => {
             )
           ) : activeTab === 'users' ? (
             /* --- TAB 3: USER ACCOUNTS MANAGEMENT --- */
-            filteredUsers.length === 0 ? (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: '0.6rem',
+                  flexWrap: 'wrap',
+                  padding: '0.75rem 1rem',
+                  borderRadius: '14px',
+                  backgroundColor: secretAccessUnlocked ? '#0f172a' : '#ffffff',
+                  border: secretAccessUnlocked ? '1px solid #d4af37' : '1px solid rgba(15, 23, 42, 0.08)',
+                }}
+              >
+                <div style={{ minWidth: 0 }}>
+                  <div style={{ fontSize: '0.82rem', fontWeight: 800, color: secretAccessUnlocked ? '#f5b942' : '#0f172a', fontFamily: 'Plus Jakarta Sans', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+                    <KeyRound size={14} />
+                    <span>Manual Activation Override</span>
+                  </div>
+                  <div style={{ fontSize: '0.72rem', color: secretAccessUnlocked ? '#cbd5e1' : '#64748b' }}>
+                    {secretAccessUnlocked
+                      ? 'Active — tap "Grant Access" on any unpaid or unverified user card below.'
+                      : 'Hidden extra tool — turn on to activate unpaid experts, store vendors, food vendors, or customers.'}
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => toggleSecretAccessMode()}
+                  style={{
+                    padding: '0.48rem 0.9rem',
+                    borderRadius: '10px',
+                    border: 'none',
+                    backgroundColor: secretAccessUnlocked ? '#f5b942' : '#0f172a',
+                    color: secretAccessUnlocked ? '#0f172a' : '#ffffff',
+                    fontSize: '0.76rem',
+                    fontWeight: 800,
+                    fontFamily: 'Plus Jakarta Sans',
+                    cursor: 'pointer',
+                    flexShrink: 0,
+                  }}
+                >
+                  {secretAccessUnlocked ? 'Hide Buttons' : 'Show Grant Access'}
+                </button>
+              </div>
+
+            {filteredUsers.length === 0 ? (
               <div style={{ textAlign: 'center', padding: '3rem 1.5rem', backgroundColor: '#ffffff', borderRadius: '18px', border: '1px dashed rgba(212,175,55,0.4)' }}>
                 <Users size={40} color="#b47806" style={{ marginBottom: '0.75rem' }} />
                 <h3 style={{ color: '#0f172a', fontFamily: 'Plus Jakarta Sans', margin: '0 0 0.25rem', fontSize: '1.05rem', fontWeight: 800 }}>No Accounts Found</h3>
@@ -1901,7 +1973,8 @@ export const AdminDashboard = () => {
                   );
                 })}
               </div>
-            )
+            )}
+            </div>
           ) : activeTab === 'products' ? (
             /* --- TAB 4: STORE PRODUCTS MANAGEMENT --- */
             <div>
