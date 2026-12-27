@@ -107,7 +107,7 @@ export const VendorsMarketplace = () => {
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search kitchen, store name, food, state, or address..."
-            style={{ flex: 1, background: 'transparent', border: 'none', outline: 'none', color: textPrimary, fontSize: '15px' }}
+            style={{ flex: 1, background: 'transparent', border: 'none', outline: 'none', color: textPrimary, fontSize: '16px' }}
           />
           {searchQuery && (
             <button type="button" onClick={() => setSearchQuery('')} style={{ background: 'none', border: 'none', color: textSecondary, cursor: 'pointer' }}>
@@ -245,11 +245,11 @@ export const VendorsMarketplace = () => {
                     <div style={{ display: 'flex', gap: '0.45rem', paddingTop: '0.25rem' }}>
                       {v.sampleItems.map((s, idx) => (
                         <div key={idx} style={{ flex: 1, minWidth: 0, background: isDark ? '#0e111a' : '#f8fafc', borderRadius: '10px', padding: '0.35rem', border: `1px solid ${cardBorder}` }}>
-                          <div style={{ height: '46px', borderRadius: '7px', overflow: 'hidden', marginBottom: '0.25rem' }}>
-                            <img src={s.image} alt={s.title} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                          <div style={{ height: '46px', borderRadius: '7px', overflow: 'hidden', marginBottom: '0.25rem', background: isDark ? '#151822' : '#e2e8f0' }}>
+                            <img src={s.image} alt={s.title} loading="lazy" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                           </div>
                           <div style={{ fontSize: '0.64rem', fontWeight: 700, color: textPrimary, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{s.title}</div>
-                          <div style={{ fontSize: '0.64rem', fontWeight: 800, color: '#f5b942' }}>₦{Number(s.price).toLocaleString()}</div>
+                          <div style={{ fontSize: '0.64rem', fontWeight: 800, color: isDark ? '#f5b942' : '#b45309' }}>₦{Number(s.price).toLocaleString()}</div>
                         </div>
                       ))}
                     </div>
@@ -259,7 +259,7 @@ export const VendorsMarketplace = () => {
                     <span style={{ fontSize: '0.72rem', fontWeight: 700, color: textSecondary, display: 'inline-flex', alignItems: 'center', gap: '0.25rem' }}>
                       <Package size={12} color={accent} /> {v.itemCount} {v.itemCount === 1 ? 'item' : 'items'}
                     </span>
-                    <span style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '0.78rem', fontWeight: 900, color: accent, display: 'inline-flex', alignItems: 'center', gap: '0.25rem' }}>
+                    <span style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '0.78rem', fontWeight: 900, color: isFood ? (isDark ? '#fb923c' : '#c2410c') : (isDark ? '#f5b942' : '#b45309'), display: 'inline-flex', alignItems: 'center', gap: '0.25rem' }}>
                       View Menu <ArrowRight size={13} />
                     </span>
                   </div>

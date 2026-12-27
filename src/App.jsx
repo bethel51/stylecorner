@@ -9,8 +9,9 @@ import { TermsAcceptanceGate } from './components/common/TermsAcceptanceGate';
 import { StyleCornerLoader } from './components/common/StyleCornerLoader';
 
 
-// Eager load Home page for instant initial render
+// Eager load Home & RoleSelection for instant initial render
 import { Home } from './pages/Home';
+import { RoleSelection } from './pages/RoleSelection';
 
 // Route loader dictionary for instant prefetching
 const routeLoaders = {
@@ -30,7 +31,7 @@ const routeLoaders = {
   '/history': () => import('./pages/MyBookings'),
   '/about': () => import('./pages/About'),
   '/contact': () => import('./pages/Contact'),
-  '/role-selection': () => import('./pages/RoleSelection'),
+  '/role-selection': () => Promise.resolve({ default: RoleSelection }),
   '/signup': () => import('./pages/Signup'),
   '/verify': () => import('./pages/VerifyOTP'),
   '/login': () => import('./pages/Login'),
@@ -99,7 +100,6 @@ const Booking = safeLazy(() => import('./pages/Booking').then(m => ({ default: m
 const MyBookings = safeLazy(() => import('./pages/MyBookings').then(m => ({ default: m.MyBookings || m.default })));
 const About = safeLazy(() => import('./pages/About').then(m => ({ default: m.About })));
 const Contact = safeLazy(() => import('./pages/Contact').then(m => ({ default: m.Contact })));
-const RoleSelection = safeLazy(() => import('./pages/RoleSelection').then(m => ({ default: m.RoleSelection })));
 const Signup = safeLazy(() => import('./pages/Signup').then(m => ({ default: m.Signup })));
 const VerifyOTP = safeLazy(() => import('./pages/VerifyOTP').then(m => ({ default: m.VerifyOTP })));
 const Login = safeLazy(() => import('./pages/Login').then(m => ({ default: m.Login })));

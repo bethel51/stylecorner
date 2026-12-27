@@ -296,7 +296,7 @@ export const FoodMenu = () => {
               border: 'none',
               outline: 'none',
               color: textPrimary,
-              fontSize: '15px',
+              fontSize: '16px',
             }}
           />
           {searchQuery && (
@@ -338,7 +338,7 @@ export const FoodMenu = () => {
             </p>
           </div>
         ) : (
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(230px, 1fr))', gap: '0.9rem' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(168px, 1fr))', gap: '0.85rem' }}>
             {filteredItems.map((item) => {
               const avail = item.isAvailable !== false;
               return (
@@ -348,15 +348,15 @@ export const FoodMenu = () => {
                     background: cardBg,
                     border: `1px solid ${cardBorder}`,
                     borderRadius: '20px',
-                    padding: '0.85rem',
+                    padding: '0.8rem',
                     display: 'flex',
                     flexDirection: 'column',
-                    gap: '0.5rem',
+                    gap: '0.48rem',
                     opacity: avail ? 1 : 0.72,
                   }}
                 >
-                  <div style={{ height: '155px', borderRadius: '14px', overflow: 'hidden', position: 'relative', background: '#0e111a' }}>
-                    <img src={item.image} alt={item.title} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                  <div style={{ height: '142px', borderRadius: '14px', overflow: 'hidden', position: 'relative', background: isDark ? '#0e111a' : '#f1f5f9' }}>
+                    <img src={item.image} alt={item.title} loading="lazy" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                     <span
                       style={{
                         position: 'absolute',
@@ -417,17 +417,28 @@ export const FoodMenu = () => {
                     )}
                   </div>
 
-                  <h3 style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '0.96rem', fontWeight: 800, color: textPrimary, margin: 0 }}>
+                  <h3 style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '0.94rem', fontWeight: 800, color: textPrimary, margin: 0 }}>
                     {item.title}
                   </h3>
                   {item.desc && (
-                    <p style={{ fontSize: '0.74rem', color: textSecondary, margin: 0, lineHeight: 1.4 }}>
+                    <p
+                      style={{
+                        fontSize: '0.73rem',
+                        color: textSecondary,
+                        margin: 0,
+                        lineHeight: 1.4,
+                        display: '-webkit-box',
+                        WebkitLineClamp: 2,
+                        WebkitBoxOrient: 'vertical',
+                        overflow: 'hidden',
+                      }}
+                    >
                       {item.desc}
                     </p>
                   )}
 
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: 'auto', paddingTop: '0.4rem' }}>
-                    <span style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '1.05rem', fontWeight: 900, color: '#f5b942' }}>
+                    <span style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '1.02rem', fontWeight: 900, color: isDark ? '#f5b942' : '#b45309' }}>
                       ₦{Number(item.price).toLocaleString()}
                     </span>
                     <button
@@ -519,6 +530,11 @@ export const FoodMenu = () => {
         title="Confirm Food Order"
       >
         <form onSubmit={handleCheckoutFood} style={{ display: 'flex', flexDirection: 'column', gap: '0.9rem', paddingBottom: '1rem' }}>
+          <div style={{ padding: '0.65rem 0.85rem', borderRadius: '12px', background: 'rgba(16,185,129,0.1)', border: '1px solid rgba(16,185,129,0.28)', fontSize: '0.74rem', color: isDark ? '#6ee7b7' : '#065f46', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+            <ShieldCheck size={15} style={{ flexShrink: 0 }} />
+            <span>Escrow Protected: Vendor gets paid only after food delivery is confirmed.</span>
+          </div>
+
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', maxHeight: '220px', overflowY: 'auto' }}>
             {tray.map((item) => (
               <div
@@ -538,13 +554,13 @@ export const FoodMenu = () => {
                   <div style={{ fontSize: '0.84rem', fontWeight: 800, color: textPrimary }}>{item.title}</div>
                   <div style={{ fontSize: '0.7rem', color: textSecondary }}>{item.vendorName} · ₦{Number(item.price).toLocaleString()}</div>
                 </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-                  <button type="button" onClick={() => updateTrayQty(item._id, -1)} style={{ width: '26px', height: '26px', borderRadius: '8px', border: `1px solid ${cardBorder}`, background: 'transparent', color: textPrimary, cursor: 'pointer' }}>
-                    <Minus size={12} />
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
+                  <button type="button" onClick={() => updateTrayQty(item._id, -1)} aria-label="Decrease quantity" style={{ width: '36px', height: '36px', borderRadius: '10px', border: `1px solid ${cardBorder}`, background: 'transparent', color: textPrimary, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', touchAction: 'manipulation' }}>
+                    <Minus size={14} />
                   </button>
-                  <span style={{ fontWeight: 800, fontSize: '0.85rem', minWidth: '18px', textAlign: 'center' }}>{item.quantity}</span>
-                  <button type="button" onClick={() => updateTrayQty(item._id, 1)} style={{ width: '26px', height: '26px', borderRadius: '8px', border: `1px solid ${cardBorder}`, background: 'transparent', color: textPrimary, cursor: 'pointer' }}>
-                    <Plus size={12} />
+                  <span style={{ fontWeight: 800, fontSize: '0.9rem', minWidth: '22px', textAlign: 'center', color: textPrimary }}>{item.quantity}</span>
+                  <button type="button" onClick={() => updateTrayQty(item._id, 1)} aria-label="Increase quantity" style={{ width: '36px', height: '36px', borderRadius: '10px', border: `1px solid ${cardBorder}`, background: 'transparent', color: textPrimary, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', touchAction: 'manipulation' }}>
+                    <Plus size={14} />
                   </button>
                 </div>
               </div>

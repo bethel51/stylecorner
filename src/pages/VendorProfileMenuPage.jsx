@@ -349,7 +349,7 @@ export const VendorProfileMenuPage = () => {
             <p style={{ margin: 0, fontSize: '0.84rem' }}>This vendor hasn&apos;t added menu items yet. Check back shortly!</p>
           </div>
         ) : (
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(225px, 1fr))', gap: '0.9rem' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(168px, 1fr))', gap: '0.85rem' }}>
             {filteredItems.map((item) => {
               const avail = item.isAvailable !== false;
               return (
@@ -359,15 +359,15 @@ export const VendorProfileMenuPage = () => {
                     background: cardBg,
                     border: `1px solid ${cardBorder}`,
                     borderRadius: '18px',
-                    padding: '0.85rem',
+                    padding: '0.8rem',
                     display: 'flex',
                     flexDirection: 'column',
-                    gap: '0.48rem',
+                    gap: '0.46rem',
                     opacity: avail ? 1 : 0.7,
                   }}
                 >
-                  <div style={{ height: '148px', borderRadius: '13px', overflow: 'hidden', position: 'relative', background: '#0e111a' }}>
-                    <img src={item.image} alt={item.title} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                  <div style={{ height: '140px', borderRadius: '13px', overflow: 'hidden', position: 'relative', background: isDark ? '#0e111a' : '#f1f5f9' }}>
+                    <img src={item.image} alt={item.title} loading="lazy" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                     {item.prepTime && (
                       <span style={{ position: 'absolute', bottom: '8px', right: '8px', background: 'rgba(12,14,20,0.8)', color: '#fff', fontSize: '0.64rem', fontWeight: 700, padding: '0.16rem 0.45rem', borderRadius: '999px', display: 'inline-flex', alignItems: 'center', gap: '0.2rem' }}>
                         <Clock size={10} color="#f5b942" /> {item.prepTime}
@@ -375,10 +375,25 @@ export const VendorProfileMenuPage = () => {
                     )}
                   </div>
                   <div style={{ fontSize: '0.65rem', fontWeight: 800, color: accent, textTransform: 'uppercase' }}>{item.category}</div>
-                  <h3 style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '0.95rem', fontWeight: 800, color: textPrimary, margin: 0 }}>{item.title}</h3>
-                  {item.desc && <p style={{ fontSize: '0.73rem', color: textSecondary, margin: 0, lineHeight: 1.4 }}>{item.desc}</p>}
+                  <h3 style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '0.93rem', fontWeight: 800, color: textPrimary, margin: 0 }}>{item.title}</h3>
+                  {item.desc && (
+                    <p
+                      style={{
+                        fontSize: '0.73rem',
+                        color: textSecondary,
+                        margin: 0,
+                        lineHeight: 1.4,
+                        display: '-webkit-box',
+                        WebkitLineClamp: 2,
+                        WebkitBoxOrient: 'vertical',
+                        overflow: 'hidden',
+                      }}
+                    >
+                      {item.desc}
+                    </p>
+                  )}
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: 'auto', paddingTop: '0.4rem' }}>
-                    <span style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '1.02rem', fontWeight: 900, color: '#f5b942' }}>
+                    <span style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '1.02rem', fontWeight: 900, color: isDark ? '#f5b942' : '#b45309' }}>
                       ₦{Number(item.price).toLocaleString()}
                     </span>
                     <button
@@ -431,8 +446,8 @@ export const VendorProfileMenuPage = () => {
             zIndex: 999,
           }}
         >
-          <div>
-            <div style={{ fontSize: '0.7rem', color: '#f5b942', fontWeight: 800 }}>
+          <div style={{ minWidth: 0, flex: 1 }}>
+            <div style={{ fontSize: '0.7rem', color: '#f5b942', fontWeight: 800, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
               🛡️ ESCROW ORDER TO {vendor.businessName.toUpperCase()} ({bagCount})
             </div>
             <div style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '1.08rem', fontWeight: 900 }}>
@@ -455,6 +470,7 @@ export const VendorProfileMenuPage = () => {
               display: 'inline-flex',
               alignItems: 'center',
               gap: '0.35rem',
+              flexShrink: 0,
             }}
           >
             Pay &amp; Order <ArrowRight size={15} />
@@ -480,13 +496,13 @@ export const VendorProfileMenuPage = () => {
                   <div style={{ fontSize: '0.84rem', fontWeight: 800, color: textPrimary }}>{item.title}</div>
                   <div style={{ fontSize: '0.7rem', color: textSecondary }}>₦{Number(item.price).toLocaleString()} each</div>
                 </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-                  <button type="button" onClick={() => updateBagQty(item._id, -1)} style={{ width: '26px', height: '26px', borderRadius: '8px', border: `1px solid ${cardBorder}`, background: 'transparent', color: textPrimary, cursor: 'pointer' }}>
-                    <Minus size={12} />
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
+                  <button type="button" onClick={() => updateBagQty(item._id, -1)} aria-label="Decrease quantity" style={{ width: '36px', height: '36px', borderRadius: '10px', border: `1px solid ${cardBorder}`, background: 'transparent', color: textPrimary, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', touchAction: 'manipulation' }}>
+                    <Minus size={14} />
                   </button>
-                  <span style={{ fontWeight: 800, fontSize: '0.85rem', minWidth: '18px', textAlign: 'center' }}>{item.quantity}</span>
-                  <button type="button" onClick={() => updateBagQty(item._id, 1)} style={{ width: '26px', height: '26px', borderRadius: '8px', border: `1px solid ${cardBorder}`, background: 'transparent', color: textPrimary, cursor: 'pointer' }}>
-                    <Plus size={12} />
+                  <span style={{ fontWeight: 800, fontSize: '0.9rem', minWidth: '22px', textAlign: 'center', color: textPrimary }}>{item.quantity}</span>
+                  <button type="button" onClick={() => updateBagQty(item._id, 1)} aria-label="Increase quantity" style={{ width: '36px', height: '36px', borderRadius: '10px', border: `1px solid ${cardBorder}`, background: 'transparent', color: textPrimary, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', touchAction: 'manipulation' }}>
+                    <Plus size={14} />
                   </button>
                 </div>
               </div>

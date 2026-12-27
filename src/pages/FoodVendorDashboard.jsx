@@ -345,10 +345,10 @@ export const FoodVendorDashboard = () => {
               <span style={{ fontSize: '0.7rem', fontWeight: 700, color: textSecondary }}>KITCHEN WALLET</span>
               <Wallet size={15} color="#f5b942" />
             </div>
-            <div style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '1.35rem', fontWeight: 900, color: '#f5b942', marginBottom: '0.2rem' }}>
+            <div style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '1.35rem', fontWeight: 900, color: isDark ? '#f5b942' : '#b45309', marginBottom: '0.2rem' }}>
               ₦{Number(walletBalance).toLocaleString()}
             </div>
-            <div style={{ fontSize: '0.68rem', color: '#10b981', fontWeight: 700, marginBottom: '0.45rem' }}>
+            <div style={{ fontSize: '0.68rem', color: isDark ? '#10b981' : '#047857', fontWeight: 700, marginBottom: '0.45rem' }}>
               🛡️ ₦{escrowHeldAmount.toLocaleString()} held in Escrow
             </div>
             <button

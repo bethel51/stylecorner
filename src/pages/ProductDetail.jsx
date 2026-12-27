@@ -22,6 +22,7 @@ import {
 import { PageContainer } from '../components/common/PageContainer';
 import { useCart } from '../context/CartContext';
 import { useAuth } from '../context/AuthContext';
+import { useTheme } from '../context/ThemeContext';
 import { isFavorite, toggleFavorite } from '../utils/favorites';
 import { OptimizedImage } from '../components/common/OptimizedImage';
 import { StyleCornerLoader } from '../components/common/StyleCornerLoader';
@@ -127,6 +128,7 @@ export const ProductDetail = () => {
   const navigate = useNavigate();
   const { addToCart = () => {}, itemCount = 0 } = useCart() || {};
   const { showToast, isAuthenticated, role } = useAuth();
+  const { isDark } = useTheme();
 
   const [product, setProduct] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -378,7 +380,8 @@ export const ProductDetail = () => {
             height: '320px',
             borderRadius: '18px',
             overflow: 'hidden',
-            background: '#0C0E14',
+            background: isDark ? '#0C0E14' : '#f1f5f9',
+            border: `1px solid ${isDark ? 'rgba(255,255,255,0.06)' : 'rgba(15,23,42,0.06)'}`,
             marginBottom: product.secondaryImage ? '0.85rem' : 0
           }}>
             <OptimizedImage
@@ -403,7 +406,7 @@ export const ProductDetail = () => {
                   borderRadius: '12px',
                   overflow: 'hidden',
                   cursor: 'pointer',
-                  border: selectedImage === product.image ? '2px solid #F5B942' : '1px solid rgba(255,255,255,0.1)',
+                  border: selectedImage === product.image ? '2px solid #F5B942' : `1px solid ${isDark ? 'rgba(255,255,255,0.1)' : 'rgba(15,23,42,0.12)'}`,
                   opacity: selectedImage === product.image ? 1 : 0.6,
                   transition: 'all 0.2s ease'
                 }}
@@ -419,7 +422,7 @@ export const ProductDetail = () => {
                   borderRadius: '12px',
                   overflow: 'hidden',
                   cursor: 'pointer',
-                  border: selectedImage === product.secondaryImage ? '2px solid #F5B942' : '1px solid rgba(255,255,255,0.1)',
+                  border: selectedImage === product.secondaryImage ? '2px solid #F5B942' : `1px solid ${isDark ? 'rgba(255,255,255,0.1)' : 'rgba(15,23,42,0.12)'}`,
                   opacity: selectedImage === product.secondaryImage ? 1 : 0.6,
                   transition: 'all 0.2s ease'
                 }}
@@ -493,22 +496,22 @@ export const ProductDetail = () => {
                 {product.sellerType === 'vendor' ? <Store size={17} /> : <ShieldCheck size={17} />}
               </div>
               <div style={{ minWidth: 0 }}>
-                <div style={{ fontSize: '0.66rem', fontWeight: 800, color: product.sellerType === 'vendor' ? '#10b981' : '#F5B942', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                <div style={{ fontSize: '0.66rem', fontWeight: 800, color: product.sellerType === 'vendor' ? (isDark ? '#10b981' : '#047857') : (isDark ? '#F5B942' : '#b45309'), textTransform: 'uppercase', letterSpacing: '0.05em' }}>
                   {product.sellerType === 'vendor' ? 'Verified Store Vendor Item' : 'StyleCorner Official Store'}
                 </div>
                 <div style={{ fontSize: '0.84rem', fontWeight: 800, color: 'var(--color-text-primary, #FFFFFF)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                   Sold by {product.vendorName || 'StyleCorner Official Atelier'}
                 </div>
                 {(product.vendorAddress || product.vendorState) && (
-                  <div style={{ fontSize: '0.7rem', color: '#9AA2B3', display: 'flex', alignItems: 'center', gap: '0.22rem', marginTop: '0.1rem' }}>
-                    <MapPin size={10} color="#F5B942" />
+                  <div style={{ fontSize: '0.7rem', color: isDark ? '#9AA2B3' : '#64748B', display: 'flex', alignItems: 'center', gap: '0.22rem', marginTop: '0.1rem' }}>
+                    <MapPin size={10} color={isDark ? '#F5B942' : '#b45309'} />
                     <span>{[product.vendorAddress, product.vendorState].filter(Boolean).join(', ')}</span>
                   </div>
                 )}
               </div>
             </div>
             {product.sellerType === 'vendor' && product.vendorId && (
-              <span style={{ fontSize: '0.72rem', fontWeight: 800, color: '#10b981', display: 'inline-flex', alignItems: 'center', gap: '0.2rem', flexShrink: 0 }}>
+              <span style={{ fontSize: '0.72rem', fontWeight: 800, color: isDark ? '#10b981' : '#047857', display: 'inline-flex', alignItems: 'center', gap: '0.2rem', flexShrink: 0 }}>
                 View Shop <ArrowRight size={13} />
               </span>
             )}
@@ -639,15 +642,14 @@ export const ProductDetail = () => {
             </button>
 
             <button
-              className="keep-white"
               onClick={handleBuyNow}
               style={{
                 width: '100%',
                 padding: '0.95rem',
                 borderRadius: '16px',
-                background: '#1E2330',
+                background: isDark ? '#1E2330' : '#0F172A',
                 color: '#FFFFFF',
-                border: '1px solid rgba(255,255,255,0.1)',
+                border: `1px solid ${isDark ? 'rgba(255,255,255,0.12)' : '#0F172A'}`,
                 fontFamily: 'Plus Jakarta Sans',
                 fontWeight: 700,
                 fontSize: '0.92rem',
@@ -693,7 +695,7 @@ export const ProductDetail = () => {
                 }}
               >
                 <div>
-                  <div style={{ width: '100%', height: '100px', borderRadius: '12px', overflow: 'hidden', marginBottom: '0.5rem', background: '#0C0E14' }}>
+                  <div style={{ width: '100%', height: '100px', borderRadius: '12px', overflow: 'hidden', marginBottom: '0.5rem', background: isDark ? '#0C0E14' : '#f1f5f9' }}>
                     <OptimizedImage src={rel.image} alt={rel.title} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                   </div>
 
