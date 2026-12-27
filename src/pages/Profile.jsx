@@ -46,11 +46,18 @@ export const Profile = () => {
   const { user, logout, updateProfile, deleteAccount, showToast } = useAuth();
   const { theme, toggleTheme, isDark } = useTheme();
 
+  const isStaff = user?.role === 'staff' || user?.role === 'expert';
+  const isVendor = user?.role === 'vendor';
+  const isFoodVendor = user?.role === 'food_vendor';
+  const isVendorRole = isVendor || isFoodVendor;
+
   const [profileForm, setProfileForm] = useState({
     firstname: user?.firstname || '',
     lastname: user?.lastname || '',
     phone: user?.phone || '',
     avatarUrl: user?.avatarUrl || '',
+    businessName: user?.businessName || '',
+    state: user?.state || '',
   });
 
   const [profileLocation, setProfileLocation] = useState({
@@ -93,10 +100,6 @@ export const Profile = () => {
   });
   const [reviewsList, setReviewsList] = useState([]);
   const [loadingStats, setLoadingStats] = useState(true);
-
-  const isStaff = user?.role === 'staff' || user?.role === 'expert';
-  const isVendor = user?.role === 'vendor';
-  const isFoodVendor = user?.role === 'food_vendor';
 
   useEffect(() => {
     let isMounted = true;
@@ -149,11 +152,13 @@ export const Profile = () => {
         lastname: user.lastname || '',
         phone: user.phone || '',
         avatarUrl: user.avatarUrl || '',
+        businessName: user.businessName || '',
+        state: user.state || '',
       });
       setProfileLocation({
         address: formatUserAddress(user),
         houseNumber: user.houseNumber || '',
-        state: '',
+        state: user.state || '',
         lga: '',
       });
     }
@@ -194,17 +199,19 @@ export const Profile = () => {
     setSaving(true);
     try {
       const cleanAddress = (profileLocation.address || '').trim();
+      const nextState = (profileForm.state || '').trim();
       await updateProfile({
         firstname: profileForm.firstname.trim(),
         lastname: (profileForm.lastname || '').trim(),
         phone: (profileForm.phone || '').trim(),
-        state: user?.state || '',
+        ...(isVendorRole ? { businessName: (profileForm.businessName || '').trim() } : {}),
+        state: isStaff || isVendorRole ? nextState : (user?.state || ''),
         lga: '',
         address: cleanAddress,
-        businessAddress: isStaff ? cleanAddress : undefined,
+        businessAddress: isStaff || isVendorRole ? cleanAddress : undefined,
         street: cleanAddress,
         houseNumber: (profileLocation.houseNumber || '').trim(),
-        location: cleanAddress,
+        location: [cleanAddress, isStaff || isVendorRole ? nextState : ''].filter(Boolean).join(', ') || cleanAddress,
       });
       setShowEditModal(false);
     } catch (err) {
@@ -679,6 +686,34 @@ export const Profile = () => {
               onChange={(e) => setProfileForm({ ...profileForm, phone: e.target.value })}
             />
           </div>
+
+          {isVendorRole && (
+            <div className="app-input-group">
+              <label className="app-label">
+                {isFoodVendor ? 'Kitchen / Food Brand Name' : 'Store / Brand Name'}
+              </label>
+              <input
+                type="text"
+                className="app-input"
+                value={profileForm.businessName}
+                placeholder={isFoodVendor ? "e.g. Mama Tee's Kitchen" : 'e.g. Luxe Glow Mart'}
+                onChange={(e) => setProfileForm({ ...profileForm, businessName: e.target.value })}
+              />
+            </div>
+          )}
+
+          {(isStaff || isVendorRole) && (
+            <div className="app-input-group">
+              <label className="app-label">State</label>
+              <input
+                type="text"
+                className="app-input"
+                value={profileForm.state}
+                placeholder="e.g. Lagos, Oyo, FCT Abuja"
+                onChange={(e) => setProfileForm({ ...profileForm, state: e.target.value })}
+              />
+            </div>
+          )}
 
           {/* Location */}
           <div

@@ -1262,6 +1262,28 @@ app.put('/api/users/profile', authenticateToken, async (req, res) => {
       }
     }
     
+    // Also propagate vendor branding/location updates to their Product / FoodItem records
+    if (updatedUser && (updatedUser.role === 'vendor' || updatedUser.role === 'food_vendor')) {
+      const nextVendorName =
+        updatedUser.businessName || `${updatedUser.firstname || ''} ${updatedUser.lastname || ''}`.trim();
+      const vendorSync = {};
+      if (businessName !== undefined || firstname !== undefined || lastname !== undefined) {
+        vendorSync.vendorName = nextVendorName;
+      }
+      if (state !== undefined) vendorSync.vendorState = updatedUser.state || '';
+      if (businessAddress !== undefined || address !== undefined) {
+        vendorSync.vendorAddress = updatedUser.businessAddress || updatedUser.address || '';
+      }
+      if (phone !== undefined) vendorSync.vendorPhone = updatedUser.phone || '';
+      if (Object.keys(vendorSync).length > 0) {
+        if (updatedUser.role === 'vendor') {
+          await Product.updateMany({ sellerType: 'vendor', vendorId: updatedUser._id }, { $set: vendorSync }).catch(() => {});
+        } else {
+          await FoodItem.updateMany({ vendorId: updatedUser._id }, { $set: vendorSync }).catch(() => {});
+        }
+      }
+    }
+
     res.status(200).json(updatedUser);
   } catch (error) {
     console.error('Update profile error:', error);
@@ -1400,6 +1422,28 @@ app.post('/api/users/portfolio', authenticateToken, async (req, res) => {
     await user.save();
 
     const updatedUser = await User.findById(req.user._id).select('-password');
+    // Also propagate vendor branding/location updates to their Product / FoodItem records
+    if (updatedUser && (updatedUser.role === 'vendor' || updatedUser.role === 'food_vendor')) {
+      const nextVendorName =
+        updatedUser.businessName || `${updatedUser.firstname || ''} ${updatedUser.lastname || ''}`.trim();
+      const vendorSync = {};
+      if (businessName !== undefined || firstname !== undefined || lastname !== undefined) {
+        vendorSync.vendorName = nextVendorName;
+      }
+      if (state !== undefined) vendorSync.vendorState = updatedUser.state || '';
+      if (businessAddress !== undefined || address !== undefined) {
+        vendorSync.vendorAddress = updatedUser.businessAddress || updatedUser.address || '';
+      }
+      if (phone !== undefined) vendorSync.vendorPhone = updatedUser.phone || '';
+      if (Object.keys(vendorSync).length > 0) {
+        if (updatedUser.role === 'vendor') {
+          await Product.updateMany({ sellerType: 'vendor', vendorId: updatedUser._id }, { $set: vendorSync }).catch(() => {});
+        } else {
+          await FoodItem.updateMany({ vendorId: updatedUser._id }, { $set: vendorSync }).catch(() => {});
+        }
+      }
+    }
+
     res.status(200).json(updatedUser);
   } catch (error) {
     console.error('Add portfolio error:', error);
@@ -1421,6 +1465,28 @@ app.delete('/api/users/portfolio/:sampleId', authenticateToken, async (req, res)
 
     await user.save();
     const updatedUser = await User.findById(req.user._id).select('-password');
+    // Also propagate vendor branding/location updates to their Product / FoodItem records
+    if (updatedUser && (updatedUser.role === 'vendor' || updatedUser.role === 'food_vendor')) {
+      const nextVendorName =
+        updatedUser.businessName || `${updatedUser.firstname || ''} ${updatedUser.lastname || ''}`.trim();
+      const vendorSync = {};
+      if (businessName !== undefined || firstname !== undefined || lastname !== undefined) {
+        vendorSync.vendorName = nextVendorName;
+      }
+      if (state !== undefined) vendorSync.vendorState = updatedUser.state || '';
+      if (businessAddress !== undefined || address !== undefined) {
+        vendorSync.vendorAddress = updatedUser.businessAddress || updatedUser.address || '';
+      }
+      if (phone !== undefined) vendorSync.vendorPhone = updatedUser.phone || '';
+      if (Object.keys(vendorSync).length > 0) {
+        if (updatedUser.role === 'vendor') {
+          await Product.updateMany({ sellerType: 'vendor', vendorId: updatedUser._id }, { $set: vendorSync }).catch(() => {});
+        } else {
+          await FoodItem.updateMany({ vendorId: updatedUser._id }, { $set: vendorSync }).catch(() => {});
+        }
+      }
+    }
+
     res.status(200).json(updatedUser);
   } catch (error) {
     console.error('Delete portfolio error:', error);
@@ -2288,15 +2354,22 @@ app.put('/api/bookings/:id', authenticateToken, async (req, res) => {
       updateObj.escrowRefundedAt = new Date();
     }
 
-    // BUG FIX: pre-set escrowStatus=released BEFORE findByIdAndUpdate fires (was set after, so never saved)
+    // BUG FIX: pre-set escrowStatus=released BEFORE findOneAndUpdate fires (was set after, so never saved)
     if (rawStatus === 'completed' && booking.status !== 'completed' && wasPaid) {
       updateObj.escrowStatus = 'released';
       updateObj.escrowReleasedAt = new Date();
     }
 
-    const updated = await Booking.findByIdAndUpdate(req.params.id, { $set: updateObj }, { new: true });
+    // Atomic state-transition guard: prevents concurrent duplicate payouts or duplicate refunds
+    const transitionFilter = rawStatus
+      ? { _id: req.params.id, status: booking.status, ...(isTerminating ? { paymentStatus: { $ne: 'refunded' } } : {}) }
+      : { _id: req.params.id };
+
+    const updated = await Booking.findOneAndUpdate(transitionFilter, { $set: updateObj }, { new: true });
     if (!updated) {
-      return res.status(404).json({ error: 'Booking not found' });
+      const latest = await Booking.findById(req.params.id);
+      if (!latest) return res.status(404).json({ error: 'Booking not found' });
+      return res.status(409).json({ error: `Booking status already transitioned to "${latest.status}".` });
     }
 
     const newStatus = updateObj.status || updated.status;
@@ -2547,7 +2620,17 @@ app.post('/api/bookings/verify-checkin', authenticateToken, async (req, res) => 
     const isStaff = req.user.role === 'staff' || req.user.role === 'expert';
     const isClient = (booking.clientEmail || '').trim().toLowerCase() === userEmail;
 
-    if (!isAdmin && !isStaff && !isClient) {
+    let isAssignedStaff = false;
+    if (isStaff && !isAdmin) {
+      const bStylistEmail = (booking.stylistEmail || '').trim().toLowerCase();
+      const ownsById = booking.stylistId && String(booking.stylistId) === String(req.user._id);
+      const ownsByEmail = bStylistEmail && bStylistEmail === userEmail;
+      const myFullName = `${req.user.firstname || ''} ${req.user.lastname || ''}`.trim().toLowerCase();
+      const ownsByName = !booking.stylistId && !bStylistEmail && booking.stylist && myFullName && booking.stylist.trim().toLowerCase() === myFullName;
+      isAssignedStaff = Boolean(ownsById || ownsByEmail || ownsByName);
+    }
+
+    if (!isAdmin && !isAssignedStaff && !isClient) {
       return res.status(403).json({ error: 'You are not authorized to check in for this appointment.' });
     }
 
@@ -2604,7 +2687,17 @@ app.post('/api/bookings/:id/check-in', authenticateToken, async (req, res) => {
     const isStaff = req.user.role === 'staff' || req.user.role === 'expert';
     const isClient = (booking.clientEmail || '').trim().toLowerCase() === userEmail;
 
-    if (!isAdmin && !isStaff && !isClient) {
+    let isAssignedStaff = false;
+    if (isStaff && !isAdmin) {
+      const bStylistEmail = (booking.stylistEmail || '').trim().toLowerCase();
+      const ownsById = booking.stylistId && String(booking.stylistId) === String(req.user._id);
+      const ownsByEmail = bStylistEmail && bStylistEmail === userEmail;
+      const myFullName = `${req.user.firstname || ''} ${req.user.lastname || ''}`.trim().toLowerCase();
+      const ownsByName = !booking.stylistId && !bStylistEmail && booking.stylist && myFullName && booking.stylist.trim().toLowerCase() === myFullName;
+      isAssignedStaff = Boolean(ownsById || ownsByEmail || ownsByName);
+    }
+
+    if (!isAdmin && !isAssignedStaff && !isClient) {
       return res.status(403).json({ error: 'You are not authorized to check in for this appointment.' });
     }
 
@@ -4136,6 +4229,28 @@ app.put('/api/specialists/portfolio', authenticateToken, async (req, res) => {
       { $set: { portfolio } },
       { new: true, select: '-password' }
     );
+    // Also propagate vendor branding/location updates to their Product / FoodItem records
+    if (updatedUser && (updatedUser.role === 'vendor' || updatedUser.role === 'food_vendor')) {
+      const nextVendorName =
+        updatedUser.businessName || `${updatedUser.firstname || ''} ${updatedUser.lastname || ''}`.trim();
+      const vendorSync = {};
+      if (businessName !== undefined || firstname !== undefined || lastname !== undefined) {
+        vendorSync.vendorName = nextVendorName;
+      }
+      if (state !== undefined) vendorSync.vendorState = updatedUser.state || '';
+      if (businessAddress !== undefined || address !== undefined) {
+        vendorSync.vendorAddress = updatedUser.businessAddress || updatedUser.address || '';
+      }
+      if (phone !== undefined) vendorSync.vendorPhone = updatedUser.phone || '';
+      if (Object.keys(vendorSync).length > 0) {
+        if (updatedUser.role === 'vendor') {
+          await Product.updateMany({ sellerType: 'vendor', vendorId: updatedUser._id }, { $set: vendorSync }).catch(() => {});
+        } else {
+          await FoodItem.updateMany({ vendorId: updatedUser._id }, { $set: vendorSync }).catch(() => {});
+        }
+      }
+    }
+
     res.status(200).json(updatedUser);
   } catch (error) {
     console.error('Update portfolio error:', error);
