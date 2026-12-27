@@ -549,8 +549,10 @@ export const AdminDashboard = () => {
 
   const userCounts = {
     all: usersList.length,
-    customer: usersList.filter(u => u.role !== 'staff').length,
-    staff: usersList.filter(u => u.role === 'staff').length,
+    customer: usersList.filter(u => u.role === 'customer' || !u.role).length,
+    staff: usersList.filter(u => u.role === 'staff' || u.role === 'expert').length,
+    vendor: usersList.filter(u => u.role === 'vendor').length,
+    food_vendor: usersList.filter(u => u.role === 'food_vendor').length,
   };
 
   const filteredOrders = periodOrders.filter(o => {
@@ -606,9 +608,15 @@ export const AdminDashboard = () => {
 
   const filteredUsers = usersList.filter(u => {
     const matchesRole = userRoleFilter === 'all' ||
-      (userRoleFilter === 'staff' ? u.role === 'staff' : u.role !== 'staff');
+      (userRoleFilter === 'staff'
+        ? (u.role === 'staff' || u.role === 'expert')
+        : userRoleFilter === 'vendor'
+        ? u.role === 'vendor'
+        : userRoleFilter === 'food_vendor'
+        ? u.role === 'food_vendor'
+        : (u.role === 'customer' || !u.role));
     const q = searchQuery.trim().toLowerCase();
-    const fullName = `${u.firstname || ''} ${u.lastname || ''}`.toLowerCase();
+    const fullName = `${u.firstname || ''} ${u.lastname || ''} ${u.businessName || ''}`.toLowerCase();
     const matchesSearch = !q ||
       fullName.includes(q) ||
       (u.email || '').toLowerCase().includes(q) ||
@@ -1132,7 +1140,7 @@ export const AdminDashboard = () => {
                   : activeTab === 'bookings'
                   ? ['all', 'pending', 'confirmed', 'completed', 'cancelled']
                   : activeTab === 'users'
-                  ? ['all', 'customer', 'staff']
+                  ? ['all', 'customer', 'staff', 'vendor', 'food_vendor']
                   : ['all', 'processing', 'completed', 'rejected']
                 ).map(status => {
                   const active =
@@ -1147,7 +1155,13 @@ export const AdminDashboard = () => {
                   const labelDisplay =
                     activeTab === 'payouts'
                       ? (status === 'processing' ? 'Pending Transfer' : status === 'completed' ? 'Settled' : status === 'rejected' ? 'Declined' : 'All Requests')
-                      : status === 'staff' ? 'experts' : status;
+                      : status === 'staff'
+                      ? 'experts'
+                      : status === 'vendor'
+                      ? 'store vendors'
+                      : status === 'food_vendor'
+                      ? 'food vendors'
+                      : status;
 
                   const countVal =
                     activeTab === 'orders'
@@ -1634,7 +1648,9 @@ export const AdminDashboard = () => {
             ) : (
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
                 {filteredUsers.map(u => {
-                  const isStaff = u.role === 'staff';
+                  const isStaff = u.role === 'staff' || u.role === 'expert';
+                  const isStoreVendor = u.role === 'vendor';
+                  const isFoodVendor = u.role === 'food_vendor';
                   const fullName = `${u.firstname || ''} ${u.lastname || ''}`.trim() || 'User Account';
                   return (
                     <div key={u._id} style={{
@@ -1645,24 +1661,42 @@ export const AdminDashboard = () => {
                         <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem' }}>
                           <Avatar
                             src={u.avatarUrl || ''}
-                            name={fullName}
+                            name={u.businessName || fullName}
                             size={46}
                             borderRadius="50%"
-                            border={isStaff ? '2px solid #d4af37' : '1px solid rgba(15, 23, 42, 0.12)'}
+                            border={isStaff || isStoreVendor || isFoodVendor ? '2px solid #d4af37' : '1px solid rgba(15, 23, 42, 0.12)'}
                           />
                           <div>
                             <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap' }}>
                               <h4 style={{ color: '#0f172a', fontFamily: 'Plus Jakarta Sans', fontWeight: 800, margin: 0, fontSize: '0.98rem' }}>
-                                {fullName}
+                                {u.businessName ? `${u.businessName} (${fullName})` : fullName}
                               </h4>
                               <span style={{
                                 fontSize: '0.65rem', fontWeight: 800, padding: '0.15rem 0.5rem', borderRadius: '50px',
                                 textTransform: 'uppercase', letterSpacing: '0.5px',
-                                backgroundColor: isStaff ? 'rgba(245,185,66,0.16)' : 'rgba(37,99,235,0.1)',
-                                color: isStaff ? '#9a6404' : '#2563eb',
-                                border: isStaff ? '1px solid rgba(212,175,55,0.38)' : '1px solid rgba(37,99,235,0.25)',
+                                backgroundColor: isFoodVendor
+                                  ? 'rgba(234,88,12,0.12)'
+                                  : isStoreVendor
+                                  ? 'rgba(16,185,129,0.12)'
+                                  : isStaff
+                                  ? 'rgba(245,185,66,0.16)'
+                                  : 'rgba(37,99,235,0.1)',
+                                color: isFoodVendor
+                                  ? '#c2410c'
+                                  : isStoreVendor
+                                  ? '#15803d'
+                                  : isStaff
+                                  ? '#9a6404'
+                                  : '#2563eb',
+                                border: isFoodVendor
+                                  ? '1px solid rgba(234,88,12,0.3)'
+                                  : isStoreVendor
+                                  ? '1px solid rgba(16,185,129,0.3)'
+                                  : isStaff
+                                  ? '1px solid rgba(212,175,55,0.38)'
+                                  : '1px solid rgba(37,99,235,0.25)',
                               }}>
-                                {isStaff ? 'Expert Stylist' : 'Customer'}
+                                {isFoodVendor ? 'Food Vendor' : isStoreVendor ? 'Store Vendor' : isStaff ? 'Expert Stylist' : 'Customer'}
                               </span>
                               {u.isVerified && (
                                 <span style={{ fontSize: '0.65rem', color: '#15803d', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: '2px' }}>

@@ -115,6 +115,11 @@ export const Payment = () => {
   const [paymentSuccess, setPaymentSuccess] = useState(null);
   const [verifyingPayment, setVerifyingPayment] = useState(false);
 
+  const shouldClearStoreCart =
+    isOrder &&
+    effectiveOrderData?.orderChannel !== 'food' &&
+    checkoutData?.title !== 'Food & Snacks Order';
+
   const showSuccessThankYouScreen = ({ res = null, reference = null, paymentMethod = 'Paystack', type = 'order' } = {}) => {
     const isBkg = type === 'booking';
     setPaymentSuccess({
@@ -127,6 +132,9 @@ export const Payment = () => {
         ? (effectiveBookingData?.service || checkoutData.description || displayTitle || 'Atelier Service Booking')
         : (effectiveOrderData?.item || checkoutData.description || displayTitle || 'Atelier Store Order'),
       specialistName: isBkg ? (effectiveBookingData?.stylist || '') : '',
+      vendorName: !isBkg ? (effectiveOrderData?.vendorName || '') : '',
+      orderChannel: !isBkg ? (effectiveOrderData?.orderChannel || 'store') : 'store',
+      isVendorEscrow: !isBkg && (effectiveOrderData?.sellerType === 'vendor' || effectiveOrderData?.sellerType === 'food_vendor'),
       appointmentSchedule: isBkg && effectiveBookingData?.date
         ? `${effectiveBookingData.date}${effectiveBookingData?.time ? ` • ${effectiveBookingData.time}` : ''}`
         : '',
@@ -176,7 +184,7 @@ export const Payment = () => {
       });
       const remaining = Math.max(0, 1650 - (Date.now() - startMs));
       if (remaining > 0) await new Promise((r) => setTimeout(r, remaining));
-      if (isOrder) clearCart();
+      if (shouldClearStoreCart) clearCart();
       clearPendingCheckoutStorage();
       try {
         window.history.replaceState({}, document.title, window.location.pathname);
@@ -230,7 +238,7 @@ export const Payment = () => {
       );
       const remaining = Math.max(0, 1650 - (Date.now() - startMs));
       if (remaining > 0) await new Promise((r) => setTimeout(r, remaining));
-      if (isOrder) clearCart();
+      if (shouldClearStoreCart) clearCart();
       clearPendingCheckoutStorage();
       if (isBooking) {
         showToast('Payment verified! Request sent to specialist to accept.', 'success');
@@ -284,7 +292,7 @@ export const Payment = () => {
               });
               const remaining = Math.max(0, 1650 - (Date.now() - startMs));
               if (remaining > 0) await new Promise((r) => setTimeout(r, remaining));
-              if (isOrder) clearCart();
+              if (shouldClearStoreCart) clearCart();
               clearPendingCheckoutStorage();
               if (isTopup) {
                 showToast(`Wallet credited with ₦${amount.toLocaleString()} via Paystack! 🎉`, 'success');
@@ -600,6 +608,18 @@ export const Payment = () => {
                     <span style={{ color: isDark ? '#94a3b8' : '#64748b' }}>Specialist</span>
                     <span style={{ color: isDark ? '#f8fafc' : '#0f172a', fontWeight: 700 }}>
                       {paymentSuccess.specialistName}
+                    </span>
+                  </div>
+                )}
+
+                {paymentSuccess.vendorName && (
+                  <div style={{ display: 'flex', justifyContent: 'space-between', gap: '0.75rem', alignItems: 'center' }}>
+                    <span style={{ color: isDark ? '#94a3b8' : '#64748b' }}>
+                      {paymentSuccess.orderChannel === 'food' ? 'Kitchen / Food Vendor' : 'Seller / Store'}
+                    </span>
+                    <span style={{ color: isDark ? '#f8fafc' : '#0f172a', fontWeight: 700 }}>
+                      {paymentSuccess.vendorName}
+                      {paymentSuccess.isVendorEscrow ? ' (Escrow)' : ''}
                     </span>
                   </div>
                 )}

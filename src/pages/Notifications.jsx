@@ -94,6 +94,8 @@ export const Notifications = () => {
     }
 
     const isExpert = user?.role === 'staff' || user?.role === 'expert';
+    const isVendor = user?.role === 'vendor';
+    const isFoodVendor = user?.role === 'food_vendor';
     const isAdmin = user?.role === 'admin';
 
     // Message-type or title-indicated message notifications → go to chat
@@ -122,17 +124,29 @@ export const Notifications = () => {
       return;
     }
 
-    // Order-type notifications → go to order tracking page
+    // Order-type notifications → route strictly by role
     if (n.orderId) {
       if (isAdmin) {
         navigate('/admin');
+      } else if (isVendor) {
+        navigate('/vendor-dashboard');
+      } else if (isFoodVendor) {
+        navigate('/food-dashboard');
       } else {
         navigate(`/order-tracking/${n.orderId}`);
       }
       return;
     }
 
-    // System / General updates for expert (e.g. Account Activated, Wallet)
+    // System / General updates for expert or vendors
+    if (isVendor) {
+      navigate('/vendor-dashboard');
+      return;
+    }
+    if (isFoodVendor) {
+      navigate('/food-dashboard');
+      return;
+    }
     if (isExpert) {
       if (n.title?.toLowerCase().includes('wallet') || n.message?.toLowerCase().includes('wallet')) {
         navigate('/expert/transactions');

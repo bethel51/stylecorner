@@ -95,6 +95,8 @@ export const Profile = () => {
   const [loadingStats, setLoadingStats] = useState(true);
 
   const isStaff = user?.role === 'staff' || user?.role === 'expert';
+  const isVendor = user?.role === 'vendor';
+  const isFoodVendor = user?.role === 'food_vendor';
 
   useEffect(() => {
     let isMounted = true;
@@ -232,7 +234,7 @@ export const Profile = () => {
     setTimeout(() => window.location.reload(), 400);
   };
 
-  // Structured menu items with fully corrected navigation flows
+  // Structured menu items with strict role awareness
   const menuItems = [
     ...(isStaff
       ? [
@@ -242,6 +244,28 @@ export const Profile = () => {
             badge: 'Pro Studio',
             icon: Sparkles,
             onClick: () => navigate('/expert-dashboard'),
+          },
+        ]
+      : []),
+    ...(isVendor
+      ? [
+          {
+            id: 'vendor-studio',
+            label: 'Store Vendor Dashboard',
+            badge: 'Store Hub',
+            icon: ShoppingBag,
+            onClick: () => navigate('/vendor-dashboard'),
+          },
+        ]
+      : []),
+    ...(isFoodVendor
+      ? [
+          {
+            id: 'food-vendor-studio',
+            label: 'Food Kitchen Dashboard',
+            badge: 'Food Hub',
+            icon: Sparkles,
+            onClick: () => navigate('/food-dashboard'),
           },
         ]
       : []),
@@ -267,18 +291,37 @@ export const Profile = () => {
         setShowEditModal(true);
       },
     },
-    {
-      id: 'my-bookings',
-      label: isStaff ? 'Client Appointments & History' : 'My Bookings & History',
-      badge: stats.bookings > 0 ? `${stats.bookings}` : null,
-      icon: Calendar,
-      onClick: () => navigate('/my-bookings'),
-    },
+    ...(!isVendor && !isFoodVendor
+      ? [
+          {
+            id: 'my-bookings',
+            label: isStaff ? 'Client Appointments & History' : 'My Bookings & History',
+            badge: stats.bookings > 0 ? `${stats.bookings}` : null,
+            icon: Calendar,
+            onClick: () => navigate('/my-bookings'),
+          },
+        ]
+      : []),
     {
       id: 'my-orders',
-      label: isStaff ? 'Shop Boutique' : 'My Orders & Boutique',
+      label: isVendor
+        ? 'Manage Store Orders & Stock'
+        : isFoodVendor
+        ? 'Manage Food Orders & Menu'
+        : isStaff
+        ? 'Shop Boutique'
+        : 'My Orders & Boutique',
       icon: ShoppingBag,
-      onClick: () => navigate(isStaff ? '/store' : '/customer-dashboard'),
+      onClick: () =>
+        navigate(
+          isVendor
+            ? '/vendor-dashboard'
+            : isFoodVendor
+            ? '/food-dashboard'
+            : isStaff
+            ? '/store'
+            : '/customer-dashboard'
+        ),
     },
     {
       id: 'wallet-payments',

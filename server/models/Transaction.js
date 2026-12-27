@@ -6,7 +6,18 @@ const transactionSchema = new mongoose.Schema({
   userName: { type: String },
   type: {
     type: String,
-    enum: ['wallet_topup', 'service_earning', 'service_payment', 'store_purchase', 'withdrawal', 'wallet_refund', 'expert_activation'],
+    enum: [
+      'wallet_topup',
+      'service_earning',
+      'service_payment',
+      'store_purchase',
+      'food_purchase',
+      'order_payout',
+      'withdrawal',
+      'wallet_refund',
+      'expert_activation',
+      'vendor_activation'
+    ],
     required: true,
   },
   amount: { type: Number, required: true },
