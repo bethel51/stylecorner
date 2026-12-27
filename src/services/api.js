@@ -943,6 +943,46 @@ export const api = {
       return null;
     }
   },
+
+  // Web Push Notifications (VAPID)
+  getVapidPublicKey: async () => {
+    const res = await fetchWithTimeout(`${API_BASE}/push/vapid-public-key`);
+    const data = await safeJson(res);
+    if (!res.ok) throw new Error(data?.error || 'Failed to fetch VAPID key');
+    return data || { publicKey: '', enabled: false };
+  },
+
+  subscribePush: async (subscription) => {
+    const res = await fetchWithTimeout(`${API_BASE}/push/subscribe`, {
+      method: 'POST',
+      headers: getAuthHeaders(),
+      body: JSON.stringify({ subscription }),
+    });
+    const data = await safeJson(res);
+    if (!res.ok) throw new Error(data?.error || 'Failed to register push subscription');
+    return data;
+  },
+
+  unsubscribePush: async (endpoint) => {
+    const res = await fetchWithTimeout(`${API_BASE}/push/unsubscribe`, {
+      method: 'POST',
+      headers: getAuthHeaders(),
+      body: JSON.stringify({ endpoint }),
+    });
+    const data = await safeJson(res);
+    if (!res.ok) throw new Error(data?.error || 'Failed to unregister push subscription');
+    return data;
+  },
+
+  sendTestPush: async () => {
+    const res = await fetchWithTimeout(`${API_BASE}/push/test`, {
+      method: 'POST',
+      headers: getAuthHeaders(),
+    });
+    const data = await safeJson(res);
+    if (!res.ok) throw new Error(data?.error || 'Failed to send test push notification');
+    return data;
+  },
 };
 
 export default api;

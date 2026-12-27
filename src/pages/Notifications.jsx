@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { PageContainer } from '../components/common/PageContainer';
 import { StyleCornerLoader } from '../components/common/StyleCornerLoader';
+import { PushNotificationManager } from '../components/common/PushNotificationManager';
 import { api } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 
@@ -216,6 +217,24 @@ export const Notifications = () => {
             </button>
           )}
         </div>
+
+        {/* Device Web Push Alerts Toggle */}
+        {isAuthenticated && (
+          <div style={{
+            marginBottom: '1rem',
+            padding: '0.75rem 0.9rem',
+            borderRadius: '16px',
+            background: 'var(--color-surface, #151822)',
+            border: '1px solid var(--color-border, rgba(255,255,255,0.08))',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: '0.75rem',
+            flexWrap: 'wrap',
+          }}>
+            <PushNotificationManager showLabel />
+          </div>
+        )}
 
         {/* Filter Tabs */}
         <div

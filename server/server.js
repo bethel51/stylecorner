@@ -14,6 +14,8 @@ const Review = require('./models/Review');
 const Transaction = require('./models/Transaction');
 const Withdrawal = require('./models/Withdrawal');
 const Referral = require('./models/Referral');
+const PushSubscription = require('./models/PushSubscription');
+const webpush = require('web-push');
 const nodemailer = require('nodemailer');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
@@ -32,6 +34,19 @@ const {
 const JWT_SECRET = process.env.JWT_SECRET || 'super-secret-prototype-key-12345';
 const PAYSTACK_SECRET_KEY = (process.env.PAYSTACK_SECRET_KEY || '').trim();
 const PAYSTACK_PUBLIC_KEY = (process.env.PAYSTACK_PUBLIC_KEY || '').trim();
+const VAPID_PUBLIC_KEY = (process.env.VAPID_PUBLIC_KEY || process.env.VITE_VAPID_PUBLIC_KEY || '').trim();
+const VAPID_PRIVATE_KEY = (process.env.VAPID_PRIVATE_KEY || '').trim();
+const VAPID_SUBJECT = (process.env.VAPID_SUBJECT || 'mailto:concierge@stylecorner.world').trim();
+const isWebPushConfigured = Boolean(VAPID_PUBLIC_KEY && VAPID_PRIVATE_KEY);
+
+if (isWebPushConfigured) {
+  try {
+    webpush.setVapidDetails(VAPID_SUBJECT, VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY);
+    console.log('Web Push (VAPID) configured.');
+  } catch (err) {
+    console.error('Web Push VAPID configuration failed:', err.message);
+  }
+}
 
 let brevoTransporter = null;
 let gmailTransporter = null;
@@ -129,6 +144,65 @@ async function sendNotificationSafe(to, subject, text, html) {
   }
 }
 
+const resolvePushTargetUrl = ({ role, type, orderId }) => {
+  const cleanRole = String(role || 'customer').toLowerCase();
+  if (cleanRole === 'admin') return '/admin';
+  if (cleanRole === 'vendor') return '/vendor-dashboard';
+  if (cleanRole === 'food_vendor') return '/food-dashboard';
+  if (cleanRole === 'staff' || cleanRole === 'expert') {
+    if (type === 'message') return '/expert/chat';
+    if (type === 'booking') return '/expert/appointments';
+    return '/expert-dashboard';
+  }
+  if (type === 'order' && orderId) return `/order-tracking/${orderId}`;
+  if (type === 'booking') return '/customer-dashboard';
+  return '/notifications';
+};
+
+async function sendWebPushToEmail({ userEmail, title, message, type = 'order', orderId, bookingId }) {
+  if (!isWebPushConfigured || !userEmail) return;
+  try {
+    const cleanEmail = String(userEmail).trim().toLowerCase();
+    const subscriptions = await PushSubscription.find({ userEmail: cleanEmail });
+    if (!subscriptions.length) return;
+
+    await Promise.all(
+      subscriptions.map(async (sub) => {
+        const targetUrl = resolvePushTargetUrl({ role: sub.role, type, orderId });
+        const payload = JSON.stringify({
+          title: title || 'Style Corner',
+          body: message || 'You have a new update.',
+          icon: '/pwa-icon-192.png',
+          badge: '/pwa-icon-192.png',
+          tag: `sc-${type}-${orderId || bookingId || Date.now()}`,
+          data: {
+            url: targetUrl,
+            type,
+            orderId: orderId ? String(orderId) : undefined,
+            bookingId: bookingId ? String(bookingId) : undefined,
+          },
+        });
+
+        try {
+          await webpush.sendNotification(
+            { endpoint: sub.endpoint, keys: sub.keys },
+            payload,
+            { TTL: 86400 }
+          );
+        } catch (err) {
+          if (err?.statusCode === 404 || err?.statusCode === 410) {
+            await PushSubscription.deleteOne({ _id: sub._id }).catch(() => {});
+          } else {
+            console.warn('[WebPush] Delivery error:', err?.statusCode || '', err?.message || err);
+          }
+        }
+      })
+    );
+  } catch (err) {
+    console.warn('[WebPush] Lookup/send error:', err.message);
+  }
+}
+
 const createInAppNotification = async ({ userEmail, title, message, type = 'order', orderId, bookingId }) => {
   try {
     if (!userEmail) return null;
@@ -141,7 +215,16 @@ const createInAppNotification = async ({ userEmail, title, message, type = 'orde
       orderId: orderId ? String(orderId) : undefined,
       bookingId: bookingId ? String(bookingId) : undefined,
     });
-    return await notif.save();
+    const saved = await notif.save();
+    sendWebPushToEmail({
+      userEmail: cleanEmail,
+      title,
+      message,
+      type,
+      orderId,
+      bookingId,
+    }).catch(() => {});
+    return saved;
   } catch (err) {
     console.error('In-app notification creation error:', err.message);
     return null;
@@ -3608,6 +3691,86 @@ app.delete('/api/notifications/:id', authenticateToken, async (req, res) => {
     res.status(200).json({ message: 'Notification deleted' });
   } catch (error) {
     res.status(500).json({ error: 'Failed to delete notification' });
+  }
+});
+
+// --- WEB PUSH (VAPID) ROUTES ---
+
+app.get('/api/push/vapid-public-key', (req, res) => {
+  res.status(200).json({
+    publicKey: VAPID_PUBLIC_KEY,
+    enabled: isWebPushConfigured,
+  });
+});
+
+app.post('/api/push/subscribe', authenticateToken, async (req, res) => {
+  try {
+    const subscription = req.body?.subscription || req.body;
+    const endpoint = subscription?.endpoint;
+    const p256dh = subscription?.keys?.p256dh;
+    const auth = subscription?.keys?.auth;
+
+    if (!endpoint || !p256dh || !auth) {
+      return res.status(400).json({ error: 'Invalid push subscription payload' });
+    }
+
+    const cleanEmail = (req.user.email || '').trim().toLowerCase();
+    const saved = await PushSubscription.findOneAndUpdate(
+      { endpoint },
+      {
+        userEmail: cleanEmail,
+        userId: req.user._id,
+        role: req.user.role || 'customer',
+        endpoint,
+        keys: { p256dh, auth },
+        userAgent: String(req.headers['user-agent'] || '').slice(0, 300),
+      },
+      { upsert: true, new: true, setDefaultsOnInsert: true }
+    );
+
+    res.status(200).json({ message: 'Push subscription saved', id: saved._id });
+  } catch (error) {
+    console.error('Push subscribe error:', error);
+    res.status(500).json({ error: 'Failed to save push subscription' });
+  }
+});
+
+app.post('/api/push/unsubscribe', authenticateToken, async (req, res) => {
+  try {
+    const cleanEmail = (req.user.email || '').trim().toLowerCase();
+    const endpoint = req.body?.endpoint;
+    if (endpoint) {
+      await PushSubscription.deleteOne({ userEmail: cleanEmail, endpoint });
+    } else {
+      await PushSubscription.deleteMany({ userEmail: cleanEmail });
+    }
+    res.status(200).json({ message: 'Push subscription removed' });
+  } catch (error) {
+    console.error('Push unsubscribe error:', error);
+    res.status(500).json({ error: 'Failed to remove push subscription' });
+  }
+});
+
+app.post('/api/push/test', authenticateToken, async (req, res) => {
+  try {
+    if (!isWebPushConfigured) {
+      return res.status(503).json({ error: 'VAPID push keys are not configured on the server' });
+    }
+    const cleanEmail = (req.user.email || '').trim().toLowerCase();
+    const count = await PushSubscription.countDocuments({ userEmail: cleanEmail });
+    if (!count) {
+      return res.status(404).json({ error: 'No active push subscription found for this account yet' });
+    }
+    await sendWebPushToEmail({
+      userEmail: cleanEmail,
+      title: 'Style Corner Push Alerts Active',
+      message: 'You will now receive instant updates for bookings, orders, and chat replies.',
+      type: 'system',
+    });
+    res.status(200).json({ message: 'Test push notification dispatched', devices: count });
+  } catch (error) {
+    console.error('Push test error:', error);
+    res.status(500).json({ error: 'Failed to dispatch test push' });
   }
 });
 

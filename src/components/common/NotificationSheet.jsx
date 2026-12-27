@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { Bell, CheckCheck, Trash2, Package, MessageSquare, Calendar, Sparkles, Clock, Check, ChevronRight } from 'lucide-react';
 import { BottomSheet } from './BottomSheet';
+import { PushNotificationManager } from './PushNotificationManager';
 import { api } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 
@@ -117,7 +118,22 @@ export const NotificationSheet = ({ isOpen, onClose, onSelectNotification }) => 
       }
     >
       <div style={{ width: '100%', overflowX: 'hidden' }}>
-        
+        {isAuthenticated && (
+          <div style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: '0.6rem',
+            flexWrap: 'wrap',
+            marginBottom: '0.85rem',
+            padding: '0.65rem 0.75rem',
+            borderRadius: '14px',
+            background: 'var(--color-surface, #151822)',
+            border: '1px solid var(--color-border, rgba(255,255,255,0.08))',
+          }}>
+            <PushNotificationManager showLabel />
+          </div>
+        )}
         {/* Filter Pills & Mark All Action */}
         <div style={{
           display: 'flex',
