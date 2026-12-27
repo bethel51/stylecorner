@@ -45,6 +45,7 @@ import {
   Play,
   Film,
   Image as ImageIcon,
+  KeyRound,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { api } from '../services/api';
@@ -1149,6 +1150,32 @@ export const AdminDashboard = () => {
                 ))}
               </div>
 
+              {activeTab === 'users' && (
+                <button
+                  type="button"
+                  onClick={() => toggleSecretAccessMode()}
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '0.35rem',
+                    padding: '0.38rem 0.75rem',
+                    borderRadius: '8px',
+                    backgroundColor: secretAccessUnlocked ? '#0f172a' : 'rgba(15,23,42,0.05)',
+                    border: secretAccessUnlocked ? '1px solid #d4af37' : '1px solid rgba(15,23,42,0.12)',
+                    color: secretAccessUnlocked ? '#f5b942' : '#475569',
+                    fontSize: '0.73rem',
+                    fontWeight: 700,
+                    fontFamily: 'Plus Jakarta Sans',
+                    cursor: 'pointer',
+                    flexShrink: 0,
+                  }}
+                  title="Extra Admin tool: manually activate unpaid or unverified accounts"
+                >
+                  <KeyRound size={12} />
+                  <span>{secretAccessUnlocked ? 'Manual Activation: ON' : 'Manual Activation'}</span>
+                </button>
+              )}
+
               {activeTab === 'bookings' && (
                 <button
                   onClick={() => setShowAdminCheckInDesk(true)}
@@ -1770,14 +1797,26 @@ export const AdminDashboard = () => {
                               }}>
                                 {isFoodVendor ? 'Food Vendor' : isStoreVendor ? 'Store Vendor' : isStaff ? 'Expert Stylist' : 'Customer'}
                               </span>
-                              {u.isVerified && (
+                              {u.isVerified ? (
                                 <span style={{ fontSize: '0.65rem', color: '#15803d', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: '2px' }}>
                                   <UserCheck size={11} /> Verified
                                 </span>
+                              ) : (
+                                <span style={{ fontSize: '0.64rem', color: '#b45309', backgroundColor: 'rgba(245,158,11,0.12)', border: '1px solid rgba(245,158,11,0.3)', borderRadius: '50px', padding: '0.1rem 0.45rem', fontWeight: 700 }}>
+                                  Unverified
+                                </span>
                               )}
-                              {secretAccessUnlocked && u.manualAccessGranted && (
-                                <span style={{ fontSize: '0.64rem', color: '#9a6404', backgroundColor: 'rgba(245,185,66,0.16)', border: '1px solid rgba(212,175,55,0.4)', borderRadius: '50px', padding: '0.1rem 0.45rem', fontWeight: 800 }}>
-                                  Admin Access
+                              {(isStaff || isStoreVendor || isFoodVendor) && (
+                                <span style={{
+                                  fontSize: '0.64rem',
+                                  borderRadius: '50px',
+                                  padding: '0.1rem 0.45rem',
+                                  fontWeight: 700,
+                                  color: u.isActivated ? '#047857' : '#dc2626',
+                                  backgroundColor: u.isActivated ? 'rgba(16,185,129,0.1)' : 'rgba(239,68,68,0.08)',
+                                  border: u.isActivated ? '1px solid rgba(16,185,129,0.28)' : '1px solid rgba(239,68,68,0.25)',
+                                }}>
+                                  {u.isActivated ? (u.manualAccessGranted ? 'Activated (Free Access)' : 'Paid & Activated') : 'Unpaid / Locked'}
                                 </span>
                               )}
                             </div>
