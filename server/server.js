@@ -473,6 +473,121 @@ async function notifyPaidOrderAlerts(savedOrder) {
   }
 }
 
+async function resolveNormalizedOrderGroups(rawOrderData) {
+  const rawItems = Array.isArray(rawOrderData?.items) ? rawOrderData.items : [];
+  const defaultChannel = rawOrderData?.orderChannel === 'food' ? 'food' : 'store';
+
+  if (rawItems.length === 0) {
+    const fallbackPrice = Math.max(0, Number(rawOrderData?.totalPrice ?? rawOrderData?.price ?? 0));
+    return { groups: [], combinedSubtotal: fallbackPrice, safeDiscount: 0, expectedTotal: fallbackPrice };
+  }
+
+  const normalizedItems = [];
+  for (const rawIt of rawItems) {
+    const qty = Math.max(1, Number(rawIt.quantity) || 1);
+    const itemChannel = rawIt.orderChannel === 'food' || defaultChannel === 'food' ? 'food' : 'store';
+    const itemId = rawIt.productId || rawIt._id || rawIt.id;
+    let resolvedSellerType = itemChannel === 'food' ? 'food_vendor' : 'admin';
+    let resolvedVendorId = null;
+    let resolvedVendorName = 'StyleCorner Official Atelier';
+    let resolvedTitle = rawIt.title || rawIt.name || 'Item';
+    let resolvedPrice = Math.max(0, Number(rawIt.price) || 0);
+    let resolvedImage = rawIt.image || '';
+
+    if (itemChannel === 'food') {
+      if (itemId && mongoose.Types.ObjectId.isValid(String(itemId))) {
+        const foodDoc = await FoodItem.findById(itemId).lean();
+        if (!foodDoc) {
+          const err = new Error(`Food item "${resolvedTitle}" is no longer available.`);
+          err.statusCode = 404;
+          throw err;
+        }
+        if (foodDoc.isAvailable === false) {
+          const err = new Error(`"${foodDoc.title}" is currently marked sold out.`);
+          err.statusCode = 400;
+          throw err;
+        }
+        const fvUser = await User.findById(foodDoc.vendorId).lean();
+        if (!isVendorActivatedUser(fvUser) || fvUser.role !== 'food_vendor') {
+          const err = new Error(`Food vendor "${foodDoc.vendorName}" has not completed their ₦4,000 activation fee.`);
+          err.statusCode = 403;
+          throw err;
+        }
+        resolvedSellerType = 'food_vendor';
+        resolvedVendorId = fvUser._id;
+        resolvedVendorName = fvUser.businessName || foodDoc.vendorName || `${fvUser.firstname} ${fvUser.lastname || ''}`.trim();
+        resolvedTitle = foodDoc.title;
+        resolvedPrice = Number(foodDoc.price);
+        resolvedImage = foodDoc.image || resolvedImage;
+      }
+    } else {
+      if (itemId && mongoose.Types.ObjectId.isValid(String(itemId))) {
+        const prodDoc = await Product.findById(itemId).lean();
+        if (prodDoc) {
+          resolvedTitle = prodDoc.title;
+          resolvedPrice = Number(prodDoc.price);
+          resolvedImage = prodDoc.image || resolvedImage;
+          if (prodDoc.sellerType === 'vendor' && prodDoc.vendorId) {
+            const vUser = await User.findById(prodDoc.vendorId).lean();
+            if (!isVendorActivatedUser(vUser) || vUser.role !== 'vendor') {
+              const err = new Error(`Vendor "${prodDoc.vendorName}" has not completed their ₦4,000 activation fee.`);
+              err.statusCode = 403;
+              throw err;
+            }
+            resolvedSellerType = 'vendor';
+            resolvedVendorId = vUser._id;
+            resolvedVendorName = vUser.businessName || prodDoc.vendorName || `${vUser.firstname} ${vUser.lastname || ''}`.trim();
+          } else {
+            resolvedSellerType = 'admin';
+            resolvedVendorId = null;
+            resolvedVendorName = 'StyleCorner Official Atelier';
+          }
+        }
+      }
+    }
+
+    normalizedItems.push({
+      productId: itemId ? String(itemId) : '',
+      title: resolvedTitle,
+      price: resolvedPrice,
+      quantity: qty,
+      image: resolvedImage,
+      orderChannel: itemChannel,
+      sellerType: resolvedSellerType,
+      vendorId: resolvedVendorId,
+      vendorName: resolvedVendorName,
+    });
+  }
+
+  const groupMap = new Map();
+  normalizedItems.forEach((it) => {
+    const key = `${it.orderChannel}::${it.sellerType}::${it.vendorId ? String(it.vendorId) : 'admin'}`;
+    if (!groupMap.has(key)) {
+      groupMap.set(key, {
+        orderChannel: it.orderChannel,
+        sellerType: it.sellerType,
+        vendorId: it.vendorId,
+        vendorName: it.vendorName,
+        items: [],
+        subtotal: 0,
+      });
+    }
+    const g = groupMap.get(key);
+    g.items.push(it);
+    g.subtotal += Number(it.price) * Number(it.quantity);
+  });
+
+  const groups = Array.from(groupMap.values());
+  const combinedSubtotal = groups.reduce((s, g) => s + g.subtotal, 0);
+  // Server-enforced promo cap (SC10 / GLOW max 10%)
+  const maxAllowedDiscount = Math.round(combinedSubtotal * 0.1);
+  const requestedDiscount = Math.max(0, Number(rawOrderData?.discountApplied || 0));
+  const safeDiscount = Math.min(requestedDiscount, maxAllowedDiscount);
+  const expectedTotal = Math.max(0, combinedSubtotal - safeDiscount);
+
+  return { groups, combinedSubtotal, safeDiscount, expectedTotal };
+}
+
 async function createPaidOrderRecord(rawOrderData, reqUser, paymentStatus, paymentMethod, paymentRef) {
   if (reqUser?.role && reqUser.role !== 'customer') {
     const err = new Error('Only Customer accounts can place store or food orders. Please sign in as a Customer.');
@@ -483,115 +598,16 @@ async function createPaidOrderRecord(rawOrderData, reqUser, paymentStatus, payme
   const userEmail = (reqUser?.email || rawOrderData?.email || '').trim();
   const liveName = `${reqUser?.firstname || ''} ${reqUser?.lastname || ''}`.trim();
   const livePhone = (reqUser?.phone || '').trim() || rawOrderData?.phone || 'N/A';
-
-  const rawItems = Array.isArray(rawOrderData?.items) ? rawOrderData.items : [];
   const defaultChannel = rawOrderData?.orderChannel === 'food' ? 'food' : 'store';
 
-  if (rawItems.length > 0) {
-    const normalizedItems = [];
-    for (const rawIt of rawItems) {
-      const qty = Math.max(1, Number(rawIt.quantity) || 1);
-      const itemChannel = rawIt.orderChannel === 'food' || defaultChannel === 'food' ? 'food' : 'store';
-      const itemId = rawIt.productId || rawIt._id || rawIt.id;
-      let resolvedSellerType = itemChannel === 'food' ? 'food_vendor' : 'admin';
-      let resolvedVendorId = null;
-      let resolvedVendorName = 'StyleCorner Official Atelier';
-      let resolvedTitle = rawIt.title || rawIt.name || 'Item';
-      let resolvedPrice = Number(rawIt.price) || 0;
-      let resolvedImage = rawIt.image || '';
+  const { groups, combinedSubtotal, safeDiscount } = await resolveNormalizedOrderGroups(rawOrderData);
 
-      if (itemChannel === 'food') {
-        if (itemId && mongoose.Types.ObjectId.isValid(String(itemId))) {
-          const foodDoc = await FoodItem.findById(itemId).lean();
-          if (!foodDoc) {
-            const err = new Error(`Food item "${resolvedTitle}" is no longer available.`);
-            err.statusCode = 404;
-            throw err;
-          }
-          if (foodDoc.isAvailable === false) {
-            const err = new Error(`"${foodDoc.title}" is currently marked sold out.`);
-            err.statusCode = 400;
-            throw err;
-          }
-          const fvUser = await User.findById(foodDoc.vendorId).lean();
-          if (!isVendorActivatedUser(fvUser) || fvUser.role !== 'food_vendor') {
-            const err = new Error(`Food vendor "${foodDoc.vendorName}" has not completed their ₦4,000 activation fee.`);
-            err.statusCode = 403;
-            throw err;
-          }
-          resolvedSellerType = 'food_vendor';
-          resolvedVendorId = fvUser._id;
-          resolvedVendorName = fvUser.businessName || foodDoc.vendorName || `${fvUser.firstname} ${fvUser.lastname || ''}`.trim();
-          resolvedTitle = foodDoc.title;
-          resolvedPrice = Number(foodDoc.price);
-          resolvedImage = foodDoc.image || resolvedImage;
-        }
-      } else {
-        if (itemId && mongoose.Types.ObjectId.isValid(String(itemId))) {
-          const prodDoc = await Product.findById(itemId).lean();
-          if (prodDoc) {
-            resolvedTitle = prodDoc.title;
-            resolvedPrice = Number(prodDoc.price);
-            resolvedImage = prodDoc.image || resolvedImage;
-            if (prodDoc.sellerType === 'vendor' && prodDoc.vendorId) {
-              const vUser = await User.findById(prodDoc.vendorId).lean();
-              if (!isVendorActivatedUser(vUser) || vUser.role !== 'vendor') {
-                const err = new Error(`Vendor "${prodDoc.vendorName}" has not completed their ₦4,000 activation fee.`);
-                err.statusCode = 403;
-                throw err;
-              }
-              resolvedSellerType = 'vendor';
-              resolvedVendorId = vUser._id;
-              resolvedVendorName = vUser.businessName || prodDoc.vendorName || `${vUser.firstname} ${vUser.lastname || ''}`.trim();
-            } else {
-              resolvedSellerType = 'admin';
-              resolvedVendorId = null;
-              resolvedVendorName = 'StyleCorner Official Atelier';
-            }
-          }
-        }
-      }
-
-      normalizedItems.push({
-        productId: itemId ? String(itemId) : '',
-        title: resolvedTitle,
-        price: resolvedPrice,
-        quantity: qty,
-        image: resolvedImage,
-        orderChannel: itemChannel,
-        sellerType: resolvedSellerType,
-        vendorId: resolvedVendorId,
-        vendorName: resolvedVendorName,
-      });
-    }
-
-    const groupMap = new Map();
-    normalizedItems.forEach((it) => {
-      const key = `${it.orderChannel}::${it.sellerType}::${it.vendorId ? String(it.vendorId) : 'admin'}`;
-      if (!groupMap.has(key)) {
-        groupMap.set(key, {
-          orderChannel: it.orderChannel,
-          sellerType: it.sellerType,
-          vendorId: it.vendorId,
-          vendorName: it.vendorName,
-          items: [],
-          subtotal: 0,
-        });
-      }
-      const g = groupMap.get(key);
-      g.items.push(it);
-      g.subtotal += Number(it.price) * Number(it.quantity);
-    });
-
-    const groups = Array.from(groupMap.values());
-    const combinedSubtotal = groups.reduce((s, g) => s + g.subtotal, 0);
-    const totalDiscount = Math.max(0, Number(rawOrderData?.discountApplied || 0));
-
+  if (groups.length > 0) {
     const createdOrders = [];
     for (let i = 0; i < groups.length; i++) {
       const g = groups[i];
       const shareDiscount = combinedSubtotal > 0
-        ? Math.round((g.subtotal / combinedSubtotal) * totalDiscount)
+        ? Math.round((g.subtotal / combinedSubtotal) * safeDiscount)
         : 0;
       const finalGroupTotal = Math.max(0, g.subtotal - shareDiscount);
       const summaryStr = g.items.map((x) => `${x.title} (x${x.quantity})`).join(', ');
@@ -2160,11 +2176,11 @@ app.get('/api/bookings', authenticateToken, async (req, res) => {
   }
 });
 
-// Create a new booking (Customers only & requires confirmed payment)
+// Create a new booking (Restricted — customer checkouts must complete through Wallet or Paystack verification)
 app.post('/api/bookings', authenticateToken, async (req, res) => {
   try {
-    if (req.user.role !== 'customer') {
-      return res.status(403).json({ error: 'Only Customer accounts can book services. Please sign in as a Customer.' });
+    if (req.user.role !== 'admin') {
+      return res.status(403).json({ error: 'Bookings must be completed through Wallet or Paystack checkout.' });
     }
     if (!isBookingPaid(req.body?.paymentStatus)) {
       return res.status(400).json({ error: 'Payment must be completed before creating a booking request.' });
@@ -2189,6 +2205,22 @@ app.put('/api/bookings/:id', authenticateToken, async (req, res) => {
     const isAdmin = req.user.role === 'admin';
     const isStaff = req.user.role === 'staff' || req.user.role === 'expert';
     const isClient = booking.clientEmail?.trim().toLowerCase() === userEmail;
+
+    if (isStaff && !isAdmin) {
+      const bStylistEmail = (booking.stylistEmail || '').trim().toLowerCase();
+      const ownsById = booking.stylistId && String(booking.stylistId) === String(req.user._id);
+      const ownsByEmail = bStylistEmail && bStylistEmail === userEmail;
+      const myFullName = `${req.user.firstname || ''} ${req.user.lastname || ''}`.trim().toLowerCase();
+      const ownsByName =
+        !booking.stylistId &&
+        !bStylistEmail &&
+        booking.stylist &&
+        myFullName &&
+        booking.stylist.trim().toLowerCase() === myFullName;
+      if (!ownsById && !ownsByEmail && !ownsByName) {
+        return res.status(403).json({ error: 'Access denied. You can only manage bookings assigned to you.' });
+      }
+    }
 
     if (!isAdmin && !isStaff && !isClient) {
       return res.status(403).json({ error: 'Unauthorized to update this booking' });
@@ -2835,8 +2867,8 @@ app.get('/api/orders', authenticateToken, async (req, res) => {
   }
 });
 
-// Get single order by ID or Tracking Number
-app.get('/api/orders/:id', async (req, res) => {
+// Get single order by ID or Tracking Number (Authenticated + Strictly Owned)
+app.get('/api/orders/:id', authenticateToken, async (req, res) => {
   try {
     const { id } = req.params;
     let order = null;
@@ -2847,13 +2879,25 @@ app.get('/api/orders/:id', async (req, res) => {
       order = await Order.findOne({ 
         $or: [
           { trackingNumber: id },
-          { trackingNumber: new RegExp('^' + id + '$', 'i') }
+          { trackingNumber: new RegExp('^' + escapeRegex(id) + '$', 'i') }
         ] 
       }).lean();
     }
     if (!order) {
       return res.status(404).json({ error: 'Order not found' });
     }
+
+    const userEmail = (req.user.email || '').trim().toLowerCase();
+    const isBuyer = (order.email || '').trim().toLowerCase() === userEmail;
+    const isOwningVendor =
+      (req.user.role === 'vendor' || req.user.role === 'food_vendor') &&
+      order.vendorId &&
+      String(order.vendorId) === String(req.user._id);
+    const isAdmin = req.user.role === 'admin';
+    if (!isBuyer && !isOwningVendor && !isAdmin) {
+      return res.status(403).json({ error: 'Access denied to this order.' });
+    }
+
     res.status(200).json(order);
   } catch (error) {
     console.error('Error fetching order by ID:', error);
@@ -2861,9 +2905,12 @@ app.get('/api/orders/:id', async (req, res) => {
   }
 });
 
-// Create a new order (requires confirmed payment)
+// Create a new order (Restricted — real orders must pass through Wallet or Paystack checkout)
 app.post('/api/orders', authenticateToken, async (req, res) => {
   try {
+    if (req.user.role !== 'admin') {
+      return res.status(403).json({ error: 'Orders must be completed through Wallet or Paystack checkout.' });
+    }
     if (!isBookingPaid(req.body?.paymentStatus)) {
       return res.status(400).json({ error: 'Payment must be completed before placing a store order.' });
     }
@@ -3089,6 +3136,13 @@ app.put('/api/orders/:id/confirm-delivery', authenticateToken, async (req, res) 
     const userEmail = (req.user.email || '').trim().toLowerCase();
     if (orderEmail !== userEmail) {
       return res.status(403).json({ error: 'You can only confirm delivery for your own orders.' });
+    }
+
+    const isVendorOrder = existing.sellerType === 'vendor' || existing.sellerType === 'food_vendor';
+    const curTrack = (existing.trackingStatus || existing.status || '').toLowerCase();
+    const isAdminDispatched = ['in transit', 'out for delivery', 'shipped', 'delivered'].includes(curTrack);
+    if (!isVendorOrder && !isAdminDispatched) {
+      return res.status(400).json({ error: 'Official store orders can be confirmed once dispatched/in transit.' });
     }
 
     const updated = await Order.findByIdAndUpdate(
@@ -4216,13 +4270,19 @@ app.post('/api/wallet/pay', authenticateToken, async (req, res) => {
       return res.status(403).json({ error: 'Only Customer accounts can book services or place store/food orders.' });
     }
 
-    // Idempotency guard for existing IDs
+    // Idempotency & server-side total guards before wallet deduction
+    let chargeAmount = amount;
     if (bookingId) {
       const existingBooking = await Booking.findById(bookingId).lean();
       if (!existingBooking) return res.status(404).json({ error: 'Booking not found' });
       if (isBookingPaid(existingBooking.paymentStatus)) {
         return res.status(400).json({ error: 'This booking has already been paid for.' });
       }
+      if (chargeAmount + 1 < Number(existingBooking.price || 0)) {
+        return res.status(400).json({ error: 'Payment amount does not match the booking total.' });
+      }
+    } else if (bookingData && Number(bookingData.price || 0) > 0 && chargeAmount + 1 < Number(bookingData.price || 0)) {
+      return res.status(400).json({ error: 'Payment amount does not match the booking total.' });
     }
     if (orderId) {
       const existingOrder = await Order.findById(orderId).lean();
@@ -4230,12 +4290,22 @@ app.post('/api/wallet/pay', authenticateToken, async (req, res) => {
       if (isBookingPaid(existingOrder.paymentStatus)) {
         return res.status(400).json({ error: 'This order has already been paid for.' });
       }
+      const ordDue = Number(existingOrder.totalPrice ?? existingOrder.price ?? 0);
+      if (chargeAmount + 1 < ordDue) {
+        return res.status(400).json({ error: 'Payment amount does not match the order total.' });
+      }
+    } else if (orderData) {
+      const { expectedTotal } = await resolveNormalizedOrderGroups(orderData);
+      if (expectedTotal <= 0 || chargeAmount + 1 < expectedTotal) {
+        return res.status(400).json({ error: `Payment amount (₦${chargeAmount.toLocaleString()}) is below the verified order total (₦${expectedTotal.toLocaleString()}).` });
+      }
+      chargeAmount = Math.max(chargeAmount, expectedTotal);
     }
 
     // Atomic balance deduction — prevents race-condition overdrafts
     const updatedUser = await User.findOneAndUpdate(
-      { _id: req.user._id, walletBalance: { $gte: amount } },
-      { $inc: { walletBalance: -amount } },
+      { _id: req.user._id, walletBalance: { $gte: chargeAmount } },
+      { $inc: { walletBalance: -chargeAmount } },
       { new: true }
     );
     if (!updatedUser) {
@@ -4279,21 +4349,22 @@ app.post('/api/wallet/pay', authenticateToken, async (req, res) => {
       }
     } catch (creationErr) {
       // Refund wallet immediately if creating the paid booking/order failed (e.g. slot collision)
-      await User.findByIdAndUpdate(req.user._id, { $inc: { walletBalance: amount } });
+      await User.findByIdAndUpdate(req.user._id, { $inc: { walletBalance: chargeAmount } });
       return res.status(creationErr.statusCode || 400).json({ error: creationErr.message || 'Payment aborted' });
     }
 
-    const txnType = finalBookingId ? 'service_payment' : 'store_purchase';
+    const isFoodWalletOrder = orderData?.orderChannel === 'food';
+    const txnType = finalBookingId ? 'service_payment' : (isFoodWalletOrder ? 'food_purchase' : 'store_purchase');
     const payTxn = new Transaction({
       userId: updatedUser._id,
       userEmail: updatedUser.email,
       userName: `${updatedUser.firstname} ${updatedUser.lastname || ''}`.trim(),
       type: txnType,
-      amount: amount,
+      amount: chargeAmount,
       direction: 'debit',
       reference: payRef,
       status: 'success',
-      description: description || (finalBookingId ? 'Wallet payment for booking' : 'Wallet payment for store order'),
+      description: description || (finalBookingId ? 'Wallet payment for booking' : isFoodWalletOrder ? 'Wallet payment for food order' : 'Wallet payment for store order'),
       metadata: {
         ...(finalBookingId ? { bookingId: finalBookingId } : {}),
         ...(finalOrderId ? { orderId: finalOrderId } : {})
@@ -4304,7 +4375,7 @@ app.post('/api/wallet/pay', authenticateToken, async (req, res) => {
     await createInAppNotification({
       userEmail: updatedUser.email,
       title: '💳 Payment Successful via Wallet!',
-      message: `Debited ₦${amount.toLocaleString()} for ${description || 'your checkout'}. Remaining Balance: ₦${newBal.toLocaleString()}`,
+      message: `Debited ₦${chargeAmount.toLocaleString()} for ${description || 'your checkout'}. Remaining Balance: ₦${newBal.toLocaleString()}`,
       type: 'order',
       orderId: finalOrderId || null
     });
@@ -4435,10 +4506,16 @@ app.post('/api/paystack/verify', authenticateToken, async (req, res) => {
     if (bookingData || bookingId) {
       let booking = null;
       if (bookingData && !bookingId) {
+        if (Number(bookingData.price || 0) > 0 && verifiedAmount + 1 < Number(bookingData.price || 0)) {
+          return res.status(400).json({ error: 'Paystack payment amount does not cover the booking total.' });
+        }
         booking = await createPaidBookingRecord(bookingData, req.user, 'paid_paystack');
       } else {
         booking = await Booking.findById(bookingId);
         if (!booking) return res.status(404).json({ error: 'Booking not found' });
+        if (Number(booking.price || 0) > 0 && verifiedAmount + 1 < Number(booking.price || 0)) {
+          return res.status(400).json({ error: 'Paystack payment amount does not cover the booking total.' });
+        }
 
         booking.paymentStatus = 'paid_paystack';
         booking.escrowStatus = 'held';
@@ -4479,14 +4556,22 @@ app.post('/api/paystack/verify', authenticateToken, async (req, res) => {
       });
     }
 
-    // 3. Store Order Payment Flow (only creates & notifies Admin after Paystack confirms success)
+    // 3. Store & Food Order Payment Flow (only creates & notifies seller after Paystack confirms success)
     if (orderData || orderId) {
       let order = null;
       if (orderData && !orderId) {
+        const { expectedTotal } = await resolveNormalizedOrderGroups(orderData);
+        if (expectedTotal <= 0 || verifiedAmount + 1 < expectedTotal) {
+          return res.status(400).json({ error: `Verified payment (₦${verifiedAmount.toLocaleString()}) does not cover the order total (₦${expectedTotal.toLocaleString()}).` });
+        }
         order = await createPaidOrderRecord(orderData, req.user, 'paid_paystack', 'paystack', reference);
       } else {
         order = await Order.findById(orderId);
         if (!order) return res.status(404).json({ error: 'Order not found' });
+        const orderDue = Number(order.totalPrice ?? order.price ?? 0);
+        if (orderDue > 0 && verifiedAmount + 1 < orderDue) {
+          return res.status(400).json({ error: 'Paystack payment amount does not cover the order total.' });
+        }
 
         order.paymentStatus = 'paid_paystack';
         order.paymentMethod = 'paystack';
@@ -4496,16 +4581,17 @@ app.post('/api/paystack/verify', authenticateToken, async (req, res) => {
         await notifyPaidOrderAlerts(order);
       }
 
+      const isFoodOrder = order?.orderChannel === 'food' || orderData?.orderChannel === 'food';
       const txn = new Transaction({
         userId: req.user._id,
         userEmail: req.user.email,
         userName: `${req.user.firstname} ${req.user.lastname || ''}`.trim(),
-        type: 'store_purchase',
+        type: isFoodOrder ? 'food_purchase' : 'store_purchase',
         amount: verifiedAmount || order.totalPrice || order.price,
         direction: 'debit',
         reference: reference,
         status: 'success',
-        description: `Store order #${order._id.toString().slice(-6).toUpperCase()} checkout`,
+        description: `${isFoodOrder ? 'Food' : 'Store'} order #${order._id.toString().slice(-6).toUpperCase()} checkout`,
         metadata: { orderId: order._id }
       });
       await txn.save();

@@ -257,6 +257,10 @@ export const Payment = () => {
 
   const handlePaystackCheckout = async (e) => {
     if (e) e.preventDefault();
+    if (!amount || amount <= 0) {
+      showToast('No valid checkout amount found. Please return to Store or Bookings.', 'error');
+      return;
+    }
 
     setSubmitting(true);
     try {
@@ -762,6 +766,30 @@ export const Payment = () => {
                 </button>
               </div>
             </div>
+          </div>
+        </div>
+      </PageContainer>
+    );
+  }
+
+  if (!amount || amount <= 0) {
+    return (
+      <PageContainer title="Secure Checkout" showBack={true}>
+        <div style={{ maxWidth: '440px', margin: '1.5rem auto', background: isDark ? '#151822' : '#ffffff', borderRadius: '24px', padding: '2rem 1.4rem', textAlign: 'center', border: isDark ? '1px solid rgba(255,255,255,0.08)' : '1px solid rgba(15,23,42,0.08)' }}>
+          <ShieldCheck size={38} color="#F5B942" style={{ marginBottom: '0.75rem' }} />
+          <h2 style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '1.25rem', fontWeight: 900, color: isDark ? '#ffffff' : '#0f172a', margin: '0 0 0.45rem' }}>
+            No Active Checkout Session
+          </h2>
+          <p style={{ fontSize: '0.84rem', color: isDark ? '#94a3b8' : '#64748b', lineHeight: 1.5, marginBottom: '1.25rem' }}>
+            Your checkout session expired or no items were selected. Pick a service, food dish, or store item to continue.
+          </p>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.6rem' }}>
+            <button type="button" onClick={() => navigate('/store', { replace: true })} className="app-btn app-btn-accent" style={{ minHeight: '44px', borderRadius: '12px', fontSize: '0.84rem' }}>
+              Beauty Store
+            </button>
+            <button type="button" onClick={() => navigate('/food-menu', { replace: true })} className="app-btn app-btn-outline" style={{ minHeight: '44px', borderRadius: '12px', fontSize: '0.84rem' }}>
+              Food Menu
+            </button>
           </div>
         </div>
       </PageContainer>
