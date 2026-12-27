@@ -102,6 +102,19 @@ export const VendorActivationGate = ({ onActivated }) => {
     if (qRef) {
       handleVerifyReference(qRef);
     }
+
+    const syncLiveActivation = async () => {
+      try {
+        const fresh = await api.getMe();
+        if (fresh && isVendorAccountActivated(fresh)) {
+          updateUser?.(fresh);
+          onActivated?.(fresh);
+        }
+      } catch (_) {}
+    };
+    syncLiveActivation();
+    window.addEventListener('focus', syncLiveActivation);
+    return () => window.removeEventListener('focus', syncLiveActivation);
   }, []);
 
   const cardBg = isDark ? '#151824' : '#ffffff';

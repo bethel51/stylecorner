@@ -641,7 +641,7 @@ export const ExpertDashboard = () => {
     }
   };
 
-  // Auto-verify if returning from Paystack redirect with reference / trxref in URL
+  // Auto-verify if returning from Paystack redirect OR if Admin granted access manually
   useEffect(() => {
     if (!isActivated) {
       const params = new URLSearchParams(window.location.search);
@@ -649,6 +649,19 @@ export const ExpertDashboard = () => {
       if (queryRef) {
         handleVerifyActivationReference(queryRef);
       }
+
+      const syncExpertActivation = async () => {
+        try {
+          const fresh = await api.getMe();
+          if (fresh?.isActivated) {
+            updateUser?.(fresh);
+            setLocalActivated(true);
+          }
+        } catch (_) {}
+      };
+      syncExpertActivation();
+      window.addEventListener('focus', syncExpertActivation);
+      return () => window.removeEventListener('focus', syncExpertActivation);
     }
   }, [isActivated]);
 

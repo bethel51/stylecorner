@@ -276,7 +276,8 @@ async function createPaidBookingRecord(rawBookingData, reqUser, paymentStatus) {
         const specActivationPaidEnough =
           matchedSpecialist.isActivated === true &&
           matchedSpecialist.isVerified === true &&
-          (matchedSpecialist.activationAmount === undefined ||
+          (matchedSpecialist.manualAccessGranted === true ||
+            matchedSpecialist.activationAmount === undefined ||
             matchedSpecialist.activationAmount === null ||
             Number(matchedSpecialist.activationAmount) === 0 ||
             Number(matchedSpecialist.activationAmount) >= 3000);
@@ -299,13 +300,14 @@ async function createPaidBookingRecord(rawBookingData, reqUser, paymentStatus) {
   if (resolvedStylistId || resolvedStylistEmail) {
     try {
       const targetSpec = resolvedStylistId
-        ? await User.findById(resolvedStylistId).select('role isActivated isVerified activationAmount avatarUrl')
-        : await User.findOne({ email: resolvedStylistEmail.toLowerCase(), role: { $in: ['staff', 'expert'] } }).select('role isActivated isVerified activationAmount avatarUrl');
+        ? await User.findById(resolvedStylistId).select('role isActivated isVerified activationAmount manualAccessGranted avatarUrl')
+        : await User.findOne({ email: resolvedStylistEmail.toLowerCase(), role: { $in: ['staff', 'expert'] } }).select('role isActivated isVerified activationAmount manualAccessGranted avatarUrl');
       if (targetSpec && (targetSpec.role === 'staff' || targetSpec.role === 'expert')) {
         const paidActivation =
           targetSpec.isActivated === true &&
           targetSpec.isVerified === true &&
-          (targetSpec.activationAmount === undefined ||
+          (targetSpec.manualAccessGranted === true ||
+            targetSpec.activationAmount === undefined ||
             targetSpec.activationAmount === null ||
             Number(targetSpec.activationAmount) === 0 ||
             Number(targetSpec.activationAmount) >= 3000);
@@ -2389,7 +2391,8 @@ app.put('/api/bookings/:id', authenticateToken, async (req, res) => {
       const hasPaidActivation =
         req.user.isActivated === true &&
         req.user.isVerified === true &&
-        (req.user.activationAmount === undefined ||
+        (req.user.manualAccessGranted === true ||
+          req.user.activationAmount === undefined ||
           req.user.activationAmount === null ||
           Number(req.user.activationAmount) === 0 ||
           Number(req.user.activationAmount) >= 3000);
