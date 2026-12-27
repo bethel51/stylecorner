@@ -23,7 +23,7 @@ export const isVendorAccountActivated = (user) => {
     (user.role === 'vendor' || user.role === 'food_vendor') &&
     user.isVerified === true &&
     user.isActivated === true &&
-    Number(user.activationAmount || 0) >= VENDOR_ACTIVATION_FEE
+    (Number(user.activationAmount || 0) >= VENDOR_ACTIVATION_FEE || user.manualAccessGranted === true)
   );
 };
 

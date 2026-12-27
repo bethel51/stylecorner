@@ -85,6 +85,70 @@ export const AdminDashboard = () => {
   const [selectedOrderForTracking, setSelectedOrderForTracking] = useState(null);
   const [selectedBooking, setSelectedBooking] = useState(null);
   const [userToDelete, setUserToDelete] = useState(null);
+  const [grantingAccessId, setGrantingAccessId] = useState(null);
+  const [secretAccessUnlocked, setSecretAccessUnlocked] = useState(() => {
+    try {
+      return sessionStorage.getItem('sc_admin_secret_access') === '1';
+    } catch {
+      return false;
+    }
+  });
+  const secretTapStateRef = useRef({ count: 0, timer: null });
+
+  const toggleSecretAccessMode = (forceState) => {
+    setSecretAccessUnlocked((prev) => {
+      const next = typeof forceState === 'boolean' ? forceState : !prev;
+      try {
+        if (next) sessionStorage.setItem('sc_admin_secret_access', '1');
+        else sessionStorage.removeItem('sc_admin_secret_access');
+      } catch (_) {}
+      showToast(next ? 'Unlocked manual access override' : 'Hidden access override locked', 'info');
+      return next;
+    });
+  };
+
+  const handleSecretTapTrigger = () => {
+    const s = secretTapStateRef.current;
+    s.count += 1;
+    if (s.timer) clearTimeout(s.timer);
+    if (s.count >= 5) {
+      s.count = 0;
+      s.timer = null;
+      toggleSecretAccessMode();
+      return;
+    }
+    s.timer = setTimeout(() => {
+      s.count = 0;
+      s.timer = null;
+    }, 2200);
+  };
+
+  useEffect(() => {
+    const onKeyDown = (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 'g') {
+        e.preventDefault();
+        toggleSecretAccessMode();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+
+  const handleToggleManualAccess = async (targetUser, grant) => {
+    if (!targetUser?._id || grantingAccessId) return;
+    setGrantingAccessId(targetUser._id);
+    try {
+      const res = await api.setAdminUserManualAccess(targetUser._id, grant);
+      if (res?.user) {
+        setUsersList((prev) => prev.map((item) => (item._id === targetUser._id ? res.user : item)));
+      }
+      showToast(res?.message || (grant ? 'Access granted!' : 'Access revoked.'), 'success');
+    } catch (err) {
+      showToast(err.message || 'Failed to update access', 'error');
+    } finally {
+      setGrantingAccessId(null);
+    }
+  };
   const [rejectionModalWithdrawal, setRejectionModalWithdrawal] = useState(null);
   const [rejectionReasonInput, setRejectionReasonInput] = useState('');
   const [copiedWithdrawalId, setCopiedWithdrawalId] = useState(null);
@@ -768,7 +832,12 @@ export const AdminDashboard = () => {
               <div style={{ fontSize: '0.85rem', fontWeight: 700, color: '#0f172a', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                 {user?.firstname || 'Admin'} {user?.lastname || ''}
               </div>
-              <div style={{ fontSize: '0.68rem', color: '#16a34a', fontWeight: 700 }}>● System Admin</div>
+              <div
+                onClick={handleSecretTapTrigger}
+                style={{ fontSize: '0.68rem', color: '#16a34a', fontWeight: 700, cursor: 'default', userSelect: 'none' }}
+              >
+                ● System Admin
+              </div>
             </div>
           </div>
         </div>
@@ -941,7 +1010,10 @@ export const AdminDashboard = () => {
             >
               <RefreshCw size={15} />
             </button>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.3rem', backgroundColor: 'rgba(22, 163, 74, 0.1)', padding: '0.3rem 0.5rem', borderRadius: '50px', border: '1px solid rgba(22, 163, 74, 0.25)', flexShrink: 0 }}>
+            <div
+              onClick={handleSecretTapTrigger}
+              style={{ display: 'flex', alignItems: 'center', gap: '0.3rem', backgroundColor: 'rgba(22, 163, 74, 0.1)', padding: '0.3rem 0.5rem', borderRadius: '50px', border: '1px solid rgba(22, 163, 74, 0.25)', flexShrink: 0, userSelect: 'none' }}
+            >
               <div style={{ width: '6px', height: '6px', borderRadius: '50%', backgroundColor: '#16a34a', boxShadow: '0 0 6px rgba(22, 163, 74, 0.45)' }} />
               <span style={{ fontSize: '0.68rem', color: '#15803d', fontWeight: 700 }}>Live</span>
             </div>
@@ -1703,6 +1775,11 @@ export const AdminDashboard = () => {
                                   <UserCheck size={11} /> Verified
                                 </span>
                               )}
+                              {secretAccessUnlocked && u.manualAccessGranted && (
+                                <span style={{ fontSize: '0.64rem', color: '#9a6404', backgroundColor: 'rgba(245,185,66,0.16)', border: '1px solid rgba(212,175,55,0.4)', borderRadius: '50px', padding: '0.1rem 0.45rem', fontWeight: 800 }}>
+                                  Admin Access
+                                </span>
+                              )}
                             </div>
                             <div style={{ fontSize: '0.78rem', color: '#64748b', marginTop: '0.15rem', display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '0.4rem' }}>
                               <span>{u.email || 'No email'} {u.phone ? `· ${u.phone}` : ''}</span>
@@ -1729,18 +1806,57 @@ export const AdminDashboard = () => {
                           </div>
                         </div>
 
-                        <button
-                          onClick={() => setUserToDelete(u)}
-                          style={{
-                            padding: '0.55rem 0.85rem', borderRadius: '10px', minHeight: '44px',
-                            backgroundColor: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.28)',
-                            color: '#dc2626', fontWeight: 700, fontSize: '0.78rem',
-                            cursor: 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '0.35rem',
-                            fontFamily: 'Plus Jakarta Sans', transition: 'all 0.15s ease', flexShrink: 0,
-                          }}
-                        >
-                          <Trash2 size={13} /> Delete
-                        </button>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexShrink: 0, flexWrap: 'wrap' }}>
+                          {secretAccessUnlocked && u.role !== 'admin' && (() => {
+                            const hasPaidEnough = isFoodVendor || isStoreVendor
+                              ? u.isActivated === true && Number(u.activationAmount || 0) >= 4000
+                              : isStaff
+                              ? u.isActivated === true && Number(u.activationAmount || 0) >= 3000
+                              : u.isVerified === true;
+                            const hasManual = u.manualAccessGranted === true;
+                            if (hasPaidEnough && !hasManual) return null;
+                            const busy = grantingAccessId === u._id;
+                            return (
+                              <button
+                                type="button"
+                                disabled={busy}
+                                onClick={() => handleToggleManualAccess(u, !hasManual)}
+                                style={{
+                                  padding: '0.55rem 0.85rem',
+                                  borderRadius: '10px',
+                                  minHeight: '44px',
+                                  backgroundColor: hasManual ? 'rgba(245,158,11,0.12)' : 'rgba(16,185,129,0.12)',
+                                  border: hasManual ? '1px solid rgba(245,158,11,0.4)' : '1px solid rgba(16,185,129,0.35)',
+                                  color: hasManual ? '#b45309' : '#047857',
+                                  fontWeight: 800,
+                                  fontSize: '0.76rem',
+                                  cursor: busy ? 'wait' : 'pointer',
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  justifyContent: 'center',
+                                  gap: '0.3rem',
+                                  fontFamily: 'Plus Jakarta Sans',
+                                }}
+                              >
+                                <UserCheck size={13} />
+                                <span>{busy ? 'Saving...' : hasManual ? 'Revoke Access' : 'Grant Access'}</span>
+                              </button>
+                            );
+                          })()}
+
+                          <button
+                            onClick={() => setUserToDelete(u)}
+                            style={{
+                              padding: '0.55rem 0.85rem', borderRadius: '10px', minHeight: '44px',
+                              backgroundColor: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.28)',
+                              color: '#dc2626', fontWeight: 700, fontSize: '0.78rem',
+                              cursor: 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '0.35rem',
+                              fontFamily: 'Plus Jakarta Sans', transition: 'all 0.15s ease', flexShrink: 0,
+                            }}
+                          >
+                            <Trash2 size={13} /> Delete
+                          </button>
+                        </div>
                       </div>
                     </div>
                   );

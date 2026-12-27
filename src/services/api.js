@@ -496,6 +496,17 @@ export const api = {
     return data;
   },
 
+  setAdminUserManualAccess: async (userId, grant = true) => {
+    const res = await fetchWithTimeout(`${API_BASE}/admin/users/${encodeURIComponent(userId)}/manual-access`, {
+      method: 'PUT',
+      headers: getAuthHeaders(),
+      body: JSON.stringify({ grant }),
+    });
+    const data = await safeJson(res);
+    if (!res.ok) throw new Error(data?.error || 'Failed to update manual access');
+    return data;
+  },
+
   deleteAdminUser: async (userId) => {
     const res = await fetchWithTimeout(`${API_BASE}/admin/users/${userId}`, {
       method: 'DELETE',

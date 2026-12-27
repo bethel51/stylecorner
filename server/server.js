@@ -372,11 +372,11 @@ async function createPaidBookingRecord(rawBookingData, reqUser, paymentStatus) {
 
 function isVendorActivatedUser(u) {
   if (!u) return false;
+  if (u.role !== 'vendor' && u.role !== 'food_vendor') return false;
   return (
-    (u.role === 'vendor' || u.role === 'food_vendor') &&
     u.isVerified === true &&
     u.isActivated === true &&
-    Number(u.activationAmount || 0) >= 4000
+    (Number(u.activationAmount || 0) >= 4000 || u.manualAccessGranted === true)
   );
 }
 
@@ -1523,6 +1523,67 @@ app.get('/api/admin/users', authenticateAdmin, async (req, res) => {
   }
 });
 
+// Admin: Hidden Manual Access Override (grant/revoke platform access without payment)
+app.put('/api/admin/users/:id/manual-access', authenticateAdmin, async (req, res) => {
+  try {
+    const { grant = true } = req.body || {};
+    const targetUser = await User.findById(req.params.id);
+    if (!targetUser) return res.status(404).json({ error: 'User not found' });
+    if (targetUser.role === 'admin') {
+      return res.status(400).json({ error: 'Admin accounts cannot be modified here.' });
+    }
+
+    if (grant) {
+      targetUser.isVerified = true;
+      targetUser.isActivated = true;
+      targetUser.manualAccessGranted = true;
+      targetUser.manualAccessGrantedAt = new Date();
+      targetUser.otpCode = undefined;
+      targetUser.otpExpiresAt = undefined;
+    } else {
+      targetUser.manualAccessGranted = false;
+      targetUser.manualAccessGrantedAt = undefined;
+      const requiredFee =
+        targetUser.role === 'vendor' || targetUser.role === 'food_vendor'
+          ? 4000
+          : targetUser.role === 'staff' || targetUser.role === 'expert'
+          ? 3000
+          : 0;
+      const hasPaidFee =
+        Number(targetUser.activationAmount || 0) >= requiredFee && Boolean(targetUser.activationReference);
+      if (requiredFee > 0 && !hasPaidFee) {
+        targetUser.isActivated = false;
+      }
+    }
+
+    await targetUser.save();
+
+    if (grant && targetUser.email) {
+      await createInAppNotification({
+        userEmail: targetUser.email,
+        title: '✨ Account Access Enabled!',
+        message: `Your StyleCorner ${targetUser.role === 'food_vendor' ? 'Food Vendor' : targetUser.role === 'vendor' ? 'Store Vendor' : targetUser.role === 'staff' || targetUser.role === 'expert' ? 'Expert' : 'Customer'} account access is now active.`,
+        type: 'system',
+      });
+    }
+
+    const safeUser = targetUser.toObject();
+    delete safeUser.password;
+    delete safeUser.otpCode;
+    delete safeUser.otpExpiresAt;
+    res.status(200).json({
+      success: true,
+      message: grant
+        ? `Full access granted to ${safeUser.businessName || safeUser.firstname || safeUser.email}.`
+        : `Manual access revoked for ${safeUser.businessName || safeUser.firstname || safeUser.email}.`,
+      user: safeUser,
+    });
+  } catch (error) {
+    console.error('Admin manual access override error:', error);
+    res.status(500).json({ error: 'Failed to update user access' });
+  }
+});
+
 // Admin: Delete user account by ID
 app.delete('/api/admin/users/:id', authenticateAdmin, async (req, res) => {
   try {
@@ -1558,13 +1619,14 @@ app.post('/api/admin/delete-user-by-email', authenticateAdmin, async (req, res) 
   }
 });
 
-// Reusable Mongoose filter for verified & ₦3,000-activated experts
+// Reusable Mongoose filter for verified & ₦3,000-activated (or admin-granted) experts
 const ACTIVATED_EXPERT_QUERY = {
   role: { $in: ['staff', 'expert'] },
   isVerified: true,
   isActivated: true,
   $or: [
     { activationAmount: { $gte: 3000 } },
+    { manualAccessGranted: true },
     { activationAmount: { $exists: false } },
     { activationAmount: 0 },
     { activationAmount: null }
@@ -1787,7 +1849,7 @@ app.post('/api/vendors/activate', authenticateToken, async (req, res) => {
       return res.status(403).json({ error: 'Only vendor or food vendor accounts can activate here.' });
     }
 
-    if (req.user.isActivated && Number(req.user.activationAmount || 0) >= 4000) {
+    if (req.user.isActivated && (Number(req.user.activationAmount || 0) >= 4000 || req.user.manualAccessGranted)) {
       return res.status(400).json({ error: 'Your vendor account is already activated.' });
     }
 
@@ -1901,6 +1963,7 @@ app.post('/api/ai/match-specialist', async (req, res) => {
       isActivated: true,
       $or: [
         { activationAmount: { $gte: 3000 } },
+        { manualAccessGranted: true },
         { activationAmount: { $exists: false } },
         { activationAmount: 0 },
         { activationAmount: null }
@@ -3608,7 +3671,7 @@ app.get('/api/products', async (req, res) => {
       role: 'vendor',
       isVerified: true,
       isActivated: true,
-      activationAmount: { $gte: 4000 }
+      $or: [{ activationAmount: { $gte: 4000 } }, { manualAccessGranted: true }]
     }).select('_id businessName firstname lastname state businessAddress address location phone').lean();
 
     const activeVendorMap = new Map(activeVendors.map((v) => [String(v._id), v]));
@@ -3751,7 +3814,7 @@ app.get('/api/vendors', async (req, res) => {
       role: { $in: ['vendor', 'food_vendor'] },
       isVerified: true,
       isActivated: true,
-      activationAmount: { $gte: 4000 }
+      $or: [{ activationAmount: { $gte: 4000 } }, { manualAccessGranted: true }]
     }).select('-password -otpCode -otpExpiresAt').sort({ createdAt: -1 }).lean();
 
     const vendorIds = vendors.map((v) => v._id);
@@ -3956,7 +4019,7 @@ app.get('/api/food-items', async (req, res) => {
       role: 'food_vendor',
       isVerified: true,
       isActivated: true,
-      activationAmount: { $gte: 4000 }
+      $or: [{ activationAmount: { $gte: 4000 } }, { manualAccessGranted: true }]
     }).select('_id businessName firstname lastname state businessAddress address location phone').lean();
 
     if (!activeFoodVendors || activeFoodVendors.length === 0) {
