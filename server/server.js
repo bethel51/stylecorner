@@ -36,7 +36,7 @@ const PAYSTACK_SECRET_KEY = (process.env.PAYSTACK_SECRET_KEY || '').trim();
 const PAYSTACK_PUBLIC_KEY = (process.env.PAYSTACK_PUBLIC_KEY || '').trim();
 const VAPID_PUBLIC_KEY = (process.env.VAPID_PUBLIC_KEY || process.env.VITE_VAPID_PUBLIC_KEY || '').trim();
 const VAPID_PRIVATE_KEY = (process.env.VAPID_PRIVATE_KEY || '').trim();
-const VAPID_SUBJECT = (process.env.VAPID_SUBJECT || 'mailto:concierge@stylecorner.world').trim();
+const VAPID_SUBJECT = (process.env.VAPID_SUBJECT || 'mailto:1ststylecorner@gmail.com').trim();
 const isWebPushConfigured = Boolean(VAPID_PUBLIC_KEY && VAPID_PRIVATE_KEY);
 
 if (isWebPushConfigured) {
