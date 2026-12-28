@@ -507,6 +507,17 @@ export const api = {
     return data;
   },
 
+  setAdminUserCoraAccess: async (userId, grant = true, days = 30) => {
+    const res = await fetchWithTimeout(`${API_BASE}/admin/users/${encodeURIComponent(userId)}/manual-cora`, {
+      method: 'PUT',
+      headers: getAuthHeaders(),
+      body: JSON.stringify({ grant, days }),
+    });
+    const data = await safeJson(res);
+    if (!res.ok) throw new Error(data?.error || 'Failed to update CORA access');
+    return data;
+  },
+
   deleteAdminUser: async (userId) => {
     const res = await fetchWithTimeout(`${API_BASE}/admin/users/${userId}`, {
       method: 'DELETE',
@@ -533,7 +544,7 @@ export const api = {
       if (cached) {
         try {
           return JSON.parse(cached);
-        } catch (e) {}
+        } catch (e) { }
       }
       throw err;
     }
@@ -1020,11 +1031,11 @@ export const api = {
     return data;
   },
 
-  askAssistant: async (prompt) => {
+  askAssistant: async (prompt, history = []) => {
     const res = await fetchWithTimeout(`${API_BASE}/assistant/ask`, {
       method: 'POST',
       headers: getAuthHeaders(),
-      body: JSON.stringify({ prompt }),
+      body: JSON.stringify({ prompt, history }),
     });
     const data = await safeJson(res);
     if (!res.ok) {
@@ -1034,6 +1045,17 @@ export const api = {
       err.assistantStatus = data?.status;
       throw err;
     }
+    return data;
+  },
+
+  submitAssistantSupport: async (subject, message) => {
+    const res = await fetchWithTimeout(`${API_BASE}/assistant/support`, {
+      method: 'POST',
+      headers: getAuthHeaders(),
+      body: JSON.stringify({ subject, message }),
+    });
+    const data = await safeJson(res);
+    if (!res.ok) throw new Error(data?.error || 'Could not submit concierge support request');
     return data;
   },
 };

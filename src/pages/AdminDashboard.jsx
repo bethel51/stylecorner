@@ -87,6 +87,7 @@ export const AdminDashboard = () => {
   const [selectedBooking, setSelectedBooking] = useState(null);
   const [userToDelete, setUserToDelete] = useState(null);
   const [grantingAccessId, setGrantingAccessId] = useState(null);
+  const [grantingCoraId, setGrantingCoraId] = useState(null);
   const [secretAccessUnlocked, setSecretAccessUnlocked] = useState(() => {
     try {
       return sessionStorage.getItem('sc_admin_secret_access') === '1';
@@ -148,6 +149,22 @@ export const AdminDashboard = () => {
       showToast(err.message || 'Failed to update access', 'error');
     } finally {
       setGrantingAccessId(null);
+    }
+  };
+
+  const handleToggleManualCora = async (targetUser, grant) => {
+    if (!targetUser?._id || grantingCoraId) return;
+    setGrantingCoraId(targetUser._id);
+    try {
+      const res = await api.setAdminUserCoraAccess(targetUser._id, grant, 30);
+      if (res?.user) {
+        setUsersList((prev) => prev.map((item) => (item._id === targetUser._id ? res.user : item)));
+      }
+      showToast(res?.message || (grant ? 'CORA activated for 30 days!' : 'CORA access revoked.'), 'success');
+    } catch (err) {
+      showToast(err.message || 'Failed to update CORA access', 'error');
+    } finally {
+      setGrantingCoraId(null);
     }
   };
   const [rejectionModalWithdrawal, setRejectionModalWithdrawal] = useState(null);
@@ -1786,8 +1803,8 @@ export const AdminDashboard = () => {
                   </div>
                   <div style={{ fontSize: '0.72rem', color: secretAccessUnlocked ? '#cbd5e1' : '#64748b' }}>
                     {secretAccessUnlocked
-                      ? 'Active — tap "Grant Access" on any unpaid or unverified user card below.'
-                      : 'Hidden extra tool — turn on to activate unpaid experts, store vendors, food vendors, or customers.'}
+                      ? 'Active — tap "Grant Access" or "Activate CORA (30d)" on any user card below.'
+                      : 'Hidden extra tool — turn on to activate unpaid accounts or manually grant 30-day CORA access.'}
                   </div>
                 </div>
                 <button
@@ -1891,6 +1908,29 @@ export const AdminDashboard = () => {
                                   {u.isActivated ? (u.manualAccessGranted ? 'Activated (Free Access)' : 'Paid & Activated') : 'Unpaid / Locked'}
                                 </span>
                               )}
+                              {(() => {
+                                const coraSub = u.assistantSubscription || {};
+                                const coraExp = coraSub.expiresAt ? new Date(coraSub.expiresAt).getTime() : 0;
+                                const coraActive = Boolean(coraSub.active && coraExp > Date.now());
+                                if (!coraActive) return null;
+                                return (
+                                  <span style={{
+                                    fontSize: '0.64rem',
+                                    borderRadius: '50px',
+                                    padding: '0.1rem 0.45rem',
+                                    fontWeight: 800,
+                                    color: '#9a6404',
+                                    backgroundColor: 'rgba(245,185,66,0.16)',
+                                    border: '1px solid rgba(212,175,55,0.4)',
+                                    display: 'inline-flex',
+                                    alignItems: 'center',
+                                    gap: '0.25rem',
+                                  }}>
+                                    <Sparkles size={10} />
+                                    {String(coraSub.lastReference || '').startsWith('ADMIN-CORA-') ? 'CORA (Admin Free)' : 'CORA Active'}
+                                  </span>
+                                );
+                              })()}
                             </div>
                             <div style={{ fontSize: '0.78rem', color: '#64748b', marginTop: '0.15rem', display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '0.4rem' }}>
                               <span>{u.email || 'No email'} {u.phone ? `· ${u.phone}` : ''}</span>
@@ -1925,33 +1965,64 @@ export const AdminDashboard = () => {
                               ? u.isActivated === true && Number(u.activationAmount || 0) >= 3000
                               : u.isVerified === true;
                             const hasManual = u.manualAccessGranted === true;
-                            if (hasPaidEnough && !hasManual) return null;
                             const busy = grantingAccessId === u._id;
+                            const coraSub = u.assistantSubscription || {};
+                            const coraExp = coraSub.expiresAt ? new Date(coraSub.expiresAt).getTime() : 0;
+                            const coraActive = Boolean(coraSub.active && coraExp > Date.now());
+                            const busyCora = grantingCoraId === u._id;
                             return (
-                              <button
-                                type="button"
-                                disabled={busy}
-                                onClick={() => handleToggleManualAccess(u, !hasManual)}
-                                style={{
-                                  padding: '0.55rem 0.85rem',
-                                  borderRadius: '10px',
-                                  minHeight: '44px',
-                                  backgroundColor: hasManual ? 'rgba(245,158,11,0.12)' : 'rgba(16,185,129,0.12)',
-                                  border: hasManual ? '1px solid rgba(245,158,11,0.4)' : '1px solid rgba(16,185,129,0.35)',
-                                  color: hasManual ? '#b45309' : '#047857',
-                                  fontWeight: 800,
-                                  fontSize: '0.76rem',
-                                  cursor: busy ? 'wait' : 'pointer',
-                                  display: 'inline-flex',
-                                  alignItems: 'center',
-                                  justifyContent: 'center',
-                                  gap: '0.3rem',
-                                  fontFamily: 'Plus Jakarta Sans',
-                                }}
-                              >
-                                <UserCheck size={13} />
-                                <span>{busy ? 'Saving...' : hasManual ? 'Revoke Access' : 'Grant Access'}</span>
-                              </button>
+                              <>
+                                {(!hasPaidEnough || hasManual) && (
+                                  <button
+                                    type="button"
+                                    disabled={busy}
+                                    onClick={() => handleToggleManualAccess(u, !hasManual)}
+                                    style={{
+                                      padding: '0.55rem 0.85rem',
+                                      borderRadius: '10px',
+                                      minHeight: '44px',
+                                      backgroundColor: hasManual ? 'rgba(245,158,11,0.12)' : 'rgba(16,185,129,0.12)',
+                                      border: hasManual ? '1px solid rgba(245,158,11,0.4)' : '1px solid rgba(16,185,129,0.35)',
+                                      color: hasManual ? '#b45309' : '#047857',
+                                      fontWeight: 800,
+                                      fontSize: '0.76rem',
+                                      cursor: busy ? 'wait' : 'pointer',
+                                      display: 'inline-flex',
+                                      alignItems: 'center',
+                                      justifyContent: 'center',
+                                      gap: '0.3rem',
+                                      fontFamily: 'Plus Jakarta Sans',
+                                    }}
+                                  >
+                                    <UserCheck size={13} />
+                                    <span>{busy ? 'Saving...' : hasManual ? 'Revoke Access' : 'Grant Access'}</span>
+                                  </button>
+                                )}
+                                <button
+                                  type="button"
+                                  disabled={busyCora}
+                                  onClick={() => handleToggleManualCora(u, !coraActive)}
+                                  style={{
+                                    padding: '0.55rem 0.85rem',
+                                    borderRadius: '10px',
+                                    minHeight: '44px',
+                                    backgroundColor: coraActive ? 'rgba(245,158,11,0.12)' : 'rgba(212,175,55,0.14)',
+                                    border: coraActive ? '1px solid rgba(245,158,11,0.4)' : '1px solid rgba(212,175,55,0.45)',
+                                    color: '#9a6404',
+                                    fontWeight: 800,
+                                    fontSize: '0.76rem',
+                                    cursor: busyCora ? 'wait' : 'pointer',
+                                    display: 'inline-flex',
+                                    alignItems: 'center',
+                                    justifyContent: 'center',
+                                    gap: '0.3rem',
+                                    fontFamily: 'Plus Jakarta Sans',
+                                  }}
+                                >
+                                  <Sparkles size={13} />
+                                  <span>{busyCora ? 'Saving...' : coraActive ? 'Revoke CORA' : 'Activate CORA (30d)'}</span>
+                                </button>
+                              </>
                             );
                           })()}
 

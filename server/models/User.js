@@ -70,6 +70,14 @@ const userSchema = new mongoose.Schema({
       }
     ]
   },
+  coraPreferences: {
+    favoriteServices: [{ type: String }],
+    preferredArea: { type: String, default: '' },
+    budgetRange: { type: String, default: '' },
+    styleNotes: [{ type: String }],
+    lastIntent: { type: String, default: '' },
+    updatedAt: { type: Date },
+  },
   createdAt: { type: Date, default: Date.now }
 });
 

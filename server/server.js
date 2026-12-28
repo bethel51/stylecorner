@@ -1730,6 +1730,94 @@ app.put('/api/admin/users/:id/manual-access', authenticateAdmin, async (req, res
   }
 });
 
+// Admin: Hidden Manual CORA Personal Assistant Override (grant/revoke 30-day CORA without payment)
+app.put('/api/admin/users/:id/manual-cora', authenticateAdmin, async (req, res) => {
+  try {
+    const { grant = true, days = 30 } = req.body || {};
+    const targetUser = await User.findById(req.params.id);
+    if (!targetUser) return res.status(404).json({ error: 'User not found' });
+    if (targetUser.role === 'admin') {
+      return res.status(400).json({ error: 'Admin accounts cannot be modified here.' });
+    }
+
+    const existingSub = targetUser.assistantSubscription || {};
+    const existingHistory = Array.isArray(existingSub.history) ? existingSub.history : [];
+
+    if (grant) {
+      const durationDays = Math.max(1, Math.min(365, Number(days) || 30));
+      const now = new Date();
+      const expiresAt = new Date(now.getTime() + durationDays * 24 * 60 * 60 * 1000);
+      const ref = `ADMIN-CORA-${Date.now()}`;
+
+      targetUser.assistantSubscription = {
+        active: true,
+        plan: 'monthly_5200_ngn',
+        priceNgn: ASSISTANT_MONTHLY_PRICE_NGN,
+        currency: 'NGN',
+        startedAt: now,
+        expiresAt,
+        deactivatedAt: undefined,
+        lastReference: ref,
+        history: [
+          ...existingHistory.slice(-11),
+          {
+            reference: ref,
+            priceNgn: ASSISTANT_MONTHLY_PRICE_NGN,
+            currency: 'NGN',
+            startedAt: now,
+            expiresAt,
+          },
+        ],
+      };
+    } else {
+      targetUser.assistantSubscription = {
+        ...existingSub,
+        active: false,
+        deactivatedAt: new Date(),
+        expiresAt: new Date(Date.now() - 1000),
+        history: existingHistory,
+      };
+    }
+
+    await targetUser.save();
+
+    if (grant && targetUser.email) {
+      const expText = targetUser.assistantSubscription.expiresAt.toLocaleDateString('en-US', {
+        month: 'short',
+        day: 'numeric',
+        year: 'numeric',
+      });
+      await createInAppNotification({
+        userEmail: targetUser.email,
+        title: 'CORA Personal Assistant Activated! ✨',
+        message: `Admin concierge has activated your CORA Personal Assistant for 30 days (active until ${expText}).`,
+        type: 'system',
+      });
+      await sendNotificationSafe(
+        targetUser.email,
+        'CORA Personal Assistant Activated by Admin (30 Days) ✨',
+        `Hi ${targetUser.firstname || 'Member'},\n\nGreat news! Your StyleCorner CORA Personal Assistant has been manually activated for 30 days (until ${expText}).\n\nOpen your dashboard to start chatting with CORA!\n\nWarm regards,\nStyleCorner Atelier`
+      );
+    }
+
+    const safeUser = targetUser.toObject();
+    delete safeUser.password;
+    delete safeUser.otpCode;
+    delete safeUser.otpExpiresAt;
+
+    res.status(200).json({
+      success: true,
+      message: grant
+        ? `CORA activated for 30 days for ${safeUser.businessName || safeUser.firstname || safeUser.email}.`
+        : `CORA access revoked for ${safeUser.businessName || safeUser.firstname || safeUser.email}.`,
+      user: safeUser,
+    });
+  } catch (error) {
+    console.error('Admin manual CORA activation error:', error);
+    res.status(500).json({ error: 'Failed to update CORA activation' });
+  }
+});
+
 // Admin: Delete user account by ID
 app.delete('/api/admin/users/:id', authenticateAdmin, async (req, res) => {
   try {
@@ -6060,6 +6148,7 @@ app.get('/api/assistant/diagnostics', authenticateToken, async (req, res) => {
       walletFormatted: diag.walletFormatted,
       nextPayoutWindow: diag.windowInfo?.nextThirdFriday || '3rd Friday',
       payoutWindowOpen: Boolean(diag.windowInfo?.isOpen),
+      preferences: user.coraPreferences || null,
       status: statusPayload,
     });
   } catch (err) {
@@ -6068,10 +6157,261 @@ app.get('/api/assistant/diagnostics', authenticateToken, async (req, res) => {
   }
 });
 
-// Tailored Conversational CORA Q&A + Task Helper (Strictly gated by active 30-day ₦5,200/mo subscription)
+// Shared Service, Area & Support Intelligence Tables for CORA Concierge
+const CORA_SPECIALTIES = [
+  { label: 'Hair Stylist', keywords: ['hair stylist', 'hairstylist', 'hair', 'braid', 'braider', 'knotless', 'locs', 'weave', 'wig', 'cornrow', 'silk press', 'dread', 'twist'], serviceQuery: 'Braids' },
+  { label: 'Barber', keywords: ['barber', 'haircut', 'fade', 'lineup', 'line-up', 'beard', 'shave', 'trim', 'clipper', 'cut'], serviceQuery: 'Barber' },
+  { label: 'Nail Tech', keywords: ['nail tech', 'nail technician', 'nail', 'nails', 'manicure', 'pedicure', 'acrylic', 'gel', 'polygel'], serviceQuery: 'Nails' },
+  { label: 'Makeup Artist', keywords: ['makeup', 'mua', 'bridal', 'glam', 'beat', 'contour', 'brow', 'brows', 'facebeat'], serviceQuery: 'Makeup' },
+  { label: 'Lash Tech', keywords: ['lash', 'lashes', 'mink', 'hybrid', 'volume', 'eyelash'], serviceQuery: 'Lashes' },
+  { label: 'Tailor', keywords: ['tailor', 'sew', 'sewing', 'bespoke', 'asoebi', 'alteration', 'seamstress', 'agbada', 'outfit', 'fashion designer'], serviceQuery: 'Tailoring' },
+  { label: 'Food & Snacks', keywords: ['food', 'meal', 'hungry', 'rice', 'jollof', 'snack', 'chops', 'grill', 'shawarma', 'eat', 'kitchen', 'suya', 'lunch', 'dinner', 'breakfast', 'restaurant'], serviceQuery: 'Food', isFood: true },
+];
+
+const CORA_AREAS = [
+  'Lagos', 'Abuja', 'Ibadan', 'Port Harcourt', 'Lekki', 'Ikeja', 'Ikoyi', 'Victoria Island',
+  'Yaba', 'Surulere', 'Ajah', 'Gwarinpa', 'Wuse', 'Maitama', 'Enugu', 'Kano', 'Benin',
+  'Abeokuta', 'Akure', 'Asaba', 'Warri', 'Calabar', 'Ilorin', 'Owerri', 'Uyo', 'Jos',
+  'Kaduna', 'Leadcity', 'Bodija', 'Ogun', 'Oyo', 'Rivers', 'FCT',
+];
+
+const CORA_NAV_ROUTES = [
+  { keys: ['my booking', 'bookings', 'qr pass', 'check-in pass', 'checkin pass'], label: 'Open My Bookings', path: '/my-bookings', desc: 'view booking status, QR Check-In Pass, receipts, or cancel a pending booking' },
+  { keys: ['order tracking', 'track order', 'delivery', 'shipping'], label: 'Track Orders', path: '/order-tracking', desc: 'follow live delivery milestones from dispatch to doorstep' },
+  { keys: ['wallet', 'balance', 'deposit', 'fund wallet', 'cashback'], label: 'Open Wallet', path: '/wallet', desc: 'inspect your Naira balance, transaction history, or deposit funds' },
+  { keys: ['withdraw', 'payout', '3rd friday', 'third friday', 'bank account', 'nuban'], label: 'Open Withdrawals', path: '/withdraw', desc: 'view your withdrawable balance and 3rd-Friday Nigerian bank payout window' },
+  { keys: ['ai matcher', 'ai stylist', 'smart match', 'quiz'], label: 'Open AI Stylist Finder', path: '/ai-matcher', desc: 'get matched instantly with verified experts near your state and address' },
+  { keys: ['experts list', 'browse experts', 'all experts', 'specialists'], label: 'Browse Verified Experts', path: '/experts', desc: 'explore all activated barbers, hair stylists, nail techs, makeup artists, lash techs, and tailors' },
+  { keys: ['food menu', 'dishes', 'order food', 'meals'], label: 'Open Food Menu', path: '/food-menu', desc: 'browse hot dishes, grills, snacks & small chops from verified kitchens' },
+  { keys: ['vendors', 'kitchens', 'restaurants'], label: 'Browse Vendors & Food', path: '/vendors', desc: 'discover verified Store Vendors and Food Vendors' },
+  { keys: ['store', 'shop', 'products', 'buy items'], label: 'Open Store', path: '/store', desc: 'shop curated grooming, beauty & care essentials' },
+  { keys: ['profile', 'address', 'avatar', 'change password'], label: 'Open My Profile', path: '/profile', desc: 'update your name, photo, state, street address, or account settings' },
+  { keys: ['notification', 'alerts'], label: 'View Notifications', path: '/notifications', desc: 'check booking confirmations, escrow alerts, and support updates' },
+  { keys: ['contact', 'concierge', 'email support'], label: 'Contact Concierge', path: '/contact', desc: 'reach our StyleCorner human support team directly' },
+];
+
+const extractAreaFromText = (text = '') => {
+  const lower = String(text).toLowerCase();
+  const known = CORA_AREAS.find((a) => lower.includes(a.toLowerCase()));
+  if (known) return known;
+
+  const prepMatch = String(text).match(/\b(?:in|around|near|at)\s+([A-Za-z][A-Za-z\s-]{2,24})/i);
+  if (prepMatch && prepMatch[1]) {
+    const candidate = prepMatch[1].trim().replace(/[?.!,]+$/, '');
+    const stopWords = ['the app', 'this app', 'stylecorner', 'nigeria', 'my area', 'town', 'city', 'state', 'general', 'my dashboard', 'mind'];
+    if (candidate.length >= 3 && !stopWords.includes(candidate.toLowerCase())) {
+      return candidate;
+    }
+  }
+  return '';
+};
+
+const extractBudgetCapNgn = (text = '') => {
+  const lower = String(text).toLowerCase();
+  const underMatch = lower.match(/(?:under|below|less than|max|budget of|₦|ngn)\s*([\d,]{3,7})/i);
+  if (underMatch && underMatch[1]) {
+    const parsed = Number(underMatch[1].replace(/,/g, ''));
+    if (Number.isFinite(parsed) && parsed >= 500) return parsed;
+  }
+  return 0;
+};
+
+async function extractAndSaveCoraPreferences(user, cleanPrompt) {
+  const q = cleanPrompt.toLowerCase();
+  const existing = user.coraPreferences || {};
+  const favoriteServices = Array.isArray(existing.favoriteServices) ? [...existing.favoriteServices] : [];
+  const styleNotes = Array.isArray(existing.styleNotes) ? [...existing.styleNotes] : [];
+  let preferredArea = existing.preferredArea || '';
+  let budgetRange = existing.budgetRange || '';
+  const newlyRemembered = [];
+  let dirty = false;
+
+  for (const spec of CORA_SPECIALTIES) {
+    if (spec.keywords.some((kw) => q.includes(kw))) {
+      if (!favoriteServices.includes(spec.label)) {
+        favoriteServices.unshift(spec.label);
+        newlyRemembered.push(spec.label);
+        dirty = true;
+      }
+    }
+  }
+
+  const detectedArea = extractAreaFromText(cleanPrompt);
+  if (detectedArea && detectedArea.toLowerCase() !== preferredArea.toLowerCase()) {
+    preferredArea = detectedArea;
+    newlyRemembered.push(`area: ${detectedArea}`);
+    dirty = true;
+  }
+
+  if (/\b(budget|cheap|affordable|low price|economical)\b/i.test(q) && budgetRange !== 'budget') {
+    budgetRange = 'budget';
+    newlyRemembered.push('budget-friendly picks');
+    dirty = true;
+  } else if (/\b(luxury|premium|vip|high end|executive)\b/i.test(q) && budgetRange !== 'luxury') {
+    budgetRange = 'luxury';
+    newlyRemembered.push('premium studios');
+    dirty = true;
+  }
+
+  if (/\b(remember|save my preference|keep in mind|i prefer|my favorite|i always like|always book)\b/i.test(q)) {
+    const cleanedNote = cleanPrompt.replace(/^(please\s+)?(remember|save my preference|keep in mind)\s*(that)?\s*/i, '').trim();
+    if (cleanedNote.length >= 4 && cleanedNote.length <= 140 && !styleNotes.includes(cleanedNote)) {
+      styleNotes.unshift(cleanedNote);
+      newlyRemembered.push(`"${cleanedNote}"`);
+      dirty = true;
+    }
+  }
+
+  if (dirty) {
+    user.coraPreferences = {
+      favoriteServices: favoriteServices.slice(0, 5),
+      preferredArea,
+      budgetRange,
+      styleNotes: styleNotes.slice(0, 6),
+      lastIntent: cleanPrompt.slice(0, 100),
+      updatedAt: new Date(),
+    };
+    await user.save().catch(() => {});
+  }
+
+  return {
+    prefs: user.coraPreferences || existing,
+    newlyRemembered,
+  };
+}
+
+function getLowestServicePrice(doc) {
+  const prices = (doc.services || [])
+    .map((s) => Number(String(s.price || '').replace(/[^\d.]/g, '')))
+    .filter((n) => Number.isFinite(n) && n > 0);
+  if (prices.length === 0) return { startingPrice: 0, startingService: (doc.services?.[0]?.name || doc.specialties?.[0] || 'Signature Service') };
+  const minPrice = Math.min(...prices);
+  const matching = (doc.services || []).find((s) => Number(String(s.price || '').replace(/[^\d.]/g, '')) === minPrice);
+  return {
+    startingPrice: minPrice,
+    startingService: matching?.name || doc.specialties?.[0] || 'Signature Service',
+  };
+}
+
+async function discoverVerifiedExpertsForCora({ query, user, desiredSpecialties = [], desiredArea = '', budgetCapNgn = 0 }) {
+  const experts = await User.find(ACTIVATED_EXPERT_QUERY).select('-password -otpCode -otpExpiresAt').lean();
+  const prefs = user.coraPreferences || {};
+  const fallbackArea = (desiredArea || prefs.preferredArea || user.state || user.city || user.location || user.address || '').toLowerCase();
+  const lowerQ = String(query || '').toLowerCase();
+
+  const scored = experts.map((exp) => {
+    const fullName = exp.businessName || `${exp.firstname || ''} ${exp.lastname || ''}`.trim() || 'Verified Expert';
+    const expText = [
+      fullName,
+      exp.title || '',
+      exp.bio || '',
+      ...(exp.specialties || []),
+      ...(exp.services || []).map((s) => s.name || ''),
+    ]
+      .join(' ')
+      .toLowerCase();
+
+    const locText = [exp.state, exp.lga, exp.businessAddress, exp.address, exp.location]
+      .filter(Boolean)
+      .join(' ')
+      .toLowerCase();
+
+    const { startingPrice, startingService } = getLowestServicePrice(exp);
+    let score = 10;
+
+    // Specialty match (explicit prompt or saved preference)
+    let matchedSpec = '';
+    for (const spec of desiredSpecialties) {
+      if (spec.keywords.some((kw) => expText.includes(kw))) {
+        score += 60;
+        matchedSpec = spec.label;
+        break;
+      }
+    }
+    if (!matchedSpec && Array.isArray(prefs.favoriteServices)) {
+      for (const fav of prefs.favoriteServices) {
+        const specObj = CORA_SPECIALTIES.find((s) => s.label === fav);
+        if (specObj && specObj.keywords.some((kw) => expText.includes(kw))) {
+          score += 24;
+          matchedSpec = specObj.label;
+          break;
+        }
+      }
+    }
+
+    // Location match
+    if (desiredArea && locText.includes(desiredArea.toLowerCase())) score += 45;
+    else if (fallbackArea && fallbackArea.length >= 3 && locText.includes(fallbackArea)) score += 22;
+
+    // Budget match
+    if (budgetCapNgn > 0 && startingPrice > 0) {
+      if (startingPrice <= budgetCapNgn) score += 20;
+      else score -= 18;
+    } else if (prefs.budgetRange === 'budget' && startingPrice > 0 && startingPrice <= 15000) {
+      score += 12;
+    } else if (prefs.budgetRange === 'luxury' && (exp.portfolio?.length || 0) >= 3) {
+      score += 10;
+    }
+
+    // Profile richness & ratings
+    const ratingVal = Number(exp.rating || 4.8);
+    score += Math.min(ratingVal * 2, 10);
+    if ((exp.portfolio || []).length > 0) score += 6;
+    if (exp.avatarUrl) score += 4;
+    if (startingPrice > 0) score += 4;
+    if (lowerQ && expText.includes(lowerQ)) score += 15;
+
+    const displaySpecialty = matchedSpec || exp.specialties?.[0] || exp.title || 'Verified Specialist';
+    const displayLocation = formatSpecialistAddress(exp, 'Verified StyleCorner Studio');
+
+    return {
+      score,
+      card: {
+        id: String(exp._id),
+        name: fullName,
+        specialty: displaySpecialty,
+        location: displayLocation,
+        startingPrice,
+        startingService,
+        rating: Number(exp.rating || 0),
+        avatarUrl: exp.avatarUrl || '',
+        profilePath: `/expert-profile?id=${encodeURIComponent(String(exp._id))}&name=${encodeURIComponent(fullName)}`,
+        bookPath: `/booking?stylistId=${encodeURIComponent(String(exp._id))}&stylist=${encodeURIComponent(fullName)}&service=${encodeURIComponent(startingService)}&location=${encodeURIComponent(displayLocation)}${startingPrice > 0 ? `&price=${startingPrice}` : ''}`,
+      },
+    };
+  });
+
+  scored.sort((a, b) => b.score - a.score);
+  return scored.slice(0, 4).map((x) => x.card);
+}
+
+function buildBookingCardsForCora(bookings = []) {
+  return bookings.slice(0, 3).map((b) => {
+    const status = String(b.status || 'pending').toLowerCase();
+    const isPaid = isBookingPaid(b.paymentStatus);
+    const canCancel = status === 'pending' || (status === 'accepted' && !isPaid);
+    return {
+      id: String(b._id),
+      service: b.service || 'Atelier Session',
+      stylist: b.stylist || 'Verified Specialist',
+      date: b.date || '',
+      time: b.time || '',
+      price: Number(b.price || 0),
+      status,
+      paymentStatus: b.paymentStatus || 'unpaid',
+      isPaid,
+      checkInCode: b.checkInCode || '',
+      location: b.location || '',
+      canCancel,
+      managePath: '/my-bookings',
+    };
+  });
+}
+
+// Tailored Conversational CORA Concierge (Smart Discovery, Bookings, Memory, Support & Navigation)
 app.post('/api/assistant/ask', authenticateToken, async (req, res) => {
   try {
-    const { prompt = '' } = req.body;
+    const { prompt = '', history = [] } = req.body;
     const cleanPrompt = String(prompt).trim();
     if (!cleanPrompt) {
       return res.status(400).json({ error: 'Please ask CORA a question or choose a suggestion.' });
@@ -6092,128 +6432,406 @@ app.post('/api/assistant/ask', authenticateToken, async (req, res) => {
     }
 
     const q = cleanPrompt.toLowerCase();
-    const diag = await buildCoraDiagnosticsForUser(user);
+    const recentContextText = Array.isArray(history)
+      ? history
+          .slice(-4)
+          .map((m) => String(m?.text || ''))
+          .join(' ')
+          .toLowerCase()
+      : '';
+
+    const [{ prefs, newlyRemembered }, diag] = await Promise.all([
+      extractAndSaveCoraPreferences(user, cleanPrompt),
+      buildCoraDiagnosticsForUser(user),
+    ]);
+
     const { role, firstName, walletFormatted, windowInfo, detections, raw } = diag;
+    const memAck = newlyRemembered.length > 0 ? `\n\n✨ Noted for you: I've saved ${newlyRemembered.join(', ')} to your personal preferences.` : '';
 
     let reply = '';
     let suggestedAction = null;
     let copyDraft = '';
+    let expertCards = [];
+    let bookingCards = [];
+    let supportTicketPrompt = null;
 
-    // Check universal diagnostic / scan / payout intent first
+    // 0. Always calm & warm handling for frustration / harsh tone
+    const hasFrustration = /\b(stupid|useless|rubbish|scam|mad|nonsense|terrible|worst|annoyed|frustrated|angry|bad service|rude|hate)\b/i.test(q);
+    if (hasFrustration) {
+      reply = `I'm truly sorry for any frustration you're experiencing, ${firstName}. You deserve smooth, reliable care on StyleCorner, and I'm right here to help resolve this kindly and quickly.\n\nCould you tell me briefly what went wrong (a booking, payment, order, or expert session)? Or tap below to send a priority note straight to our Concierge team so we follow up immediately.`;
+      supportTicketPrompt = {
+        subject: 'Priority Assistance Needed',
+        summary: cleanPrompt,
+      };
+      suggestedAction = { label: 'Open Contact Support', path: '/contact' };
+      return res.status(200).json({
+        reply,
+        suggestedAction,
+        supportTicketPrompt,
+        preferences: prefs,
+        detections,
+        status: statusPayload,
+      });
+    }
+
+    // 1. Natural greetings & polite pleasantries
+    if (/^(hi+|hey+|hello+|good\s*(morning|afternoon|evening)|how\s*are\s*you|yo+|sup|thanks?|thank\s*you|thank\s*you\s*so\s*much|appreciated|cheers|cora)\b[!.\s]*$/i.test(cleanPrompt)) {
+      const hour = new Date().getHours();
+      const timeGreet = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
+      if (/\bthank|appreciated|cheers\b/i.test(q)) {
+        reply = `You're very welcome, ${firstName}! Always happy to look after you ✨ Just call on me anytime you want to find a specialist, check bookings, track an order, or manage your wallet.`;
+      } else {
+        const favHint = prefs?.favoriteServices?.length
+          ? ` Since you like ${prefs.favoriteServices.slice(0, 2).join(' & ')}${prefs.preferredArea ? ` around ${prefs.preferredArea}` : ''}, I can match you with verified pros anytime!`
+          : '';
+        reply = `${timeGreet}, ${firstName}! I'm CORA, your personal StyleCorner concierge ✨\n\nI'm doing great and ready to help — ask me to find a barber, hair stylist, nail tech, makeup artist, lash tech or tailor, manage your bookings, check deliveries, or help with payments & support.${favHint}`;
+        if (role === 'customer') {
+          suggestedAction = { label: 'Explore Services', path: '/services' };
+        }
+      }
+      return res.status(200).json({
+        reply: reply + memAck,
+        suggestedAction,
+        preferences: prefs,
+        detections,
+        status: statusPayload,
+      });
+    }
+
+    // 2. Explicit preference recall ("what do you remember", "my preferences")
+    if (q.includes('remember') && (q.includes('what') || q.includes('my preference') || q.includes('about me'))) {
+      const parts = [];
+      if (prefs?.favoriteServices?.length) parts.push(`• Favorite Services: ${prefs.favoriteServices.join(', ')}`);
+      if (prefs?.preferredArea) parts.push(`• Preferred Area: ${prefs.preferredArea}`);
+      if (prefs?.budgetRange) parts.push(`• Budget Style: ${prefs.budgetRange}`);
+      if (prefs?.styleNotes?.length) parts.push(`• Saved Notes: ${prefs.styleNotes.join(' | ')}`);
+      reply = parts.length > 0
+        ? `Here is what I remember so I can personalize StyleCorner for you, ${firstName}:\n\n${parts.join('\n')}\n\nJust tell me anytime if you'd like me to recommend matching experts or update these preferences!`
+        : `I haven't saved specific style preferences for you yet, ${firstName}! Just tell me something like "Remember I love knotless braids in Ibadan" or "I prefer budget-friendly barbers in Lagos" and I'll tailor every recommendation to you.`;
+      suggestedAction = { label: 'Browse Matching Experts', path: '/experts' };
+      return res.status(200).json({ reply, suggestedAction, preferences: prefs, detections, status: statusPayload });
+    }
+
+    // 3. Explicit save-only preference prompt (e.g., "Remember I live in Lekki and prefer gel nails")
+    if (/^(please\s+)?(remember|save my preference|note that)\b/i.test(cleanPrompt) && newlyRemembered.length > 0) {
+      const matchingSpecs = CORA_SPECIALTIES.filter((s) => !s.isFood && (prefs.favoriteServices || []).includes(s.label));
+      if (matchingSpecs.length > 0) {
+        expertCards = await discoverVerifiedExpertsForCora({
+          query: cleanPrompt,
+          user,
+          desiredSpecialties: matchingSpecs,
+          desiredArea: prefs.preferredArea || '',
+        });
+      }
+      reply = `Got it, ${firstName}! I've saved that neatly to your StyleCorner memory (${newlyRemembered.join(', ')}). I'll keep tailoring my expert and service suggestions around your taste.${expertCards.length > 0 ? '\n\nHere are verified experts already matching your preferences:' : ''}`;
+      return res.status(200).json({
+        reply,
+        expertCards,
+        suggestedAction: expertCards.length === 0 ? { label: 'Open AI Stylist Finder', path: '/ai-matcher' } : null,
+        preferences: prefs,
+        detections,
+        status: statusPayload,
+      });
+    }
+
+    // 4. Universal dashboard scan
     if (q.includes('scan') || q.includes('detect') || q.includes('check everything') || q.includes('audit dashboard')) {
       if (detections.length === 0) {
-        reply = `Hey ${firstName}! I just ran a full scan on your ${role === 'staff' ? 'studio' : role === 'vendor' ? 'store' : role === 'food_vendor' ? 'kitchen' : 'account'} — zero urgent issues detected! Everything looks healthy and your wallet sits at ${walletFormatted}.`;
+        reply = `Hey ${firstName}! I just ran a full live scan on your ${role === 'staff' ? 'studio' : role === 'vendor' ? 'store' : role === 'food_vendor' ? 'kitchen' : 'account'} — zero urgent issues found! Everything looks clean and your wallet holds ${walletFormatted}.`;
       } else {
         const bullets = detections.map((d, i) => `${i + 1}. ${d.title} — ${d.detail}`).join('\n');
-        reply = `Hi ${firstName}, here is what I detected right now on your live dashboard:\n\n${bullets}`;
-        suggestedAction = detections[0]?.path ? { label: detections[0].actionLabel || 'Fix Top Item', path: detections[0].path } : null;
+        reply = `Hi ${firstName}, here's what I detected right now on your live dashboard:\n\n${bullets}`;
+        suggestedAction = detections[0]?.path ? { label: detections[0].actionLabel || 'Open Top Item', path: detections[0].path } : null;
       }
-    } else if (role === 'customer') {
+      return res.status(200).json({ reply: reply + memAck, suggestedAction, preferences: prefs, detections, status: statusPayload });
+    }
+
+    // 5. Customer Support, Complaints, Payments, Subscriptions & Navigation
+    const isComplaintOrSupport = /\b(complaint|complain|support|issue|problem|refund|double debit|charged twice|debited|failed payment|dispute|help me|broken|error|stuck|missing item|late delivery|no show)\b/i.test(q);
+    const isSubscriptionHelp = /\b(subscri|5200|5,200|3000|3,000|4000|4,000|renew|expir|deactivat|plan|activation)\b/i.test(q);
+    const isNavigationHelp = /\b(where|how do i|how to|navigate|take me|go to|open)\b/i.test(q);
+
+    if (isComplaintOrSupport) {
+      reply = `I'm right here to help sort that out calmly and quickly, ${firstName}.\n\n` +
+        (q.includes('refund') || q.includes('debit') || q.includes('payment') || q.includes('pay')
+          ? `• Escrow Protection: Any booking or store/food payment stays protected in escrow until your QR Check-In Pass is validated or delivery is confirmed.\n• Cancelled/Rejected Bookings: Paid bookings cancelled before service automatically mark for refund cleanly.\n• Unconfirmed Paystack Debit: Keep your Paystack reference handy — our team verifies and reconciles immediately.\n`
+          : `• Your voice matters here! Whether it's a session delay, delivery question, or studio concern, our concierge team reviews every report promptly.\n`) +
+        `\nYou can tap **"Send Support Ticket"** below to log this straight to our Concierge desk in 1 tap, or open Contact Support.`;
+      supportTicketPrompt = {
+        subject: q.includes('pay') || q.includes('debit') || q.includes('refund') ? 'Payment & Escrow Support' : 'Customer Concierge Support',
+        summary: cleanPrompt,
+      };
+      suggestedAction = { label: 'Open Contact Page', path: '/contact' };
+      return res.status(200).json({
+        reply: reply + memAck,
+        suggestedAction,
+        supportTicketPrompt,
+        preferences: prefs,
+        detections,
+        status: statusPayload,
+      });
+    }
+
+    if (isSubscriptionHelp) {
+      reply = `Here's a quick, clear breakdown of StyleCorner plans & activations, ${firstName}:\n\n` +
+        `• CORA Personal Assistant: ₦5,200/month (runs 30 full days from activation, then pauses automatically until you choose to renew — ${statusPayload.daysRemaining} day(s) left on your current plan).\n` +
+        `• Beauty Expert Activation: One-time ₦3,000 fee so verified barbers, hair stylists, nail techs, makeup artists, lash techs & tailors appear publicly and accept escrow bookings.\n` +
+        `• Vendor / Food Vendor Activation: One-time ₦4,000 activation to unlock public Store or Food Menu listings and wallet payouts.\n\nLet me know if you need help activating or renewing anything!`;
+      suggestedAction = { label: 'View My Wallet', path: '/wallet' };
+      return res.status(200).json({ reply: reply + memAck, suggestedAction, preferences: prefs, detections, status: statusPayload });
+    }
+
+    if (isNavigationHelp) {
+      const matchedNav = CORA_NAV_ROUTES.find((item) => item.keys.some((k) => q.includes(k)));
+      if (matchedNav) {
+        reply = `Sure thing, ${firstName}! You can use **${matchedNav.label}** to ${matchedNav.desc}. Tap the button below and I'll take you straight there.`;
+        suggestedAction = { label: matchedNav.label, path: matchedNav.path };
+        return res.status(200).json({ reply: reply + memAck, suggestedAction, preferences: prefs, detections, status: statusPayload });
+      }
+    }
+
+    // 6. Smart Service & Expert Discovery (works cleanly across all roles, tailored to live verified specialists!)
+    const matchedSpecialties = CORA_SPECIALTIES.filter((spec) => spec.keywords.some((kw) => q.includes(kw)));
+    const followUpArea = extractAreaFromText(cleanPrompt);
+    const budgetCap = extractBudgetCapNgn(cleanPrompt);
+    const wantsDiscovery =
+      matchedSpecialties.length > 0 ||
+      /\b(find|recommend|suggest|looking for|need a|book|best|top|expert|specialist|stylist|near me|who can|cheaper|affordable)\b/i.test(q);
+
+    // Handle follow-up like "how about in Lagos?" right after a service query
+    let effectiveSpecialties = matchedSpecialties;
+    if (effectiveSpecialties.length === 0 && (followUpArea || budgetCap > 0) && recentContextText) {
+      effectiveSpecialties = CORA_SPECIALTIES.filter((spec) => spec.keywords.some((kw) => recentContextText.includes(kw)));
+    }
+
+    const wantsFoodOnly = effectiveSpecialties.some((s) => s.isFood) && !effectiveSpecialties.some((s) => !s.isFood);
+
+    if (wantsFoodOnly) {
+      const activatedKitchens = await User.find({
+        role: 'food_vendor',
+        isVerified: true,
+        isActivated: true,
+        $or: [{ activationAmount: { $gte: 4000 } }, { manualAccessGranted: true }],
+      })
+        .select('businessName firstname state address location avatarUrl')
+        .limit(3)
+        .lean();
+
+      reply = activatedKitchens.length > 0
+        ? `Yum — great choice, ${firstName}! Here are verified StyleCorner kitchens serving fresh meals & snacks right now:\n\n• ${activatedKitchens.map((k) => `${k.businessName || k.firstname} (${formatSpecialistAddress(k, 'Verified Kitchen')})`).join('\n• ')}\n\nTap below to explore dishes and order with full escrow protection!`
+        : `Looking for tasty meals or snacks, ${firstName}? Head straight to our Food Menu or Vendors Marketplace to browse verified chefs and hot trays near you!`;
+      suggestedAction = { label: 'Open Food Menu', path: '/food-menu' };
+      return res.status(200).json({ reply: reply + memAck, suggestedAction, preferences: prefs, detections, status: statusPayload });
+    }
+
+    if (wantsDiscovery && !q.includes('cancel') && !q.includes('check my booking') && !q.includes('my appointment')) {
+      const beautySpecs = effectiveSpecialties.filter((s) => !s.isFood);
+      expertCards = await discoverVerifiedExpertsForCora({
+        query: cleanPrompt,
+        user,
+        desiredSpecialties: beautySpecs,
+        desiredArea: followUpArea,
+        budgetCapNgn: budgetCap,
+      });
+
+      const specSummary = beautySpecs.length > 0
+        ? beautySpecs.map((s) => s.label).join(' / ')
+        : prefs.favoriteServices?.length
+          ? prefs.favoriteServices.filter((f) => f !== 'Food & Snacks').join(' / ') || 'beauty & grooming services'
+          : 'beauty & grooming services';
+      const areaNote = followUpArea || prefs.preferredArea || '';
+
+      if (expertCards.length > 0) {
+        reply = `I'd love to help with that, ${firstName}! Based on verified StyleCorner specialists${areaNote ? ` (prioritizing ${areaNote})` : ''}, here are smart matches for **${specSummary}**${budgetCap > 0 ? ` around ₦${budgetCap.toLocaleString()}` : ''}:\n\nTap **Book** to jump straight into checkout or **View Profile** to check portfolio photos & reviews.`;
+        suggestedAction = { label: 'Browse All Experts', path: '/experts' };
+      } else {
+        reply = `I looked carefully across our verified & activated specialists for **${specSummary}**${areaNote ? ` near ${areaNote}` : ''}, and none are listed in that exact filter yet — let's open **AI Stylist Finder** or **All Experts** so you can explore the nearest vetted pros right away!`;
+        suggestedAction = { label: 'Open AI Stylist Finder', path: '/ai-matcher' };
+      }
+
+      return res.status(200).json({
+        reply: reply + memAck,
+        expertCards,
+        suggestedAction,
+        preferences: prefs,
+        detections,
+        status: statusPayload,
+      });
+    }
+
+    // 7. Smart Role-Tailored Branches (Customer bookings/orders/wallet + Expert + Vendor + Food Vendor)
+    if (role === 'customer') {
       const { bookings, orders, unpaidBookings, upcomingAccepted, activeOrders } = raw;
       const upcoming = upcomingAccepted[0] || bookings.find((b) => ['pending', 'accepted', 'confirmed'].includes((b.status || '').toLowerCase()));
 
-      if (q.includes('prep') || q.includes('appointment') || q.includes('session') || q.includes('pass')) {
-        if (unpaidBookings.length > 0 && !upcomingAccepted.length) {
-          reply = `Heads up ${firstName} — I detected an unpaid booking for "${unpaidBookings[0].service}" on ${unpaidBookings[0].date}. Complete checkout first so ${unpaidBookings[0].stylist || 'your expert'} can confirm it!`;
-          suggestedAction = { label: 'Pay & Confirm Booking', path: '/my-bookings' };
+      if (q.includes('booking') || q.includes('appointment') || q.includes('schedule') || q.includes('reschedule') || q.includes('cancel') || q.includes('pass') || q.includes('qr') || q.includes('prep')) {
+        const activeBookings = bookings.filter((b) => !['cancelled', 'rejected'].includes((b.status || '').toLowerCase()));
+        bookingCards = buildBookingCardsForCora(activeBookings.length > 0 ? activeBookings : bookings);
+
+        if (q.includes('cancel')) {
+          const cancellable = activeBookings.filter((b) => b.status === 'pending' || (b.status === 'accepted' && !isBookingPaid(b.paymentStatus)));
+          reply = cancellable.length > 0
+            ? `No problem at all, ${firstName} — I pulled up your active booking(s) below. You can tap **Cancel Request** right on any pending booking, or open **My Bookings** for full management.`
+            : activeBookings.length > 0
+              ? `I checked your bookings, ${firstName}. Completed or confirmed paid sessions follow concierge cancellation rules to protect both sides — tap **Manage in My Bookings** or send a support note if you need urgent rescheduling help!`
+              : `You don't have any active bookings to cancel right now, ${firstName}. Ready whenever you want to book a fresh session!`;
+          suggestedAction = { label: 'Open My Bookings', path: '/my-bookings' };
+        } else if (unpaidBookings.length > 0 && !upcomingAccepted.length) {
+          reply = `Heads up ${firstName} — your "${unpaidBookings[0].service}" request with ${unpaidBookings[0].stylist || 'your specialist'} (${unpaidBookings[0].date}) still needs payment confirmation so they can lock in your slot.\n\nReview or complete it cleanly right below:`;
+          suggestedAction = { label: 'Complete Payment', path: '/my-bookings' };
         } else if (upcoming) {
-          reply = `Hi ${firstName}! Your upcoming session is "${upcoming.service || 'Atelier Service'}" with ${upcoming.stylist || 'your expert'} on ${upcoming.date}${upcoming.time ? ` at ${upcoming.time}` : ''}.\n\nCORA Prep Checklist:\n• Keep your QR Check-In Pass handy (in Bookings)\n• Arrive 10 minutes early${upcoming.location ? ` at ${upcoming.location}` : ''}\n• Share inspiration photos in booking chat before your slot`;
+          reply = `Here's your upcoming schedule, ${firstName}! Your **${upcoming.service || 'session'}** with **${upcoming.stylist || 'your expert'}** is ${upcoming.status} for **${upcoming.date}**${upcoming.time ? ` at **${upcoming.time}**` : ''}.\n\nQuick Prep Tips:\n• Have your QR Check-In Pass ready in My Bookings\n• Arrive 10 minutes early${upcoming.location ? ` (${upcoming.location})` : ''}\n• Share inspiration photos in booking chat beforehand`;
           suggestedAction = { label: 'Open My Bookings & Pass', path: '/my-bookings' };
         } else {
-          reply = `You don't have an upcoming appointment yet, ${firstName}! Tell me your vibe or use AI Stylist Finder and I'll route you to verified stylists near ${user.address || 'you'}.`;
-          suggestedAction = { label: 'Open AI Stylist Finder', path: '/ai-matcher' };
+          reply = `You don't have an upcoming appointment scheduled yet, ${firstName}! Tell me what service you're craving (e.g., *"Find a barber in Ibadan"* or *"Recommend a nail tech"*) and I'll match you right away.`;
+          suggestedAction = { label: 'Book a Service', path: '/booking' };
         }
-      } else if (q.includes('order') || q.includes('delivery') || q.includes('food') || q.includes('hungry')) {
+      } else if (q.includes('order') || q.includes('delivery') || q.includes('track')) {
         const active = activeOrders[0];
         reply = active
-          ? `Live Delivery Check: Order #${String(active._id).slice(-6).toUpperCase()} (${active.item}) from ${active.vendorName || 'StyleCorner'} is "${active.trackingStatus || active.status}". Escrow protects your payment until you confirm delivery!`
-          : `All ${orders.length} of your previous orders are delivered (or none active right now). Craving something tasty or shopping for hair care?`;
+          ? `Live Delivery Update: Order #${String(active._id).slice(-6).toUpperCase()} (${active.item}) from ${active.vendorName || 'StyleCorner'} is currently **${active.trackingStatus || active.status}**. Escrow keeps your payment protected until delivery!`
+          : `All ${orders.length} of your previous orders have been delivered (or none active right now). Ready to browse verified stores or hot kitchens?`;
         suggestedAction = active
           ? { label: 'Track Live Delivery', path: `/order-tracking/${active._id}` }
           : { label: 'Browse Verified Vendors & Food', path: '/vendors' };
-      } else if (q.includes('payout') || q.includes('withdraw') || q.includes('wallet') || q.includes('balance')) {
-        reply = `Your StyleCorner Wallet currently holds ${walletFormatted}. Remember: instant bank withdrawals open every 3rd Friday of the month (${windowInfo.isOpen ? 'OPEN TODAY!' : `next window: ${windowInfo.nextThirdFriday}`}).`;
-        suggestedAction = { label: 'Open Withdraw Page', path: '/withdraw' };
+      } else if (q.includes('payout') || q.includes('withdraw') || q.includes('wallet') || q.includes('balance') || q.includes('money')) {
+        reply = `Your StyleCorner Wallet currently holds **${walletFormatted}**. Bank withdrawals open every **3rd Friday of the month** (${windowInfo.isOpen ? 'OPEN TODAY!' : `next window: ${windowInfo.nextThirdFriday}`}).`;
+        suggestedAction = { label: 'Open Wallet', path: '/wallet' };
       } else {
-        reply = `Hi ${firstName}! I'm CORA, your personal beauty & lifestyle concierge ✨\n\nLive Snapshot:\n• Bookings: ${bookings.length} total (${upcomingAccepted.length} confirmed)\n• Orders: ${orders.length} total (${activeOrders.length} active)\n• Wallet: ${walletFormatted} · ${statusPayload.daysRemaining}d left on your ₦5,200/mo CORA plan\n\nAsk me to scan your account, prep for a booking, track orders, or recommend services!`;
-        suggestedAction = { label: 'Book a Service', path: '/booking' };
+        // Intelligent conversational general fallback with personalized recommendations
+        const favHint = prefs?.favoriteServices?.length
+          ? ` I remember you're interested in **${prefs.favoriteServices.join(', ')}**${prefs.preferredArea ? ` around **${prefs.preferredArea}**` : ''}.`
+          : '';
+        reply = `I'm right here to help, ${firstName}! Here's your live StyleCorner snapshot:\n• Bookings: ${bookings.length} total (${upcomingAccepted.length} confirmed)\n• Orders: ${orders.length} total (${activeOrders.length} active)\n• Wallet: ${walletFormatted} · ${statusPayload.daysRemaining}d left on your CORA plan\n\nYou can ask me naturally things like:\n• *"Find a hair stylist or barber in ${prefs.preferredArea || 'Lagos'}"*\n• *"Check or cancel my bookings"*\n• *"Remember I prefer affordable nail techs"*\n• *"I have a payment question"*${favHint}`;
+        suggestedAction = { label: 'Open AI Stylist Finder', path: '/ai-matcher' };
       }
     } else if (role === 'staff') {
-      const { bookings, pending, acceptedPaid, completed, unpriced, portfolioCount } = raw;
+      const { pending, acceptedPaid, completed, unpriced, portfolioCount } = raw;
 
       if (q.includes('price') || q.includes('pricing') || q.includes('service') || q.includes('rate')) {
         reply = unpriced.length > 0
-          ? `I scanned your studio menu and detected ${unpriced.length} unpriced service(s): ${unpriced.map((s) => s.name).join(', ')}.\n\nAdding exact pricing unlocks smoother instant bookings so clients never hesitate at checkout.`
-          : `Nice job ${firstName}! All ${user.services?.length || 0} of your listed services have valid prices set. Next growth boost: keep ${portfolioCount < 4 ? '4+' : 'fresh'} real photos in your Lookbook.`;
+          ? `I scanned your studio menu and spotted ${unpriced.length} unpriced service(s): ${unpriced.map((s) => s.name).join(', ')}.\n\nAdding transparent prices helps clients book and pay into escrow immediately.`
+          : `Great work ${firstName}! All ${user.services?.length || 0} of your listed services have valid prices set. Next growth boost: keep ${portfolioCount < 4 ? '4+' : 'fresh'} real photos in your Lookbook.`;
         suggestedAction = { label: 'Edit Studio Prices', path: '/expert/profile-edit' };
       } else if (q.includes('reply') || q.includes('message') || q.includes('welcome') || q.includes('script') || q.includes('client')) {
         const nextClient = pending[0]?.clientName || acceptedPaid[0]?.clientName || 'valued client';
         const nextService = pending[0]?.service || acceptedPaid[0]?.service || 'your upcoming session';
-        copyDraft = `Hi ${nextClient}! Thanks for booking ${nextService} with ${user.businessName || firstName} on StyleCorner ✨ Your slot is all set — feel free to send any inspiration photos or hair/style prep questions right here before we begin!`;
-        reply = `I drafted a warm, ready-to-send client reply tailored to your studio (${pending[0] ? `for ${nextClient}` : 'ready for your next client'}):\n\n"${copyDraft}"`;
+        copyDraft = `Hi ${nextClient}! Thanks for booking ${nextService} with ${user.businessName || firstName} on StyleCorner ✨ Your slot is all set — feel free to share any inspiration photos or prep questions right here before we begin!`;
+        reply = `Here's a warm, ready-to-send client reply tailored to your studio (${pending[0] ? `for ${nextClient}` : 'ready for your next guest'}):\n\n"${copyDraft}"`;
         suggestedAction = { label: 'Open Client Chat', path: '/expert/chat' };
       } else if (q.includes('payout') || q.includes('withdraw') || q.includes('earn') || q.includes('money')) {
-        reply = `Your Studio Wallet holds ${walletFormatted}. ${acceptedPaid.length > 0 ? `You also have ${acceptedPaid.length} confirmed booking(s) ready for QR Check-In payout release!` : ''}\n\nNext Automated Instant Bank Payout Window: ${windowInfo.nextThirdFriday} (${windowInfo.isOpen ? 'OPEN TODAY!' : `${windowInfo.daysUntilNext} day(s) away`}).`;
-        suggestedAction = { label: 'Open Instant Payout Page', path: '/withdraw' };
+        reply = `Your Studio Wallet holds ${walletFormatted}. ${acceptedPaid.length > 0 ? `You also have ${acceptedPaid.length} confirmed booking(s) ready for QR Check-In payout release!` : ''}\n\nNext Bank Payout Window: ${windowInfo.nextThirdFriday} (${windowInfo.isOpen ? 'OPEN TODAY!' : `${windowInfo.daysUntilNext} day(s) away`}).`;
+        suggestedAction = { label: 'Open Withdraw Page', path: '/expert-withdraw' };
       } else {
-        reply = `Hi ${firstName}! Here is CORA's live check on ${user.businessName || 'your studio'}:\n• Pending requests: ${pending.length}\n• Ready for Check-In: ${acceptedPaid.length}\n• Completed sessions: ${completed.length}\n• Wallet balance: ${walletFormatted}\n\nAsk me to "Scan everything", "Check unpriced services", "Draft a client reply", or check your 3rd-Friday payout!`;
+        reply = `Hi ${firstName}! Here is CORA's live check on ${user.businessName || 'your studio'}:\n• Pending requests: ${pending.length}\n• Confirmed for Check-In: ${acceptedPaid.length}\n• Completed sessions: ${completed.length}\n• Wallet balance: ${walletFormatted}\n\nAsk me to "Scan everything", "Check unpriced services", "Draft a client reply", or help with payouts & support!`;
         suggestedAction = pending.length > 0
           ? { label: 'Respond to Requests', path: '/expert/appointments' }
           : { label: 'Manage Lookbook', path: '/expert/portfolio' };
       }
     } else if (role === 'vendor') {
-      const { products, orders, outOfStock, lowStock, pendingOrders, escrowFormatted } = raw;
+      const { products, outOfStock, lowStock, pendingOrders, escrowFormatted } = raw;
 
       if (q.includes('stock') || q.includes('inventory') || q.includes('product')) {
         const flagged = [...outOfStock, ...lowStock];
         reply = flagged.length > 0
-          ? `Inventory Scan for ${user.businessName || firstName}: I detected ${flagged.length} item(s) needing restock:\n• ${flagged.slice(0, 5).map((p) => `${p.title} (${Number(p.stock ?? 20)} left)`).join('\n• ')}\n\nRestock quickly so shoppers don't hit an empty shelf.`
-          : `Inventory looks solid! All ${products.length} item(s) in your catalog are stocked cleanly. Try adding a bestseller tag or bundle combo to lift basket size.`;
+          ? `Inventory Scan for ${user.businessName || firstName}: I found ${flagged.length} item(s) needing restock:\n• ${flagged.slice(0, 5).map((p) => `${p.title} (${Number(p.stock ?? 20)} left)`).join('\n• ')}\n\nRestock promptly so eager buyers don't hit an empty shelf.`
+          : `Inventory looks solid! All ${products.length} item(s) in your catalog are stocked cleanly. Consider adding a curated bundle combo to lift basket size.`;
         suggestedAction = { label: 'Add New Store Product', path: '/vendor-dashboard/product' };
       } else if (q.includes('promo') || q.includes('write') || q.includes('caption') || q.includes('marketing') || q.includes('sell')) {
         const topItem = products[0]?.title || 'curated essentials';
         copyDraft = `Shop verified ${topItem} & more at ${user.businessName || 'our StyleCorner Boutique'} ✨ Authentic quality, fast dispatch, and 100% escrow-protected checkout right inside StyleCorner Store!`;
-        reply = `Here's a fresh promotional blurb CORA wrote using your live product "${topItem}":\n\n"${copyDraft}"`;
+        reply = `Here's a crisp promotional caption featuring "${topItem}":\n\n"${copyDraft}"`;
       } else if (q.includes('payout') || q.includes('escrow') || q.includes('withdraw') || q.includes('order')) {
-        reply = `Store Order & Escrow Breakdown:\n• Pending orders to ship: ${pendingOrders.length}\n• Held in Escrow: ${escrowFormatted} (unlocks as soon as delivered)\n• Available Wallet: ${walletFormatted}\n• Next 3rd-Friday Payout Window: ${windowInfo.nextThirdFriday}`;
-        suggestedAction = { label: 'Open Payout Page', path: '/withdraw' };
+        reply = `Store Order & Escrow Breakdown:\n• Pending orders to ship: ${pendingOrders.length}\n• Held in Escrow: ${escrowFormatted} (unlocks when delivered)\n• Available Wallet: ${walletFormatted}\n• Next 3rd-Friday Payout Window: ${windowInfo.nextThirdFriday}`;
+        suggestedAction = { label: 'Open Withdraw Page', path: '/withdraw' };
       } else {
         reply = `Hi ${firstName}! CORA reporting from ${user.businessName || 'your Store'}:\n• Active orders to dispatch: ${pendingOrders.length}\n• Low/out-of-stock SKUs: ${outOfStock.length + lowStock.length}\n• Escrow held: ${escrowFormatted} · Wallet: ${walletFormatted}\n\nAsk me to "Scan inventory", "Write a promo caption", or review your escrow orders!`;
-        suggestedAction = pendingOrders.length > 0 ? { label: 'Open Payouts', path: '/withdraw' } : { label: 'Add Store Product', path: '/vendor-dashboard/product' };
+        suggestedAction = pendingOrders.length > 0 ? { label: 'Open Withdrawals', path: '/withdraw' } : { label: 'Add Store Product', path: '/vendor-dashboard/product' };
       }
     } else if (role === 'food_vendor') {
       const { menu, orders, soldOut, activeTickets, escrowFormatted } = raw;
 
       if (q.includes('menu') || q.includes('sold') || q.includes('dish') || q.includes('snack')) {
         reply = soldOut.length > 0
-          ? `Menu Check for ${user.businessName || firstName}: ${soldOut.length} dish(es) are paused as Sold Out (${soldOut.map((d) => d.title).join(', ')}). Toggle Restock when fresh batches are hot & ready!`
+          ? `Menu Check for ${user.businessName || firstName}: ${soldOut.length} dish(es) are paused as Sold Out (${soldOut.map((d) => d.title).join(', ')}). Toggle Restock when fresh trays are ready!`
           : `All ${menu.length} item(s) on your Food Menu are currently Available! ${menu.length < 4 ? 'Tip: Adding a drink + snack combo boosts customer basket size.' : ''}`;
         suggestedAction = { label: 'Add Dish / Snack', path: '/food-dashboard/item' };
       } else if (q.includes('promo') || q.includes('caption') || q.includes('reply') || q.includes('message')) {
         const starDish = menu[0]?.title || 'fresh signature meals';
         copyDraft = `Hot & freshly prepared ${starDish} now serving from ${user.businessName || 'our StyleCorner Kitchen'} 🔥 Tap our Food Menu on StyleCorner for fast tracked delivery!`;
-        reply = `Here is a mouth-watering promo message CORA drafted featuring "${starDish}":\n\n"${copyDraft}"`;
+        reply = `Here's a mouth-watering promo draft featuring "${starDish}":\n\n"${copyDraft}"`;
       } else if (q.includes('rush') || q.includes('prep') || q.includes('ticket') || q.includes('order') || q.includes('escrow') || q.includes('payout')) {
-        reply = `Kitchen Queue & Escrow Check:\n• Active tickets to cook/deliver: ${activeTickets.length}\n• Held in Escrow: ${escrowFormatted}\n• Available Wallet: ${walletFormatted}\n• Next Automated Bank Payout Window: ${windowInfo.nextThirdFriday}\n\nMove active tickets from Preparing -> Out for Delivery -> Delivered to unlock payouts instantly!`;
-        suggestedAction = { label: 'Open Kitchen Payouts', path: '/withdraw' };
+        reply = `Kitchen Queue & Escrow Check:\n• Active tickets to cook/deliver: ${activeTickets.length}\n• Held in Escrow: ${escrowFormatted}\n• Available Wallet: ${walletFormatted}\n• Next Bank Payout Window: ${windowInfo.nextThirdFriday}\n\nAdvance active tickets through Preparing -> Out for Delivery -> Delivered to unlock payouts instantly!`;
+        suggestedAction = { label: 'Open Withdraw Page', path: '/withdraw' };
       } else {
         reply = `Hey Chef ${firstName}! CORA checked ${user.businessName || 'your Kitchen'}:\n• Active prep tickets: ${activeTickets.length}\n• Total orders: ${orders.length}\n• Menu dishes: ${menu.length} (${soldOut.length} sold out)\n• Wallet: ${walletFormatted} · Escrow: ${escrowFormatted}\n\nAsk me to "Scan everything", "Write a food promo", or inspect your prep queue!`;
         suggestedAction = { label: 'Open Food Menu', path: '/food-menu' };
       }
     } else {
-      reply = `Hi ${firstName}! I'm CORA, active on your ₦${ASSISTANT_MONTHLY_PRICE_NGN.toLocaleString()}/mo plan (${statusPayload.daysRemaining} day(s) remaining).`;
+      reply = `Hi ${firstName}! I'm CORA, active on your ₦${ASSISTANT_MONTHLY_PRICE_NGN.toLocaleString()}/mo plan (${statusPayload.daysRemaining} day(s) remaining). Ask me anything about services, bookings, payments, or support!`;
     }
 
     res.status(200).json({
-      reply,
+      reply: reply + memAck,
       copyDraft: copyDraft || undefined,
       suggestedAction,
+      expertCards: expertCards.length > 0 ? expertCards : undefined,
+      bookingCards: bookingCards.length > 0 ? bookingCards : undefined,
+      supportTicketPrompt,
+      preferences: prefs,
       detections,
       status: statusPayload,
     });
   } catch (err) {
     console.error('Assistant ask error:', err);
     res.status(500).json({ error: 'CORA temporarily unavailable' });
+  }
+});
+
+// Direct 1-Tap CORA Concierge Support / Complaint Ticket (gated by active CORA subscription)
+app.post('/api/assistant/support', authenticateToken, async (req, res) => {
+  try {
+    const { subject = 'CORA Support Request', message = '' } = req.body;
+    const cleanMsg = String(message).trim();
+    if (!cleanMsg) {
+      return res.status(400).json({ error: 'Please include brief details so our concierge team can help right away.' });
+    }
+
+    const user = await User.findById(req.user._id).select('-password -otpCode -otpExpiresAt');
+    if (!user) return res.status(404).json({ error: 'User not found' });
+
+    const statusPayload = await syncAssistantSubscriptionStatus(user);
+    if (!statusPayload.active) {
+      return res.status(403).json({
+        error: 'Active CORA subscription required to file priority support from chat.',
+        subscriptionRequired: true,
+        status: statusPayload,
+      });
+    }
+
+    const adminEmail = process.env.EMAIL_SENDER || process.env.EMAIL_USER || 'support@stylecorner.com';
+    const senderName = user.businessName || `${user.firstname || ''} ${user.lastname || ''}`.trim() || user.email;
+
+    await sendNotificationSafe(
+      adminEmail,
+      `[CORA Priority Support] ${subject} — ${senderName}`,
+      `Priority Support / Complaint logged via CORA Personal Assistant:\n\nFrom: ${senderName}\nEmail: ${user.email}\nRole: ${user.role}\nPhone: ${user.phone || 'N/A'}\n\nDetails:\n${cleanMsg}`
+    );
+
+    await createInAppNotification({
+      userEmail: user.email,
+      title: 'CORA Support Ticket Logged ✨',
+      message: `We received your priority note ("${subject}") and notified our Concierge team. We'll respond to ${user.email} promptly.`,
+      type: 'system',
+    });
+
+    res.status(200).json({
+      success: true,
+      message: 'Your priority support ticket was sent directly to StyleCorner Concierge!',
+    });
+  } catch (err) {
+    console.error('CORA support ticket error:', err);
+    res.status(500).json({ error: 'Could not send support ticket right now. Please try /contact.' });
   }
 });
 

@@ -11,6 +11,7 @@ import {
   ChevronUp,
   ScanSearch,
   ArrowUpRight,
+  HeartHandshake,
 } from 'lucide-react';
 import { api } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
@@ -630,11 +631,11 @@ const pickMixedWarmMessage = (role, user, metrics, dismissedMap, seedFloat) => {
 
 const CORA_ROLE_CONFIG = {
   customer: {
-    subtitle: 'Your Personal Style & Booking Concierge',
+    subtitle: 'Smart Discovery, Bookings & Concierge Care',
     perks: [
-      'Detects unpaid bookings & expiring passes automatically',
-      'Live order & food delivery check inside CORA Chat',
-      'Smart appointment prep & Naira wallet tracking',
+      'Finds verified hair stylists, barbers, nail techs, MUAs & tailors',
+      'Helps manage/cancel bookings & remembers your personal preferences',
+      'Instant help with payments, subscriptions, complaints & app navigation',
     ],
   },
   staff: {
@@ -889,17 +890,16 @@ export const DashboardAssistantCard = ({
                   width: '44px',
                   height: '44px',
                   borderRadius: '14px',
-                  overflow: 'hidden',
                   flexShrink: 0,
-                  border: `1.5px solid ${activeWarmMsg.tone}55`,
-                  background: '#fdf8ef',
+                  background: isDark ? `${activeWarmMsg.tone}22` : `${activeWarmMsg.tone}18`,
+                  border: `1px solid ${activeWarmMsg.tone}38`,
+                  color: isDark ? activeWarmMsg.tone : accentText,
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
                 }}
               >
-                <img
-                  src="/images/cora-avatar.jpg"
-                  alt="CORA"
-                  style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
-                />
+                <HeartHandshake size={20} strokeWidth={2.1} />
               </div>
 
               <div style={{ minWidth: 0, flex: 1 }}>

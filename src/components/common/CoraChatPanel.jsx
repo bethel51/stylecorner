@@ -16,6 +16,10 @@ import {
   ShieldCheck,
   ChevronDown,
   ChevronUp,
+  MapPin,
+  Calendar,
+  Star,
+  LifeBuoy,
 } from 'lucide-react';
 import { api } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
@@ -23,10 +27,11 @@ import { useTheme } from '../../context/ThemeContext';
 
 const ROLE_PROMPTS = {
   customer: [
-    { label: 'Scan my account', prompt: 'Scan everything on my account' },
-    { label: 'Appointment prep', prompt: 'Prep for my next appointment' },
-    { label: 'Track delivery', prompt: 'Check my order delivery status' },
-    { label: 'Payout window', prompt: 'Check my wallet and withdrawal schedule' },
+    { label: 'Find a barber', prompt: 'Find me a verified barber' },
+    { label: 'Hair & nails', prompt: 'Recommend hair stylists and nail technicians' },
+    { label: 'Manage bookings', prompt: 'Check and help me manage my bookings' },
+    { label: 'Scan account', prompt: 'Scan everything on my account' },
+    { label: 'Support & payment', prompt: 'I need help with payments or customer support' },
   ],
   staff: [
     { label: 'Scan studio', prompt: 'Scan everything on my studio dashboard' },
@@ -50,9 +55,9 @@ const ROLE_PROMPTS = {
 
 const ROLE_INTRO = {
   customer:
-    'I can track your bookings & QR passes, watch deliveries, alert you about unpaid requests, and help you prep for appointments.',
+    'Ask me naturally to find barbers, hair stylists, nail techs, makeup artists & tailors, manage your bookings, remember your preferences, track deliveries, or help with payments & support.',
   staff:
-    'I scan for pending client requests, unpriced services, missing Lookbook samples, draft client replies, and track your ₦ Naira payouts.',
+    'I scan for pending client requests, unpriced services, missing Lookbook samples, draft warm client replies, and track your ₦ Naira payouts.',
   vendor:
     'I monitor unshipped orders, detect low/out-of-stock SKUs, write product promo copy, and track your ₦ Naira escrow balance.',
   food_vendor:
@@ -86,7 +91,7 @@ export const CoraChatPanel = ({
     () => ({
       id: 'cora-welcome',
       sender: 'cora',
-      text: `Hi ${firstName}! I'm CORA, your personal StyleCorner assistant ✨\n\n${ROLE_INTRO[normalizedRole] || ROLE_INTRO.customer}`,
+      text: `Hi ${firstName}! I'm CORA, your personal StyleCorner concierge ✨\n\n${ROLE_INTRO[normalizedRole] || ROLE_INTRO.customer}`,
       timestamp: Date.now(),
     }),
     [firstName, normalizedRole]
@@ -104,6 +109,7 @@ export const CoraChatPanel = ({
   });
 
   const [detections, setDetections] = useState([]);
+  const [preferences, setPreferences] = useState(user?.coraPreferences || null);
   const [walletFormatted, setWalletFormatted] = useState(() => formatNaira(walletBalance));
   const [nextPayoutWindow, setNextPayoutWindow] = useState('');
   const [payoutWindowOpen, setPayoutWindowOpen] = useState(false);
@@ -112,24 +118,25 @@ export const CoraChatPanel = ({
   const [input, setInput] = useState('');
   const [sending, setSending] = useState(false);
   const [copiedId, setCopiedId] = useState(null);
+  const [confirmCancelId, setConfirmCancelId] = useState(null);
+  const [cancellingId, setCancellingId] = useState(null);
+  const [sentSupportIds, setSentSupportIds] = useState({});
+  const [sendingSupportId, setSendingSupportId] = useState(null);
 
   const scrollRef = useRef(null);
 
-  // Sync wallet fallback when prop updates
   useEffect(() => {
     if (walletBalance !== undefined && walletBalance !== null) {
       setWalletFormatted((prev) => prev || formatNaira(walletBalance));
     }
   }, [walletBalance]);
 
-  // Persist recent conversation per role & user
   useEffect(() => {
     try {
       localStorage.setItem(storageKey, JSON.stringify(messages.slice(-40)));
     } catch (_) {}
   }, [messages, storageKey]);
 
-  // Prevent background body scroll on mobile while chat panel is open
   useEffect(() => {
     if (!isOpen) return;
     const prevOverflow = document.body.style.overflow;
@@ -149,6 +156,7 @@ export const CoraChatPanel = ({
         const hasUrgent = res.detections.some((d) => d.severity === 'urgent');
         setShowDetections(hasUrgent || res.detections.length <= 2);
       }
+      if (res?.preferences) setPreferences(res.preferences);
       if (res?.walletFormatted) setWalletFormatted(res.walletFormatted);
       if (res?.nextPayoutWindow) setNextPayoutWindow(res.nextPayoutWindow);
       if (typeof res?.payoutWindowOpen === 'boolean') setPayoutWindowOpen(res.payoutWindowOpen);
@@ -179,6 +187,11 @@ export const CoraChatPanel = ({
     const text = (promptOverride || input || '').trim();
     if (!text || sending) return;
 
+    const historySlice = messages.slice(-6).map((m) => ({
+      sender: m.sender,
+      text: String(m.text || '').slice(0, 220),
+    }));
+
     const userMsg = {
       id: `u-${Date.now()}`,
       sender: 'user',
@@ -190,14 +203,19 @@ export const CoraChatPanel = ({
     setSending(true);
 
     try {
-      const res = await api.askAssistant(text);
+      const res = await api.askAssistant(text, historySlice);
       if (Array.isArray(res?.detections)) setDetections(res.detections);
+      if (res?.preferences) setPreferences(res.preferences);
+
       const coraMsg = {
         id: `c-${Date.now()}`,
         sender: 'cora',
         text: res?.reply || 'Everything looks synced cleanly!',
         copyDraft: res?.copyDraft || null,
         suggestedAction: res?.suggestedAction || null,
+        expertCards: Array.isArray(res?.expertCards) ? res.expertCards : [],
+        bookingCards: Array.isArray(res?.bookingCards) ? res.bookingCards : [],
+        supportTicketPrompt: res?.supportTicketPrompt || null,
         timestamp: Date.now(),
       };
       setMessages((prev) => [...prev, coraMsg]);
@@ -213,12 +231,70 @@ export const CoraChatPanel = ({
         {
           id: `err-${Date.now()}`,
           sender: 'cora',
-          text: err.message || 'I hit a momentary connection snag. Please try asking me again.',
+          text: err.message || 'I hit a quick connection snag — please give me one more try and I will be right with you.',
           timestamp: Date.now(),
         },
       ]);
     } finally {
       setSending(false);
+    }
+  };
+
+  const handleCancelBookingInChat = async (booking) => {
+    if (!booking?.id || cancellingId) return;
+    setCancellingId(booking.id);
+    try {
+      await api.updateBookingStatus(booking.id, 'cancelled');
+      setConfirmCancelId(null);
+      setMessages((prev) => [
+        ...prev.map((m) =>
+          Array.isArray(m.bookingCards)
+            ? {
+                ...m,
+                bookingCards: m.bookingCards.map((b) =>
+                  b.id === booking.id ? { ...b, status: 'cancelled', canCancel: false } : b
+                ),
+              }
+            : m
+        ),
+        {
+          id: `c-cancel-${Date.now()}`,
+          sender: 'cora',
+          text: `All done, ${firstName} — your booking for "${booking.service}" with ${booking.stylist} has been cancelled cleanly.${booking.isPaid ? ' Any paid escrow funds are marked for refund.' : ''} Let me know whenever you'd like to rebook another slot!`,
+          suggestedAction: { label: 'Book a New Slot', path: '/booking' },
+          timestamp: Date.now(),
+        },
+      ]);
+      showToast('Booking cancelled smoothly', 'success');
+      fetchDiagnostics();
+    } catch (err) {
+      showToast(err.message || 'Could not cancel booking right now.', 'error');
+    } finally {
+      setCancellingId(null);
+    }
+  };
+
+  const handleSendSupportTicket = async (msgId, promptInfo) => {
+    if (!promptInfo || sendingSupportId || sentSupportIds[msgId]) return;
+    setSendingSupportId(msgId);
+    try {
+      const res = await api.submitAssistantSupport(promptInfo.subject, promptInfo.summary);
+      setSentSupportIds((prev) => ({ ...prev, [msgId]: true }));
+      showToast(res?.message || 'Priority support ticket logged!', 'success');
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: `c-sup-${Date.now()}`,
+          sender: 'cora',
+          text: `Done, ${firstName}! I sent your priority note ("${promptInfo.subject}") straight to StyleCorner Concierge and dropped a confirmation inside your Notifications. We'll follow up with care shortly.`,
+          suggestedAction: { label: 'Open Notifications', path: '/notifications' },
+          timestamp: Date.now(),
+        },
+      ]);
+    } catch (err) {
+      showToast(err.message || 'Unable to send support note right now.', 'error');
+    } finally {
+      setSendingSupportId(null);
     }
   };
 
@@ -256,6 +332,10 @@ export const CoraChatPanel = ({
   const textSecondary = isDark ? '#94a3b8' : '#64748b';
   const prompts = ROLE_PROMPTS[normalizedRole] || ROLE_PROMPTS.customer;
   const daysLeft = Number(subStatus?.daysRemaining || 30);
+
+  const hasSavedPrefs =
+    normalizedRole === 'customer' &&
+    (preferences?.preferredArea || (Array.isArray(preferences?.favoriteServices) && preferences.favoriteServices.length > 0));
 
   return createPortal(
     <AnimatePresence>
@@ -369,7 +449,15 @@ export const CoraChatPanel = ({
                   textOverflow: 'ellipsis',
                 }}
               >
-                {walletFormatted ? `Wallet · ${walletFormatted}` : 'Personal Dashboard Assistant'}
+                {walletFormatted ? `Wallet · ${walletFormatted}` : 'Personal Concierge'}
+                {hasSavedPrefs
+                  ? ` · ${[
+                      ...(preferences?.favoriteServices?.slice(0, 1) || []),
+                      preferences?.preferredArea,
+                    ]
+                      .filter(Boolean)
+                      .join(' · ')}`
+                  : ''}
               </p>
             </div>
           </div>
@@ -498,7 +586,7 @@ export const CoraChatPanel = ({
                   transition={{ duration: 0.18 }}
                   style={{
                     overflowY: 'auto',
-                    maxHeight: '26dvh',
+                    maxHeight: '24dvh',
                     WebkitOverflowScrolling: 'touch',
                     marginTop: '0.4rem',
                     display: 'flex',
@@ -607,7 +695,7 @@ export const CoraChatPanel = ({
             padding: '0.85rem 0.8rem',
             display: 'flex',
             flexDirection: 'column',
-            gap: '0.7rem',
+            gap: '0.75rem',
           }}
         >
           {messages.map((msg) => {
@@ -625,7 +713,7 @@ export const CoraChatPanel = ({
               >
                 <div
                   style={{
-                    maxWidth: '88%',
+                    maxWidth: isUser ? '86%' : '92%',
                     minWidth: 0,
                     background: isUser ? `linear-gradient(135deg, ${accent} 0%, #d99b1e 100%)` : bgBubbleCora,
                     color: isUser ? '#0f172a' : textPrimary,
@@ -643,6 +731,272 @@ export const CoraChatPanel = ({
                 >
                   {msg.text}
 
+                  {/* Smart Service Discovery: Interactive Expert Cards */}
+                  {!isUser && Array.isArray(msg.expertCards) && msg.expertCards.length > 0 && (
+                    <div
+                      style={{
+                        marginTop: '0.7rem',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: '0.5rem',
+                        minWidth: 0,
+                      }}
+                    >
+                      {msg.expertCards.map((exp) => (
+                        <div
+                          key={exp.id}
+                          style={{
+                            background: isDark ? 'rgba(255,255,255,0.04)' : '#f8fafc',
+                            border: `1px solid ${hairline}`,
+                            borderRadius: '14px',
+                            padding: '0.65rem',
+                            display: 'flex',
+                            flexDirection: 'column',
+                            gap: '0.45rem',
+                            minWidth: 0,
+                          }}
+                        >
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', minWidth: 0 }}>
+                            {exp.avatarUrl ? (
+                              <img
+                                src={exp.avatarUrl}
+                                alt={exp.name}
+                                style={{
+                                  width: '40px',
+                                  height: '40px',
+                                  borderRadius: '12px',
+                                  objectFit: 'cover',
+                                  flexShrink: 0,
+                                }}
+                              />
+                            ) : (
+                              <div
+                                style={{
+                                  width: '40px',
+                                  height: '40px',
+                                  borderRadius: '12px',
+                                  background: `${accent}26`,
+                                  color: isDark ? accent : '#9a6b07',
+                                  fontWeight: 900,
+                                  fontSize: '0.88rem',
+                                  display: 'flex',
+                                  alignItems: 'center',
+                                  justifyContent: 'center',
+                                  flexShrink: 0,
+                                }}
+                              >
+                                {(exp.name || 'S').slice(0, 1).toUpperCase()}
+                              </div>
+                            )}
+
+                            <div style={{ minWidth: 0, flex: 1 }}>
+                              <div style={{ fontWeight: 800, fontSize: '0.82rem', color: textPrimary, overflowWrap: 'anywhere' }}>
+                                {exp.name}
+                              </div>
+                              <div style={{ fontSize: '0.71rem', color: textSecondary, display: 'flex', alignItems: 'center', gap: '0.3rem', flexWrap: 'wrap' }}>
+                                <span>{exp.specialty}</span>
+                                {exp.rating > 0 && (
+                                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '2px', color: '#f5b942', fontWeight: 700 }}>
+                                    <Star size={10} fill="#f5b942" />
+                                    {exp.rating.toFixed(1)}
+                                  </span>
+                                )}
+                              </div>
+                              <div style={{ fontSize: '0.69rem', color: textSecondary, display: 'flex', alignItems: 'center', gap: '0.25rem', marginTop: '2px' }}>
+                                <MapPin size={10} style={{ flexShrink: 0 }} />
+                                <span style={{ overflowWrap: 'anywhere' }}>{exp.location}</span>
+                              </div>
+                            </div>
+                          </div>
+
+                          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.45rem', flexWrap: 'wrap' }}>
+                            <span style={{ fontSize: '0.72rem', fontWeight: 800, color: isDark ? accent : '#9a6b07' }}>
+                              {exp.startingPrice > 0 ? `From ${formatNaira(exp.startingPrice)}` : exp.startingService}
+                            </span>
+
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', flexWrap: 'wrap' }}>
+                              <button
+                                type="button"
+                                onClick={() => handleNavigate(exp.profilePath)}
+                                style={{
+                                  minHeight: '36px',
+                                  padding: '0.35rem 0.65rem',
+                                  borderRadius: '10px',
+                                  border: `1px solid ${hairline}`,
+                                  background: bgSurface,
+                                  color: textPrimary,
+                                  fontSize: '0.72rem',
+                                  fontWeight: 700,
+                                  cursor: 'pointer',
+                                  touchAction: 'manipulation',
+                                }}
+                              >
+                                Profile
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleNavigate(exp.bookPath)}
+                                style={{
+                                  minHeight: '36px',
+                                  padding: '0.35rem 0.72rem',
+                                  borderRadius: '10px',
+                                  border: 'none',
+                                  background: `linear-gradient(135deg, ${accent} 0%, #d99b1e 100%)`,
+                                  color: '#0f172a',
+                                  fontSize: '0.72rem',
+                                  fontWeight: 800,
+                                  cursor: 'pointer',
+                                  touchAction: 'manipulation',
+                                }}
+                              >
+                                Book Now
+                              </button>
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  {/* Booking Management Cards */}
+                  {!isUser && Array.isArray(msg.bookingCards) && msg.bookingCards.length > 0 && (
+                    <div
+                      style={{
+                        marginTop: '0.7rem',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: '0.5rem',
+                        minWidth: 0,
+                      }}
+                    >
+                      {msg.bookingCards.map((bk) => {
+                        const isCancelled = bk.status === 'cancelled';
+                        return (
+                          <div
+                            key={bk.id}
+                            style={{
+                              background: isDark ? 'rgba(255,255,255,0.04)' : '#f8fafc',
+                              border: `1px solid ${hairline}`,
+                              borderRadius: '14px',
+                              padding: '0.68rem',
+                              display: 'flex',
+                              flexDirection: 'column',
+                              gap: '0.4rem',
+                              minWidth: 0,
+                            }}
+                          >
+                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap' }}>
+                              <span style={{ fontWeight: 800, fontSize: '0.8rem', color: textPrimary }}>
+                                {bk.service}
+                              </span>
+                              <span
+                                style={{
+                                  fontSize: '0.64rem',
+                                  fontWeight: 800,
+                                  textTransform: 'uppercase',
+                                  padding: '2px 7px',
+                                  borderRadius: '999px',
+                                  background: isCancelled
+                                    ? 'rgba(239,68,68,0.14)'
+                                    : bk.status === 'accepted' || bk.status === 'completed'
+                                      ? 'rgba(16,185,129,0.15)'
+                                      : `${accent}24`,
+                                  color: isCancelled ? '#ef4444' : bk.status === 'accepted' || bk.status === 'completed' ? '#10b981' : isDark ? accent : '#9a6b07',
+                                }}
+                              >
+                                {bk.status}
+                              </span>
+                            </div>
+
+                            <div style={{ fontSize: '0.72rem', color: textSecondary, display: 'flex', alignItems: 'center', gap: '0.35rem', flexWrap: 'wrap' }}>
+                              <Calendar size={11} />
+                              <span>
+                                {bk.stylist} · {bk.date}
+                                {bk.time ? ` @ ${bk.time}` : ''}
+                              </span>
+                            </div>
+
+                            <div style={{ fontSize: '0.71rem', color: textSecondary, display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.35rem' }}>
+                              <span>
+                                {formatNaira(bk.price)} · {bk.isPaid ? 'Escrow Paid' : 'Unpaid'}
+                              </span>
+                              {bk.checkInCode && (
+                                <span style={{ fontWeight: 800, color: '#10b981' }}>Pass: {bk.checkInCode}</span>
+                              )}
+                            </div>
+
+                            {!isCancelled && (
+                              <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap', marginTop: '0.15rem' }}>
+                                <button
+                                  type="button"
+                                  onClick={() => handleNavigate(bk.managePath)}
+                                  style={{
+                                    minHeight: '36px',
+                                    padding: '0.35rem 0.7rem',
+                                    borderRadius: '10px',
+                                    border: `1px solid ${accent}55`,
+                                    background: `${accent}18`,
+                                    color: isDark ? accent : '#9a6b07',
+                                    fontSize: '0.72rem',
+                                    fontWeight: 800,
+                                    cursor: 'pointer',
+                                    touchAction: 'manipulation',
+                                  }}
+                                >
+                                  {!bk.isPaid ? 'Pay & Confirm' : 'Open Pass & Chat'}
+                                </button>
+
+                                {bk.canCancel && (
+                                  confirmCancelId === bk.id ? (
+                                    <button
+                                      type="button"
+                                      disabled={cancellingId === bk.id}
+                                      onClick={() => handleCancelBookingInChat(bk)}
+                                      style={{
+                                        minHeight: '36px',
+                                        padding: '0.35rem 0.7rem',
+                                        borderRadius: '10px',
+                                        border: 'none',
+                                        background: '#ef4444',
+                                        color: '#ffffff',
+                                        fontSize: '0.72rem',
+                                        fontWeight: 800,
+                                        cursor: 'pointer',
+                                        touchAction: 'manipulation',
+                                      }}
+                                    >
+                                      {cancellingId === bk.id ? 'Cancelling...' : 'Confirm Cancel'}
+                                    </button>
+                                  ) : (
+                                    <button
+                                      type="button"
+                                      onClick={() => setConfirmCancelId(bk.id)}
+                                      style={{
+                                        minHeight: '36px',
+                                        padding: '0.35rem 0.65rem',
+                                        borderRadius: '10px',
+                                        border: `1px solid rgba(239,68,68,0.35)`,
+                                        background: 'transparent',
+                                        color: '#ef4444',
+                                        fontSize: '0.72rem',
+                                        fontWeight: 700,
+                                        cursor: 'pointer',
+                                        touchAction: 'manipulation',
+                                      }}
+                                    >
+                                      Cancel Request
+                                    </button>
+                                  )
+                                )}
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+
+                  {/* Copy Draft Block */}
                   {!isUser && msg.copyDraft && (
                     <div
                       style={{
@@ -683,30 +1037,63 @@ export const CoraChatPanel = ({
                     </div>
                   )}
 
-                  {!isUser && msg.suggestedAction?.path && (
-                    <div style={{ marginTop: '0.55rem' }}>
-                      <button
-                        type="button"
-                        onClick={() => handleNavigate(msg.suggestedAction.path)}
-                        style={{
-                          minHeight: '38px',
-                          padding: '0.4rem 0.8rem',
-                          borderRadius: '999px',
-                          border: `1px solid ${accent}66`,
-                          background: `${accent}18`,
-                          color: isDark ? accent : '#9a6b07',
-                          fontSize: '0.75rem',
-                          fontWeight: 800,
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: '0.35rem',
-                          cursor: 'pointer',
-                          touchAction: 'manipulation',
-                        }}
-                      >
-                        {msg.suggestedAction.label || 'Take Action'}
-                        <ArrowRight size={13} />
-                      </button>
+                  {/* Priority Support Ticket & Navigation Actions */}
+                  {!isUser && (msg.supportTicketPrompt || msg.suggestedAction?.path) && (
+                    <div style={{ marginTop: '0.55rem', display: 'flex', alignItems: 'center', gap: '0.45rem', flexWrap: 'wrap' }}>
+                      {msg.supportTicketPrompt && (
+                        <button
+                          type="button"
+                          disabled={Boolean(sentSupportIds[msg.id] || sendingSupportId === msg.id)}
+                          onClick={() => handleSendSupportTicket(msg.id, msg.supportTicketPrompt)}
+                          style={{
+                            minHeight: '38px',
+                            padding: '0.4rem 0.8rem',
+                            borderRadius: '999px',
+                            border: 'none',
+                            background: sentSupportIds[msg.id] ? 'rgba(16,185,129,0.18)' : 'linear-gradient(135deg, #3b82f6 0%, #2563eb 100%)',
+                            color: sentSupportIds[msg.id] ? '#10b981' : '#ffffff',
+                            fontSize: '0.74rem',
+                            fontWeight: 800,
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '0.35rem',
+                            cursor: sentSupportIds[msg.id] ? 'default' : 'pointer',
+                            touchAction: 'manipulation',
+                          }}
+                        >
+                          <LifeBuoy size={13} />
+                          {sentSupportIds[msg.id]
+                            ? 'Support Ticket Sent'
+                            : sendingSupportId === msg.id
+                              ? 'Sending Ticket...'
+                              : 'Send Support Ticket'}
+                        </button>
+                      )}
+
+                      {msg.suggestedAction?.path && (
+                        <button
+                          type="button"
+                          onClick={() => handleNavigate(msg.suggestedAction.path)}
+                          style={{
+                            minHeight: '38px',
+                            padding: '0.4rem 0.8rem',
+                            borderRadius: '999px',
+                            border: `1px solid ${accent}66`,
+                            background: `${accent}18`,
+                            color: isDark ? accent : '#9a6b07',
+                            fontSize: '0.75rem',
+                            fontWeight: 800,
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '0.35rem',
+                            cursor: 'pointer',
+                            touchAction: 'manipulation',
+                          }}
+                        >
+                          {msg.suggestedAction.label || 'Take Action'}
+                          <ArrowRight size={13} />
+                        </button>
+                      )}
                     </div>
                   )}
                 </div>
@@ -726,7 +1113,7 @@ export const CoraChatPanel = ({
                   color: textSecondary,
                 }}
               >
-                CORA is scanning your live dashboard…
+                CORA is thinking & checking live matches…
               </div>
             </div>
           )}
@@ -800,7 +1187,7 @@ export const CoraChatPanel = ({
               type="text"
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              placeholder="Ask CORA anything about your dashboard..."
+              placeholder="Ask CORA to find pros, manage bookings, or help..."
               disabled={sending}
               style={{
                 flex: 1,
