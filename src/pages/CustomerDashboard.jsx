@@ -30,6 +30,7 @@ import { Avatar } from '../components/common/Avatar';
 import { formatUserAddress, isMatchingAddress } from '../utils/locations';
 import { BookingChatSheet } from '../components/booking/BookingChatSheet';
 import { AppointmentPassModal } from '../components/booking/AppointmentPassModal';
+import { DashboardAssistantCard } from '../components/common/DashboardAssistantCard';
 
 export const CustomerDashboard = () => {
   const navigate = useNavigate();
@@ -253,6 +254,19 @@ export const CustomerDashboard = () => {
           </button>
         </div>
 
+        {/* ── Warm Contextual Greeting + $5/mo Personal Style Concierge ── */}
+        <div style={{ marginBottom: '1.1rem' }}>
+          <DashboardAssistantCard
+            role="customer"
+            metrics={{
+              bookingsCount: bookings.length,
+              upcomingBooking: bookings.find((b) => ['pending', 'accepted', 'confirmed'].includes((b.status || '').toLowerCase())),
+              activeOrdersCount: orders.filter((o) => (o.status || '').toLowerCase() !== 'delivered').length,
+              completedCount,
+              walletBalance,
+            }}
+          />
+        </div>
 
         {/* ── Upcoming Appointment Card (shown only when an active booking exists) ── */}
         {(() => {

@@ -983,6 +983,44 @@ export const api = {
     if (!res.ok) throw new Error(data?.error || 'Failed to send test push notification');
     return data;
   },
+
+  // Personal Assistant Monthly Subscription ($5.00 USD / 30 days)
+  getAssistantStatus: async () => {
+    const res = await fetchWithTimeout(`${API_BASE}/assistant/status?_t=${Date.now()}`, {
+      headers: getAuthHeaders(),
+    });
+    const data = await safeJson(res);
+    if (!res.ok) throw new Error(data?.error || 'Failed to load assistant status');
+    return data;
+  },
+
+  subscribeAssistant: async (reference) => {
+    const res = await fetchWithTimeout(`${API_BASE}/assistant/subscribe`, {
+      method: 'POST',
+      headers: getAuthHeaders(),
+      body: JSON.stringify({ reference }),
+    });
+    const data = await safeJson(res);
+    if (!res.ok) throw new Error(data?.error || 'Personal Assistant activation failed');
+    return data;
+  },
+
+  askAssistant: async (prompt) => {
+    const res = await fetchWithTimeout(`${API_BASE}/assistant/ask`, {
+      method: 'POST',
+      headers: getAuthHeaders(),
+      body: JSON.stringify({ prompt }),
+    });
+    const data = await safeJson(res);
+    if (!res.ok) {
+      const err = new Error(data?.error || 'Assistant request failed');
+      err.status = res.status;
+      err.subscriptionRequired = Boolean(data?.subscriptionRequired);
+      err.assistantStatus = data?.status;
+      throw err;
+    }
+    return data;
+  },
 };
 
 export default api;

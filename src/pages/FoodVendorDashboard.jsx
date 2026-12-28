@@ -32,6 +32,7 @@ import { BottomSheet } from '../components/common/BottomSheet';
 import { StyleCornerLoader, StyleCornerLoadingOverlay } from '../components/common/StyleCornerLoader';
 import { VendorActivationGate, isVendorAccountActivated } from '../components/vendor/VendorActivationGate';
 import { VendorAvatarUpload } from '../components/vendor/VendorAvatarUpload';
+import { DashboardAssistantCard } from '../components/common/DashboardAssistantCard';
 
 const getTimeGreeting = () => {
   const hour = new Date().getHours();
@@ -487,6 +488,17 @@ export const FoodVendorDashboard = () => {
             </div>
           </div>
         </section>
+
+        {/* ── Warm Kitchen Greeting + $5/mo Culinary Kitchen Assistant ── */}
+        <DashboardAssistantCard
+          role="food_vendor"
+          metrics={{
+            activeOrders: activeOrdersCount,
+            soldOutCount: menuItems.filter((it) => it.isAvailable === false).length,
+            menuCount: menuItems.length,
+            walletBalance,
+          }}
+        />
 
         {/* ── 2. Culinary Financial & Kitchen Command Bento Grid ── */}
         <section style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '0.85rem' }}>

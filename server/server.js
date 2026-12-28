@@ -466,6 +466,59 @@ function isVendorActivatedUser(u) {
   );
 }
 
+const ASSISTANT_MONTHLY_PRICE_USD = 5;
+const ASSISTANT_DURATION_DAYS = 30;
+const ASSISTANT_DURATION_MS = ASSISTANT_DURATION_DAYS * 24 * 60 * 60 * 1000;
+const ASSISTANT_USD_TO_NGN_RATE = Math.max(100, Number(process.env.USD_TO_NGN_RATE || 1600));
+const ASSISTANT_PAYSTACK_USD_ENABLED = process.env.PAYSTACK_USD_ENABLED === 'true';
+
+function buildAssistantStatusPayload(userDoc) {
+  const sub = userDoc?.assistantSubscription || {};
+  const nowMs = Date.now();
+  const expiresAtMs = sub.expiresAt ? new Date(sub.expiresAt).getTime() : 0;
+  const isActive = Boolean(sub.active && expiresAtMs > nowMs);
+  const wasPreviouslySubscribed = Boolean(sub.startedAt || sub.expiresAt || sub.deactivatedAt || sub.lastReference);
+  const isExpired = !isActive && wasPreviouslySubscribed;
+  const remainingMs = isActive ? Math.max(0, expiresAtMs - nowMs) : 0;
+
+  return {
+    active: isActive,
+    expired: isExpired,
+    plan: sub.plan || 'monthly_5_usd',
+    priceUsd: ASSISTANT_MONTHLY_PRICE_USD,
+    currency: 'USD',
+    billingDays: ASSISTANT_DURATION_DAYS,
+    startedAt: sub.startedAt || null,
+    expiresAt: sub.expiresAt || null,
+    deactivatedAt: sub.deactivatedAt || null,
+    daysRemaining: isActive ? Math.ceil(remainingMs / (1000 * 60 * 60 * 24)) : 0,
+    hoursRemaining: isActive ? Math.ceil(remainingMs / (1000 * 60 * 60)) : 0,
+    paystackUsdEnabled: ASSISTANT_PAYSTACK_USD_ENABLED,
+    usdToNgnRate: ASSISTANT_USD_TO_NGN_RATE,
+  };
+}
+
+async function syncAssistantSubscriptionStatus(userDoc) {
+  if (!userDoc) return null;
+  const sub = userDoc.assistantSubscription;
+  if (sub && sub.active) {
+    const expiresAtMs = sub.expiresAt ? new Date(sub.expiresAt).getTime() : 0;
+    if (!expiresAtMs || expiresAtMs <= Date.now()) {
+      userDoc.assistantSubscription.active = false;
+      userDoc.assistantSubscription.deactivatedAt = new Date();
+      await userDoc.save().catch(() => {});
+
+      createInAppNotification({
+        userEmail: userDoc.email,
+        title: 'Personal Assistant Plan Expired ⏳',
+        message: 'Your 30-day $5.00/mo Personal Assistant subscription has ended and paused automatically. Renew for $5.00 to reactivate.',
+        type: 'system',
+      }).catch(() => {});
+    }
+  }
+  return buildAssistantStatusPayload(userDoc);
+}
+
 async function notifyPaidOrderAlerts(savedOrder) {
   try {
     const orderDoc = typeof savedOrder?.toObject === 'function' ? savedOrder.toObject() : savedOrder;
@@ -1043,6 +1096,7 @@ app.post('/api/auth/verify', otpLimiter, async (req, res) => {
 
     // Issue token
     const token = jwt.sign({ id: user._id, role: user.role }, JWT_SECRET, { expiresIn: '7d' });
+    await syncAssistantSubscriptionStatus(user);
     const safeUser = user.toObject();
     delete safeUser.password;
     delete safeUser.otpCode;
@@ -1147,6 +1201,7 @@ app.post('/api/auth/login', authLimiter, async (req, res) => {
     }
 
     const token = jwt.sign({ id: user._id, role: user.role }, JWT_SECRET, { expiresIn: '7d' });
+    await syncAssistantSubscriptionStatus(user);
     const safeUser = user.toObject();
     delete safeUser.password;
     delete safeUser.otpCode;
@@ -1263,10 +1318,13 @@ app.get('/api/auth/me', authenticateToken, async (req, res) => {
   try {
     const user = await User.findById(req.user._id).select('-password');
     if (!user) return res.status(404).json({ error: 'User not found' });
+    let needsSave = false;
     if (!user.referralCode) {
       user.referralCode = await getUniqueReferralCode(user.firstname);
-      await user.save();
+      needsSave = true;
     }
+    await syncAssistantSubscriptionStatus(user);
+    if (needsSave) await user.save();
     res.status(200).json(user);
   } catch (error) {
     res.status(500).json({ error: 'Failed to fetch user profile' });
@@ -5612,6 +5670,275 @@ app.put('/api/admin/withdrawals/:id/status', authenticateAdmin, async (req, res)
   } catch (error) {
     console.error('Failed to update withdrawal status:', error);
     res.status(500).json({ error: 'Failed to update withdrawal status' });
+  }
+});
+
+// ── PERSONAL ASSISTANT ($5.00 USD / 30-DAY SUBSCRIPTION) ROUTES ────────────────
+
+// Get current Personal Assistant subscription status (auto-deactivates if 30 days elapsed)
+app.get('/api/assistant/status', authenticateToken, async (req, res) => {
+  try {
+    const user = await User.findById(req.user._id).select('-password -otpCode -otpExpiresAt');
+    if (!user) return res.status(404).json({ error: 'User not found' });
+    const statusPayload = await syncAssistantSubscriptionStatus(user);
+    res.status(200).json(statusPayload);
+  } catch (err) {
+    console.error('Assistant status error:', err);
+    res.status(500).json({ error: 'Failed to check Personal Assistant status' });
+  }
+});
+
+// Subscribe / Renew Personal Assistant ($5.00 USD for 30 days via Paystack)
+app.post('/api/assistant/subscribe', authenticateToken, async (req, res) => {
+  try {
+    const { reference } = req.body;
+    if (!reference) {
+      return res.status(400).json({ error: 'Payment reference is required.' });
+    }
+
+    const existingTxn = await Transaction.findOne({ reference }).lean();
+    if (existingTxn) {
+      return res.status(400).json({ error: 'This payment reference has already been used.' });
+    }
+
+    const user = await User.findById(req.user._id).select('-password -otpCode -otpExpiresAt');
+    if (!user) return res.status(404).json({ error: 'User not found' });
+
+    const expectedNgnTotal = Math.round(ASSISTANT_MONTHLY_PRICE_USD * ASSISTANT_USD_TO_NGN_RATE);
+
+    if (PAYSTACK_SECRET_KEY) {
+      try {
+        const psRes = await fetch(`https://api.paystack.co/transaction/verify/${encodeURIComponent(reference)}`, {
+          method: 'GET',
+          headers: { Authorization: `Bearer ${PAYSTACK_SECRET_KEY}` },
+        });
+        const psData = await psRes.json();
+        if (!psRes.ok || !psData?.status || psData.data?.status !== 'success') {
+          return res.status(400).json({ error: 'Payment verification failed on Paystack. Please complete payment first.' });
+        }
+
+        const paidCurrency = String(psData.data.currency || 'NGN').toUpperCase();
+        const paidMinor = Number(psData.data.amount || 0);
+        const validUsd = paidCurrency === 'USD' && paidMinor >= ASSISTANT_MONTHLY_PRICE_USD * 100;
+        const validNgn = paidCurrency === 'NGN' && paidMinor >= (expectedNgnTotal - 50) * 100;
+
+        if (!validUsd && !validNgn) {
+          return res.status(400).json({
+            error: `Payment amount does not cover the $${ASSISTANT_MONTHLY_PRICE_USD}.00/month Personal Assistant plan.`,
+          });
+        }
+      } catch (err) {
+        console.error('Paystack assistant verify error:', err.message);
+        return res.status(502).json({ error: 'Could not verify payment with Paystack right now.' });
+      }
+    }
+
+    const now = new Date();
+    const expiresAt = new Date(now.getTime() + ASSISTANT_DURATION_MS);
+
+    user.assistantSubscription = {
+      active: true,
+      plan: 'monthly_5_usd',
+      priceUsd: ASSISTANT_MONTHLY_PRICE_USD,
+      currency: 'USD',
+      startedAt: now,
+      expiresAt,
+      deactivatedAt: undefined,
+      lastReference: reference,
+      history: [
+        ...(Array.isArray(user.assistantSubscription?.history) ? user.assistantSubscription.history.slice(-11) : []),
+        {
+          reference,
+          priceUsd: ASSISTANT_MONTHLY_PRICE_USD,
+          currency: 'USD',
+          startedAt: now,
+          expiresAt,
+          createdAt: now,
+        },
+      ],
+    };
+    await user.save();
+
+    await Transaction.create({
+      userId: user._id,
+      userEmail: user.email,
+      userName: user.businessName || `${user.firstname || ''} ${user.lastname || ''}`.trim(),
+      type: 'assistant_subscription',
+      amount: ASSISTANT_MONTHLY_PRICE_USD,
+      direction: 'debit',
+      reference,
+      status: 'success',
+      description: `StyleCorner Personal Assistant 30-Day Plan ($${ASSISTANT_MONTHLY_PRICE_USD}.00 USD)`,
+    }).catch(() => {});
+
+    await createInAppNotification({
+      userEmail: user.email,
+      title: 'Personal Assistant Unlocked! ✨',
+      message: `Your $5.00/mo Personal Assistant is now active for 30 days (renews ${expiresAt.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}).`,
+      type: 'system',
+    });
+
+    await sendNotificationSafe(
+      user.email,
+      'Personal Assistant Unlocked ($5.00 USD / 30 Days) ✨',
+      `Hi ${user.firstname || 'Member'},\n\nYour StyleCorner Personal Assistant is now active for 30 days!\n\n- Plan: Monthly Personal Assistant ($5.00 USD)\n- Active Until: ${expiresAt.toLocaleDateString('en-US', { weekday: 'short', month: 'long', day: 'numeric', year: 'numeric' })}\n- Reference: ${reference}\n\nNote: After 30 days, your Personal Assistant automatically pauses until you renew.\n\nWarm regards,\nStyleCorner Atelier`
+    );
+
+    const statusPayload = buildAssistantStatusPayload(user);
+    res.status(200).json({
+      message: 'Personal Assistant unlocked for 30 days ($5.00 USD/mo)!',
+      assistantSubscription: user.assistantSubscription,
+      status: statusPayload,
+      user,
+    });
+  } catch (err) {
+    console.error('Assistant subscribe error:', err);
+    res.status(500).json({ error: 'Failed to activate Personal Assistant subscription' });
+  }
+});
+
+// Tailored Dashboard Personal Assistant Q&A (Strictly gated by active 30-day $5/mo subscription)
+app.post('/api/assistant/ask', authenticateToken, async (req, res) => {
+  try {
+    const { prompt = '' } = req.body;
+    const cleanPrompt = String(prompt).trim();
+    if (!cleanPrompt) {
+      return res.status(400).json({ error: 'Please ask a question or pick a quick action.' });
+    }
+
+    const user = await User.findById(req.user._id).select('-password -otpCode -otpExpiresAt');
+    if (!user) return res.status(404).json({ error: 'User not found' });
+
+    const statusPayload = await syncAssistantSubscriptionStatus(user);
+    if (!statusPayload.active) {
+      return res.status(403).json({
+        error: statusPayload.expired
+          ? 'Your 30-day Personal Assistant subscription has expired and deactivated. Renew for $5.00/mo to continue.'
+          : 'Unlock the Personal Assistant for $5.00/mo (USD) to access smart dashboard guidance.',
+        subscriptionRequired: true,
+        status: statusPayload,
+      });
+    }
+
+    const q = cleanPrompt.toLowerCase();
+    const firstName = user.firstname || 'there';
+    const usdWallet = ((Number(user.walletBalance || 0)) / ASSISTANT_USD_TO_NGN_RATE).toFixed(2);
+    const role = user.role === 'expert' ? 'staff' : user.role;
+
+    let reply = '';
+    let suggestedAction = null;
+
+    if (role === 'customer') {
+      const [bookings, orders] = await Promise.all([
+        Booking.find({ clientEmail: new RegExp('^' + escapeRegex(user.email) + '$', 'i') }).sort({ createdAt: -1 }).lean(),
+        Order.find({ email: new RegExp('^' + escapeRegex(user.email) + '$', 'i') }).sort({ createdAt: -1 }).lean(),
+      ]);
+      const upcoming = bookings.find((b) => ['pending', 'accepted', 'confirmed'].includes((b.status || '').toLowerCase()));
+      const activeOrder = orders.find((o) => (o.status || '').toLowerCase() !== 'delivered');
+
+      if (q.includes('prep') || q.includes('appointment') || q.includes('session')) {
+        reply = upcoming
+          ? `Hi ${firstName}! Your upcoming appointment is "${upcoming.service || 'Atelier Service'}" with ${upcoming.stylist || 'your specialist'} on ${upcoming.date}${upcoming.time ? ` at ${upcoming.time}` : ''}. Arrive 10 mins early, bring your QR Check-In Pass, and keep any style inspiration photos ready in booking chat.`
+          : `Hi ${firstName}! You have no upcoming booking scheduled right now. You can use AI Stylist Finder to match with a top verified expert near ${user.address || 'your area'} in seconds.`;
+        suggestedAction = upcoming ? { label: 'View My Bookings', path: '/my-bookings' } : { label: 'Open AI Stylist Matcher', path: '/ai-matcher' };
+      } else if (q.includes('order') || q.includes('delivery') || q.includes('food')) {
+        reply = activeOrder
+          ? `Your active ${activeOrder.orderChannel === 'food' ? 'food' : 'store'} order (#${String(activeOrder._id).slice(-6).toUpperCase()}) from ${activeOrder.vendorName || 'StyleCorner'} is currently "${activeOrder.trackingStatus || activeOrder.status}". Your payment stays escrow-protected until delivery is confirmed.`
+          : `You have ${orders.length} total order(s) and zero pending deliveries right now. Craving a bite or need hair care essentials? Check verified Food Menus or Store Vendors anytime!`;
+        suggestedAction = activeOrder
+          ? { label: 'Track Live Order', path: `/order-tracking/${activeOrder._id}` }
+          : { label: 'Browse Food & Store Vendors', path: '/vendors' };
+      } else {
+        reply = `Hi ${firstName}! Summary of your account: ${bookings.length} total booking(s), ${orders.length} store/food order(s), and $${usdWallet} USD wallet equivalent. Your $5.00/mo Personal Assistant has ${statusPayload.daysRemaining} day(s) active. Ask me about appointment prep, style ideas, or order tracking!`;
+        suggestedAction = { label: 'Book a Service', path: '/booking' };
+      }
+    } else if (role === 'staff') {
+      const staffName = `${user.firstname || ''} ${user.lastname || ''}`.trim();
+      const nameQueries = [{ stylistId: user._id }];
+      if (user.email) nameQueries.push({ stylistEmail: new RegExp('^' + escapeRegex(user.email) + '$', 'i') });
+      if (staffName) nameQueries.push({ stylist: new RegExp('^' + escapeRegex(staffName) + '$', 'i') });
+
+      const bookings = await Booking.find({ $or: nameQueries }).lean();
+      const pending = bookings.filter((b) => b.status === 'pending');
+      const unpriced = (user.services || []).filter((s) => !s.price || Number(String(s.price).replace(/[^\d.]/g, '')) <= 0);
+
+      if (q.includes('price') || q.includes('pricing') || q.includes('service')) {
+        reply = unpriced.length > 0
+          ? `Heads up ${firstName}: ${unpriced.length} service(s) (${unpriced.map((s) => s.name).join(', ')}) don't have prices yet. Setting clear prices helps clients book you immediately without hesitation.`
+          : `Awesome! All ${user.services?.length || 0} of your listed services have clear prices. Keep 4+ real photos in your Lookbook so AI Matcher prioritizes your studio.`;
+        suggestedAction = { label: 'Update Studio Services', path: '/expert/profile-edit' };
+      } else if (q.includes('reply') || q.includes('message') || q.includes('welcome') || q.includes('client')) {
+        reply = `Here is a warm ready-to-send client greeting you can paste in Chat:\n"Hi! Thank you for booking with ${user.businessName || firstName} on StyleCorner ✨ Your slot is confirmed — please let me know any inspiration photos or preferences ahead of your session so I prepare everything neatly for you!"`;
+        suggestedAction = { label: 'Open Client Chat', path: '/expert/chat' };
+      } else if (q.includes('payout') || q.includes('withdraw') || q.includes('earn')) {
+        reply = `Your Specialist Wallet holds $${usdWallet} USD equivalent. Remember: automated bank withdrawals unlock every 3rd Friday of the month via the standalone Withdraw page, and completed bookings credit right after client QR Check-In!`;
+        suggestedAction = { label: 'Open Payout Page', path: '/withdraw' };
+      } else {
+        reply = `Studio Briefing for ${user.businessName || firstName}: ${pending.length} pending booking(s) waiting for confirmation, ${bookings.filter((b) => b.status === 'completed').length} completed session(s), and $${usdWallet} USD in wallet. Your Personal Assistant stays active for ${statusPayload.daysRemaining} more day(s).`;
+        suggestedAction = pending.length > 0 ? { label: 'Review Appointments', path: '/expert/appointments' } : { label: 'Upload to Lookbook', path: '/expert/portfolio' };
+      }
+    } else if (role === 'vendor') {
+      const [products, orders] = await Promise.all([
+        Product.find({ sellerType: 'vendor', vendorId: user._id }).lean(),
+        Order.find({ sellerType: 'vendor', vendorId: user._id }).lean(),
+      ]);
+      const lowStock = products.filter((p) => Number(p.stock ?? 20) <= 5);
+      const pendingOrders = orders.filter((o) => (o.status || '').toLowerCase() !== 'delivered');
+      const escrowUsd = (
+        orders
+          .filter((o) => !o.escrowReleased && (o.status || '').toLowerCase() !== 'delivered')
+          .reduce((s, o) => s + (Number(o.totalPrice ?? o.price) || 0), 0) / ASSISTANT_USD_TO_NGN_RATE
+      ).toFixed(2);
+
+      if (q.includes('stock') || q.includes('inventory')) {
+        reply = lowStock.length > 0
+          ? `Inventory Alert for ${user.businessName || firstName}: ${lowStock.length} item(s) are low or out of stock (${lowStock.map((p) => p.title).slice(0, 3).join(', ')}). Restock in your Stock tab so buyers can check out smoothly.`
+          : `All ${products.length} product(s) in your store have healthy inventory! Great time to bundle your bestsellers with a fresh badge.`;
+        suggestedAction = { label: 'Add New Product', path: '/vendor-dashboard/product' };
+      } else if (q.includes('promo') || q.includes('write') || q.includes('desc') || q.includes('sell')) {
+        reply = `Store Promo Copy you can share with customers:\n"Shop verified quality at ${user.businessName || 'our StyleCorner Store'} ✨ Fast dispatch, authentic items, and 100% escrow-protected checkout on StyleCorner!"`;
+      } else {
+        reply = `Merchant Summary for ${user.businessName || firstName}: ${pendingOrders.length} active order(s) awaiting dispatch, $${escrowUsd} USD held in Escrow (released instantly upon delivery), and $${usdWallet} USD ready for 3rd-Friday withdrawal.`;
+        suggestedAction = { label: 'Open Payouts', path: '/withdraw' };
+      }
+    } else if (role === 'food_vendor') {
+      const [menu, orders] = await Promise.all([
+        FoodItem.find({ vendorId: user._id }).lean(),
+        Order.find({ sellerType: 'food_vendor', vendorId: user._id }).lean(),
+      ]);
+      const soldOut = menu.filter((m) => m.isAvailable === false);
+      const activeTickets = orders.filter((o) => (o.status || '').toLowerCase() !== 'delivered');
+      const escrowUsd = (
+        activeTickets
+          .filter((o) => !o.escrowReleased)
+          .reduce((s, o) => s + (Number(o.totalPrice ?? o.price) || 0), 0) / ASSISTANT_USD_TO_NGN_RATE
+      ).toFixed(2);
+
+      if (q.includes('menu') || q.includes('sold') || q.includes('dish')) {
+        reply = soldOut.length > 0
+          ? `Menu Check: ${soldOut.length} dish(es) are currently marked Sold Out (${soldOut.map((m) => m.title).slice(0, 3).join(', ')}). Toggle Restock when fresh batches leave the stove!`
+          : `All ${menu.length} item(s) on your kitchen menu are Available! Adding combo meals or drinks boosts average cart value.`;
+        suggestedAction = { label: 'Add New Dish / Snack', path: '/food-dashboard/item' };
+      } else if (q.includes('rush') || q.includes('prep') || q.includes('ticket') || q.includes('order')) {
+        reply = activeTickets.length > 0
+          ? `Kitchen Queue Alert: You have ${activeTickets.length} active meal ticket(s) waiting! Move each ticket cleanly from Preparing -> Out for Delivery -> Delivered to unlock your $${escrowUsd} USD escrow payout.`
+          : `Your kitchen queue is clear! Keep prep times realistic (e.g., 20-30 mins) and share your direct Food Menu link during lunch & dinner rush.`;
+      } else {
+        reply = `Kitchen Briefing for ${user.businessName || firstName}: ${menu.length} menu dish(es), ${activeTickets.length} active prep ticket(s), $${escrowUsd} USD in Escrow, and $${usdWallet} USD withdrawable balance.`;
+        suggestedAction = { label: 'Open Kitchen Payouts', path: '/withdraw' };
+      }
+    } else {
+      reply = `Hi ${firstName}! Your $5.00/mo Personal Assistant is active with ${statusPayload.daysRemaining} day(s) remaining.`;
+    }
+
+    res.status(200).json({
+      reply,
+      suggestedAction,
+      status: statusPayload,
+    });
+  } catch (err) {
+    console.error('Assistant ask error:', err);
+    res.status(500).json({ error: 'Personal Assistant temporarily unavailable' });
   }
 });
 

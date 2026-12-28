@@ -44,6 +44,7 @@ import { StatusBadge } from '../components/common/StatusBadge';
 import { PopupModal } from '../components/common/PopupModal';
 import { BottomSheet } from '../components/common/BottomSheet';
 import { BookingChatSheet } from '../components/booking/BookingChatSheet';
+import { DashboardAssistantCard } from '../components/common/DashboardAssistantCard';
 import { useTheme } from '../context/ThemeContext';
 import { parsePriceNumber } from '../utils/serviceCategories';
 
@@ -1441,6 +1442,18 @@ export const ExpertDashboard = () => {
                   </button>
                 </div>
               </div>
+
+              {/* ── Warm Studio Greeting + $5/mo Studio Growth Assistant ── */}
+              <DashboardAssistantCard
+                role="staff"
+                metrics={{
+                  pendingCount: pendingBookings.length,
+                  acceptedCount: acceptedBookings.length,
+                  unpricedCount,
+                  completedCount: completedBookings.length,
+                  walletBalance,
+                }}
+              />
 
               {/* ── 2. Minimalist Wallet & Payouts Card ── */}
               <div

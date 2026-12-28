@@ -50,6 +50,26 @@ const userSchema = new mongoose.Schema({
   referredBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
   referralRewardsEarned: { type: Number, default: 0 },
   referralsCount: { type: Number, default: 0 },
+  assistantSubscription: {
+    active: { type: Boolean, default: false },
+    plan: { type: String, default: 'monthly_5_usd' },
+    priceUsd: { type: Number, default: 5 },
+    currency: { type: String, default: 'USD' },
+    startedAt: { type: Date },
+    expiresAt: { type: Date },
+    deactivatedAt: { type: Date },
+    lastReference: { type: String, default: '' },
+    history: [
+      {
+        reference: String,
+        priceUsd: { type: Number, default: 5 },
+        currency: { type: String, default: 'USD' },
+        startedAt: Date,
+        expiresAt: Date,
+        createdAt: { type: Date, default: Date.now },
+      }
+    ]
+  },
   createdAt: { type: Date, default: Date.now }
 });
 

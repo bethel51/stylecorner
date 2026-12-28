@@ -16,7 +16,8 @@ const transactionSchema = new mongoose.Schema({
       'withdrawal',
       'wallet_refund',
       'expert_activation',
-      'vendor_activation'
+      'vendor_activation',
+      'assistant_subscription'
     ],
     required: true,
   },

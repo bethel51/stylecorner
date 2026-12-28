@@ -32,6 +32,7 @@ import { BottomSheet } from '../components/common/BottomSheet';
 import { StyleCornerLoader, StyleCornerLoadingOverlay } from '../components/common/StyleCornerLoader';
 import { VendorActivationGate, isVendorAccountActivated } from '../components/vendor/VendorActivationGate';
 import { VendorAvatarUpload } from '../components/vendor/VendorAvatarUpload';
+import { DashboardAssistantCard } from '../components/common/DashboardAssistantCard';
 
 const getTimeGreeting = () => {
   const hour = new Date().getHours();
@@ -492,6 +493,17 @@ export const VendorDashboard = () => {
             </div>
           </div>
         </section>
+
+        {/* ── Warm Store Greeting + $5/mo Boutique Merchant Assistant ── */}
+        <DashboardAssistantCard
+          role="vendor"
+          metrics={{
+            pendingOrders: pendingCount,
+            lowStockCount,
+            productsCount: products.length,
+            walletBalance,
+          }}
+        />
 
         {/* ── 2. Boutique Financial & Store Bento Grid ── */}
         <section style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '0.85rem' }}>
