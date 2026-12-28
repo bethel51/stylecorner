@@ -6920,6 +6920,44 @@ async function answerGeneralCoraConversation({ cleanPrompt, history, user, role,
   return null;
 }
 
+// Get CORA Cross-Device Chat History (Synced via MongoDB)
+app.get('/api/assistant/history', authenticateToken, async (req, res) => {
+  try {
+    const user = await User.findById(req.user._id).select('-password -otpCode -otpExpiresAt');
+    if (!user) return res.status(404).json({ error: 'User not found' });
+
+    const statusPayload = await syncAssistantSubscriptionStatus(user);
+    if (!statusPayload.active) {
+      return res.status(403).json({
+        error: statusPayload.expired
+          ? 'Your 30-day CORA subscription has expired. Renew for ₦5,200/mo to access synced CORA chats.'
+          : 'Unlock CORA for ₦5,200/mo to sync chats across devices.',
+        subscriptionRequired: true,
+        status: statusPayload,
+      });
+    }
+
+    res.status(200).json({
+      messages: Array.isArray(user.coraChatHistory) ? user.coraChatHistory : [],
+      status: statusPayload,
+    });
+  } catch (err) {
+    console.error('CORA history load error:', err);
+    res.status(500).json({ error: 'Could not load CORA chat history' });
+  }
+});
+
+// Clear CORA Cross-Device Chat History
+app.delete('/api/assistant/history', authenticateToken, async (req, res) => {
+  try {
+    await User.findByIdAndUpdate(req.user._id, { $set: { coraChatHistory: [] } });
+    res.status(200).json({ success: true });
+  } catch (err) {
+    console.error('CORA history clear error:', err);
+    res.status(500).json({ error: 'Could not clear CORA chat history' });
+  }
+});
+
 // Tailored Conversational CORA Concierge (Smart Discovery, Bookings, Memory, Support & Navigation)
 app.post('/api/assistant/ask', authenticateToken, async (req, res) => {
   try {
@@ -6942,6 +6980,39 @@ app.post('/api/assistant/ask', authenticateToken, async (req, res) => {
         status: statusPayload,
       });
     }
+
+    // Persists both turns cleanly into MongoDB so desktop & mobile devices stay synced
+    const sendCoraReply = async (payload) => {
+      try {
+        const nowTs = Date.now();
+        const userEntry = {
+          id: `u-${nowTs}`,
+          sender: 'user',
+          text: cleanPrompt.slice(0, 1200),
+          timestamp: nowTs,
+        };
+        const coraEntry = {
+          id: `c-${nowTs + 1}`,
+          sender: 'cora',
+          text: String(payload?.reply || '').slice(0, 3000),
+          ...(payload?.copyDraft ? { copyDraft: payload.copyDraft } : {}),
+          ...(payload?.suggestedAction ? { suggestedAction: payload.suggestedAction } : {}),
+          ...(Array.isArray(payload?.expertCards) && payload.expertCards.length > 0 ? { expertCards: payload.expertCards } : {}),
+          ...(Array.isArray(payload?.bookingCards) && payload.bookingCards.length > 0 ? { bookingCards: payload.bookingCards } : {}),
+          ...(payload?.supportTicketPrompt ? { supportTicketPrompt: payload.supportTicketPrompt } : {}),
+          timestamp: nowTs + 1,
+        };
+        await User.findByIdAndUpdate(user._id, {
+          $push: {
+            coraChatHistory: {
+              $each: [userEntry, coraEntry],
+              $slice: -50,
+            },
+          },
+        }).catch(() => {});
+      } catch (_) {}
+      return res.status(200).json(payload);
+    };
 
     const q = cleanPrompt.toLowerCase();
     const recentContextText = Array.isArray(history)
@@ -6976,7 +7047,7 @@ app.post('/api/assistant/ask', authenticateToken, async (req, res) => {
         summary: cleanPrompt,
       };
       suggestedAction = { label: 'Open Contact Support', path: '/contact' };
-      return res.status(200).json({
+      return sendCoraReply({
         reply,
         suggestedAction,
         supportTicketPrompt,
@@ -7001,7 +7072,7 @@ app.post('/api/assistant/ask', authenticateToken, async (req, res) => {
           suggestedAction = { label: 'Explore Services', path: '/services' };
         }
       }
-      return res.status(200).json({
+      return sendCoraReply({
         reply: reply + memAck,
         suggestedAction,
         preferences: prefs,
@@ -7021,7 +7092,7 @@ app.post('/api/assistant/ask', authenticateToken, async (req, res) => {
         ? `Here is what I remember so I can personalize StyleCorner for you, ${firstName}:\n\n${parts.join('\n')}\n\nJust tell me anytime if you'd like me to recommend matching experts or update these preferences!`
         : `I haven't saved specific style preferences for you yet, ${firstName}! Just tell me something like "Remember I love knotless braids in Ibadan" or "I prefer budget-friendly barbers in Lagos" and I'll tailor every recommendation to you.`;
       suggestedAction = { label: 'Browse Matching Experts', path: '/experts' };
-      return res.status(200).json({ reply, suggestedAction, preferences: prefs, detections, status: statusPayload });
+      return sendCoraReply({ reply, suggestedAction, preferences: prefs, detections, status: statusPayload });
     }
 
     // 3. Explicit save-only preference prompt (e.g., "Remember I live in Lekki and prefer gel nails")
@@ -7036,7 +7107,7 @@ app.post('/api/assistant/ask', authenticateToken, async (req, res) => {
         });
       }
       reply = `Got it, ${firstName}! I've saved that neatly to your StyleCorner memory (${newlyRemembered.join(', ')}). I'll keep tailoring my expert and service suggestions around your taste.${expertCards.length > 0 ? '\n\nHere are verified experts already matching your preferences:' : ''}`;
-      return res.status(200).json({
+      return sendCoraReply({
         reply,
         expertCards,
         suggestedAction: expertCards.length === 0 ? { label: 'Open AI Stylist Finder', path: '/ai-matcher' } : null,
@@ -7055,7 +7126,7 @@ app.post('/api/assistant/ask', authenticateToken, async (req, res) => {
         reply = `Hi ${firstName}, here's what I detected right now on your live dashboard:\n\n${bullets}`;
         suggestedAction = detections[0]?.path ? { label: detections[0].actionLabel || 'Open Top Item', path: detections[0].path } : null;
       }
-      return res.status(200).json({ reply: reply + memAck, suggestedAction, preferences: prefs, detections, status: statusPayload });
+      return sendCoraReply({ reply: reply + memAck, suggestedAction, preferences: prefs, detections, status: statusPayload });
     }
 
     // 5. Customer Support, Complaints, Payments, Subscriptions & Navigation
@@ -7074,7 +7145,7 @@ app.post('/api/assistant/ask', authenticateToken, async (req, res) => {
         summary: cleanPrompt,
       };
       suggestedAction = { label: 'Open Contact Page', path: '/contact' };
-      return res.status(200).json({
+      return sendCoraReply({
         reply: reply + memAck,
         suggestedAction,
         supportTicketPrompt,
@@ -7090,7 +7161,7 @@ app.post('/api/assistant/ask', authenticateToken, async (req, res) => {
         `• Beauty Expert Activation: One-time ₦3,000 fee so verified barbers, hair stylists, nail techs, makeup artists, lash techs & tailors appear publicly and accept escrow bookings.\n` +
         `• Vendor / Food Vendor Activation: One-time ₦4,000 activation to unlock public Store or Food Menu listings and wallet payouts.\n\nLet me know if you need help activating or renewing anything!`;
       suggestedAction = { label: 'View My Wallet', path: '/wallet' };
-      return res.status(200).json({ reply: reply + memAck, suggestedAction, preferences: prefs, detections, status: statusPayload });
+      return sendCoraReply({ reply: reply + memAck, suggestedAction, preferences: prefs, detections, status: statusPayload });
     }
 
     if (isNavigationHelp) {
@@ -7098,7 +7169,7 @@ app.post('/api/assistant/ask', authenticateToken, async (req, res) => {
       if (matchedNav) {
         reply = `Sure thing, ${firstName}! You can use **${matchedNav.label}** to ${matchedNav.desc}. Tap the button below and I'll take you straight there.`;
         suggestedAction = { label: matchedNav.label, path: matchedNav.path };
-        return res.status(200).json({ reply: reply + memAck, suggestedAction, preferences: prefs, detections, status: statusPayload });
+        return sendCoraReply({ reply: reply + memAck, suggestedAction, preferences: prefs, detections, status: statusPayload });
       }
     }
 
@@ -7117,7 +7188,7 @@ app.post('/api/assistant/ask', authenticateToken, async (req, res) => {
         detections,
       });
       if (convResult) {
-        return res.status(200).json({
+        return sendCoraReply({
           reply: convResult.reply + memAck,
           suggestedAction: convResult.suggestedAction || null,
           preferences: prefs,
@@ -7158,7 +7229,7 @@ app.post('/api/assistant/ask', authenticateToken, async (req, res) => {
         ? `Yum — great choice, ${firstName}! Here are verified StyleCorner kitchens serving fresh meals & snacks right now:\n\n• ${activatedKitchens.map((k) => `${k.businessName || k.firstname} (${formatSpecialistAddress(k, 'Verified Kitchen')})`).join('\n• ')}\n\nTap below to explore dishes and order with full escrow protection!`
         : `Looking for tasty meals or snacks, ${firstName}? Head straight to our Food Menu or Vendors Marketplace to browse verified chefs and hot trays near you!`;
       suggestedAction = { label: 'Open Food Menu', path: '/food-menu' };
-      return res.status(200).json({ reply: reply + memAck, suggestedAction, preferences: prefs, detections, status: statusPayload });
+      return sendCoraReply({ reply: reply + memAck, suggestedAction, preferences: prefs, detections, status: statusPayload });
     }
 
     if (wantsDiscovery && !q.includes('cancel') && !q.includes('check my booking') && !q.includes('my appointment')) {
@@ -7186,7 +7257,7 @@ app.post('/api/assistant/ask', authenticateToken, async (req, res) => {
         suggestedAction = { label: 'Open AI Stylist Finder', path: '/ai-matcher' };
       }
 
-      return res.status(200).json({
+      return sendCoraReply({
         reply: reply + memAck,
         expertCards,
         suggestedAction,
@@ -7338,7 +7409,7 @@ app.post('/api/assistant/ask', authenticateToken, async (req, res) => {
       reply = `Hi ${firstName}! I'm CORA, active on your ₦${ASSISTANT_MONTHLY_PRICE_NGN.toLocaleString()}/mo plan (${statusPayload.daysRemaining} day(s) remaining). Ask me anything about services, bookings, payments, or support!`;
     }
 
-    res.status(200).json({
+    return sendCoraReply({
       reply: reply + memAck,
       copyDraft: copyDraft || undefined,
       suggestedAction,

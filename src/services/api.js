@@ -1042,6 +1042,31 @@ export const api = {
     return data;
   },
 
+  getAssistantHistory: async () => {
+    const res = await fetchWithTimeout(`${API_BASE}/assistant/history?_t=${Date.now()}`, {
+      headers: getAuthHeaders(),
+    });
+    const data = await safeJson(res);
+    if (!res.ok) {
+      const err = new Error(data?.error || 'Failed to load CORA history');
+      err.status = res.status;
+      err.subscriptionRequired = Boolean(data?.subscriptionRequired);
+      err.assistantStatus = data?.status;
+      throw err;
+    }
+    return data;
+  },
+
+  clearAssistantHistory: async () => {
+    const res = await fetchWithTimeout(`${API_BASE}/assistant/history`, {
+      method: 'DELETE',
+      headers: getAuthHeaders(),
+    });
+    const data = await safeJson(res);
+    if (!res.ok) throw new Error(data?.error || 'Failed to clear CORA history');
+    return data;
+  },
+
   askAssistant: async (prompt, history = []) => {
     const res = await fetchWithTimeout(`${API_BASE}/assistant/ask`, {
       method: 'POST',

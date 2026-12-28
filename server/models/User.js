@@ -79,6 +79,25 @@ const userSchema = new mongoose.Schema({
     lastIntent: { type: String, default: '' },
     updatedAt: { type: Date },
   },
+  coraChatHistory: [
+    {
+      id: { type: String },
+      sender: { type: String, enum: ['user', 'cora'], required: true },
+      text: { type: String, default: '' },
+      copyDraft: { type: String },
+      suggestedAction: {
+        label: { type: String },
+        path: { type: String },
+      },
+      expertCards: { type: Array, default: undefined },
+      bookingCards: { type: Array, default: undefined },
+      supportTicketPrompt: {
+        subject: { type: String },
+        summary: { type: String },
+      },
+      timestamp: { type: Number, default: Date.now },
+    }
+  ],
   createdAt: { type: Date, default: Date.now }
 });
 

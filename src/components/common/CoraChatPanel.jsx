@@ -20,6 +20,8 @@ import {
   Calendar,
   Star,
   LifeBuoy,
+  Mic,
+  MicOff,
 } from 'lucide-react';
 import { api } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
@@ -156,8 +158,13 @@ export const CoraChatPanel = ({
   const [reschedulingId, setReschedulingId] = useState(null);
   const [sentSupportIds, setSentSupportIds] = useState({});
   const [sendingSupportId, setSendingSupportId] = useState(null);
+  const [listening, setListening] = useState(false);
 
   const scrollRef = useRef(null);
+  const recognitionRef = useRef(null);
+  const voiceSupported =
+    typeof window !== 'undefined' &&
+    Boolean(window.SpeechRecognition || window.webkitSpeechRecognition);
 
   useEffect(() => {
     if (walletBalance !== undefined && walletBalance !== null) {
@@ -208,8 +215,31 @@ export const CoraChatPanel = ({
   useEffect(() => {
     if (isOpen) {
       fetchDiagnostics();
+      api
+        .getAssistantHistory()
+        .then((res) => {
+          if (Array.isArray(res?.messages) && res.messages.length > 0) {
+            setMessages(res.messages);
+          }
+        })
+        .catch(() => {});
+    } else if (recognitionRef.current) {
+      try {
+        recognitionRef.current.stop();
+      } catch (_) {}
+      setListening(false);
     }
   }, [isOpen, fetchDiagnostics]);
+
+  useEffect(() => {
+    return () => {
+      if (recognitionRef.current) {
+        try {
+          recognitionRef.current.stop();
+        } catch (_) {}
+      }
+    };
+  }, []);
 
   useEffect(() => {
     if (scrollRef.current) {
@@ -217,9 +247,62 @@ export const CoraChatPanel = ({
     }
   }, [messages, sending, isOpen]);
 
+  const toggleVoiceInput = () => {
+    if (!voiceSupported) {
+      showToast('Voice dictation works best on Chrome, Edge, or Safari.', 'info');
+      return;
+    }
+    if (listening && recognitionRef.current) {
+      try {
+        recognitionRef.current.stop();
+      } catch (_) {}
+      setListening(false);
+      return;
+    }
+
+    try {
+      const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+      const rec = new SpeechRec();
+      rec.lang = 'en-NG';
+      rec.interimResults = true;
+      rec.continuous = false;
+
+      const basePrefix = input.trim() ? `${input.trim()} ` : '';
+      rec.onstart = () => setListening(true);
+      rec.onresult = (event) => {
+        let transcript = '';
+        for (let i = 0; i < event.results.length; i += 1) {
+          transcript += event.results[i][0]?.transcript || '';
+        }
+        setInput(`${basePrefix}${transcript}`.trimStart());
+      };
+      rec.onerror = (event) => {
+        setListening(false);
+        if (event?.error === 'not-allowed') {
+          showToast('Microphone permission denied — allow mic access in browser settings.', 'error');
+        }
+      };
+      rec.onend = () => {
+        setListening(false);
+      };
+      recognitionRef.current = rec;
+      rec.start();
+    } catch (_) {
+      setListening(false);
+      showToast('Could not start voice microphone.', 'error');
+    }
+  };
+
   const handleSend = async (promptOverride) => {
     const text = (promptOverride || input || '').trim();
     if (!text || sending) return;
+
+    if (listening && recognitionRef.current) {
+      try {
+        recognitionRef.current.stop();
+      } catch (_) {}
+      setListening(false);
+    }
 
     const historySlice = messages.slice(-6).map((m) => ({
       sender: m.sender,
@@ -394,7 +477,8 @@ export const CoraChatPanel = ({
 
   const handleClearChat = () => {
     setMessages([makeWelcomeMessage()]);
-    showToast('CORA chat cleared', 'info');
+    api.clearAssistantHistory().catch(() => {});
+    showToast('CORA chat cleared across devices', 'info');
   };
 
   if (!isOpen) return null;
@@ -1359,26 +1443,51 @@ export const CoraChatPanel = ({
             style={{
               display: 'flex',
               alignItems: 'center',
-              gap: '0.5rem',
+              gap: '0.45rem',
               minWidth: 0,
               width: '100%',
             }}
           >
+            <button
+              type="button"
+              onClick={toggleVoiceInput}
+              disabled={sending}
+              title={listening ? 'Stop listening' : 'Speak to CORA'}
+              aria-label={listening ? 'Stop listening' : 'Speak to CORA'}
+              style={{
+                width: '44px',
+                height: '44px',
+                borderRadius: '14px',
+                border: listening ? '1.5px solid #ef4444' : `1px solid ${hairline}`,
+                background: listening ? 'rgba(239,68,68,0.14)' : isDark ? 'rgba(255,255,255,0.04)' : '#f1f5f9',
+                color: listening ? '#ef4444' : textPrimary,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                cursor: sending ? 'default' : 'pointer',
+                flexShrink: 0,
+                touchAction: 'manipulation',
+                WebkitTapHighlightColor: 'transparent',
+              }}
+            >
+              {listening ? <MicOff size={18} /> : <Mic size={18} />}
+            </button>
+
             <input
               type="text"
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              placeholder="Ask CORA to find pros, manage bookings, or help..."
+              placeholder={listening ? 'Listening — speak naturally...' : 'Ask CORA to find pros, manage bookings, or help...'}
               disabled={sending}
               style={{
                 flex: 1,
                 minWidth: 0,
                 minHeight: '44px',
                 borderRadius: '14px',
-                border: `1px solid ${hairline}`,
+                border: listening ? '1.5px solid #ef4444' : `1px solid ${hairline}`,
                 background: isDark ? 'rgba(255,255,255,0.04)' : '#f8fafc',
                 color: textPrimary,
-                padding: '0.6rem 0.85rem',
+                padding: '0.6rem 0.8rem',
                 fontSize: '16px',
                 outline: 'none',
                 boxSizing: 'border-box',

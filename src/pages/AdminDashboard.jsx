@@ -747,11 +747,39 @@ export const AdminDashboard = () => {
     return matchesStatus && matchesSearch;
   });
 
+  const coraMetrics = usersList.reduce(
+    (acc, u) => {
+      const sub = u?.assistantSubscription || {};
+      const expMs = sub.expiresAt ? new Date(sub.expiresAt).getTime() : 0;
+      const isActive = Boolean(sub.active && expMs > Date.now());
+      const isAdminFree = String(sub.lastReference || '').startsWith('ADMIN-CORA-');
+      if (isActive) {
+        if (isAdminFree) acc.adminActive += 1;
+        else acc.paidActive += 1;
+      }
+      const paidCycles = Array.isArray(sub.history)
+        ? sub.history.filter((h) => !String(h?.reference || '').startsWith('ADMIN-CORA-'))
+        : [];
+      acc.revenueNgn += paidCycles.reduce((s, h) => s + (Number(h?.priceNgn) || 5200), 0);
+      return acc;
+    },
+    { paidActive: 0, adminActive: 0, revenueNgn: 0 }
+  );
+  const coraTotalActive = coraMetrics.paidActive + coraMetrics.adminActive;
+
   const kpiCards = [
     { label: datePeriodFilter === 'all' ? 'Store Revenue' : `Revenue (${datePeriodFilter})`, value: `₦${Number(totalRevenue).toLocaleString()}`, icon: DollarSign, color: '#d4af37', bg: 'rgba(212,175,55,0.1)' },
     { label: 'Total Orders', value: periodOrders.length, sub: `${pendingOrdersCount} pending`, icon: ShoppingBag, color: '#3b82f6', bg: 'rgba(59,130,246,0.1)' },
     { label: 'Bookings Queue', value: periodBookings.length, sub: `${pendingBookingsCount} pending`, icon: Calendar, color: '#10b981', bg: 'rgba(16,185,129,0.1)' },
     { label: 'Store Products', value: productsList.length, sub: 'Active in store', icon: Tag, color: '#a855f7', bg: 'rgba(168,85,247,0.1)' },
+    {
+      label: 'CORA Active (₦5.2k)',
+      value: `${coraTotalActive} Active`,
+      sub: `${coraMetrics.paidActive} paid (₦${coraMetrics.revenueNgn.toLocaleString()}) · ${coraMetrics.adminActive} admin free`,
+      icon: Sparkles,
+      color: '#b47806',
+      bg: 'rgba(245,185,66,0.14)',
+    },
   ];
 
   const ordersWithMessages = orders.filter(o => Array.isArray(o.messages) && o.messages.length > 0);
