@@ -6665,9 +6665,9 @@ function evaluateSafeMathForCora(text = '') {
   return null;
 }
 
-async function callOptionalLlmForCora({ prompt, history = [], user, role, walletFormatted, windowInfo, prefs }) {
-  const geminiKey = process.env.GEMINI_API_KEY || '';
-  const openAiKey = process.env.OPENAI_API_KEY || '';
+async function callOptionalLlmForCora({ prompt, history = [], user, role, walletFormatted, windowInfo, prefs, detections = [] }) {
+  const geminiKey = String(process.env.GEMINI_API_KEY || '').trim();
+  const openAiKey = String(process.env.OPENAI_API_KEY || '').trim();
   if (!geminiKey && !openAiKey) return null;
 
   const firstName = user?.firstname || 'friend';
@@ -6682,28 +6682,54 @@ async function callOptionalLlmForCora({ prompt, history = [], user, role, wallet
     hour12: true,
   });
 
+  const liveDetectionsSummary = Array.isArray(detections) && detections.length > 0
+    ? detections.slice(0, 4).map((d) => `${d.title}: ${d.detail}`).join(' | ')
+    : 'No urgent alerts';
+
   const systemInstruction = [
-    `You are CORA, the warm, intelligent, polite personal concierge on StyleCorner Atelier (Nigeria's beauty, grooming, tailoring & verified food marketplace).`,
-    `User: ${firstName} | Role: ${role} | Wallet: ${walletFormatted} | Next 3rd-Friday Payout: ${windowInfo?.nextThirdFriday || '3rd Friday'} | Current Nigeria Time: ${lagosNow}.`,
+    `You are CORA, the warm, intelligent, respectful, fast personal assistant on StyleCorner Atelier (Nigeria's beauty, grooming, tailoring & verified food marketplace).`,
+    `User: ${firstName} | Role: ${role} | Wallet: ${walletFormatted} | Next 3rd-Friday Payout: ${windowInfo?.nextThirdFriday || '3rd Friday'} | Current Nigeria Time (WAT): ${lagosNow}.`,
+    `Live Dashboard Status: ${liveDetectionsSummary}.`,
     `Verified StyleCorner Rules (NEVER contradict or invent others):`,
-    `- Beauty Expert Activation: ₦3,000 one-time fee (mandatory to appear publicly & accept bookings).`,
+    `- Beauty Expert Activation: ₦3,000 one-time fee (required to appear publicly & accept bookings).`,
     `- Store Vendor & Food Vendor Activation: ₦4,000 one-time fee (vendors sell separately from official admin store items; food vendors sell dishes & snacks on Food Menu).`,
-    `- CORA Personal Assistant: ₦5,200/month (30-day cycle via Paystack or Wallet balance, auto-pauses after 30 days until renewed).`,
-    `- Escrow & QR Check-In: Client booking & order funds stay protected in escrow until appointment completion / QR pass validation or order delivery.`,
+    `- CORA Personal Assistant: ₦5,200/month (30-day cycle via Paystack or StyleCorner Wallet balance, auto-pauses after 30 days until renewed, with 3-day reminder).`,
+    `- Escrow & QR Check-In: Booking & order payments stay protected in escrow until appointment check-in/completion or order delivery.`,
     `- Payout Schedule: Instant Nigerian bank payouts open every 3rd Friday of the month (₦1,000 minimum withdrawal).`,
     `Saved User Preferences: ${JSON.stringify(prefs || {})}`,
-    `Rules: Give accurate, factual, clear answers cleanly in plain conversational language. If the user asks about general everyday topics (hair care, skincare, grooming, fashion tailoring, nails, lashes, food, planning, math, reasoning, conversation), answer thoughtfully and naturally. Do NOT invent specific fake StyleCorner usernames, phone numbers, or prices that were not provided in context.`,
+    `Guidelines:`,
+    `- Hold natural, polite, warm conversations on everyday topics as well as beauty, grooming, tailoring, skincare, food, productivity, math, and general knowledge.`,
+    `- Give accurate, concise, directly helpful answers. Never be rude or dismissive even if the user sounds frustrated.`,
+    `- If you are unsure about a real-time fact outside the provided dashboard context, be honest rather than guessing. Never invent fake StyleCorner stylists, addresses, or phone numbers.`,
   ].join('\n');
 
-  const trimmedHistory = Array.isArray(history)
-    ? history.slice(-6).map((m) => ({
-        role: m?.sender === 'user' ? 'user' : 'assistant',
-        text: String(m?.text || '').slice(0, 400),
-      }))
-    : [];
+  // Gemini requires alternating turns starting with 'user' and ending with the current 'user' prompt
+  const rawHistory = Array.isArray(history) ? history.slice(-6) : [];
+  const trimmedHistory = [];
+  for (const m of rawHistory) {
+    const mappedRole = m?.sender === 'user' ? 'user' : 'assistant';
+    const text = String(m?.text || '').trim().slice(0, 450);
+    if (!text) continue;
+    if (trimmedHistory.length === 0 && mappedRole !== 'user') continue;
+    if (trimmedHistory.length > 0 && trimmedHistory[trimmedHistory.length - 1].role === mappedRole) {
+      trimmedHistory[trimmedHistory.length - 1].text += `\n${text}`;
+    } else {
+      trimmedHistory.push({ role: mappedRole, text });
+    }
+  }
+  if (trimmedHistory.length > 0 && trimmedHistory[trimmedHistory.length - 1].role === 'user') {
+    trimmedHistory.pop();
+  }
 
   try {
     if (geminiKey) {
+      const candidateModels = [...new Set([
+        String(process.env.GEMINI_MODEL || '').trim(),
+        'gemini-3.5-flash-lite',
+        'gemini-flash-lite-latest',
+        'gemini-flash-latest',
+      ].filter(Boolean))];
+
       const contents = [
         ...trimmedHistory.map((m) => ({
           role: m.role === 'assistant' ? 'model' : 'user',
@@ -6711,26 +6737,41 @@ async function callOptionalLlmForCora({ prompt, history = [], user, role, wallet
         })),
         { role: 'user', parts: [{ text: prompt }] },
       ];
-      const ctrl = new AbortController();
-      const t = setTimeout(() => ctrl.abort(), 7000);
-      const r = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(geminiKey)}`,
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            systemInstruction: { parts: [{ text: systemInstruction }] },
-            contents,
-            generationConfig: { temperature: 0.45, maxOutputTokens: 480 },
-          }),
-          signal: ctrl.signal,
+
+      for (const modelName of candidateModels) {
+        const ctrl = new AbortController();
+        const t = setTimeout(() => ctrl.abort(), 8000);
+        try {
+          const r = await fetch(
+            `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelName)}:generateContent`,
+            {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                'x-goog-api-key': geminiKey,
+              },
+              body: JSON.stringify({
+                systemInstruction: { parts: [{ text: systemInstruction }] },
+                contents,
+                generationConfig: { temperature: 0.4, maxOutputTokens: 520 },
+              }),
+              signal: ctrl.signal,
+            }
+          );
+          clearTimeout(t);
+          if (r.ok) {
+            const data = await r.json();
+            const text = data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
+            if (text) return text;
+          } else {
+            const errTxt = await r.text().catch(() => '');
+            console.warn(`CORA Gemini (${modelName}) HTTP ${r.status}: ${errTxt.slice(0, 160)}`);
+            if (r.status === 401 || r.status === 403) break;
+          }
+        } catch (modelErr) {
+          clearTimeout(t);
+          console.warn(`CORA Gemini (${modelName}) error:`, modelErr.message);
         }
-      );
-      clearTimeout(t);
-      if (r.ok) {
-        const data = await r.json();
-        const text = data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
-        if (text) return text;
       }
     }
 
@@ -6768,7 +6809,7 @@ async function callOptionalLlmForCora({ prompt, history = [], user, role, wallet
   return null;
 }
 
-async function answerGeneralCoraConversation({ cleanPrompt, history, user, role, walletFormatted, windowInfo, prefs }) {
+async function answerGeneralCoraConversation({ cleanPrompt, history, user, role, walletFormatted, windowInfo, prefs, detections = [] }) {
   const q = cleanPrompt.toLowerCase();
   const firstName = user?.firstname || 'friend';
 
@@ -6809,7 +6850,7 @@ async function answerGeneralCoraConversation({ cleanPrompt, history, user, role,
   }
 
   // 4. Optional Live LLM Brain (if GEMINI_API_KEY or OPENAI_API_KEY is configured in Render env)
-  const llmReply = await callOptionalLlmForCora({ prompt: cleanPrompt, history, user, role, walletFormatted, windowInfo, prefs });
+  const llmReply = await callOptionalLlmForCora({ prompt: cleanPrompt, history, user, role, walletFormatted, windowInfo, prefs, detections });
   if (llmReply) {
     return { reply: llmReply };
   }
@@ -7073,6 +7114,7 @@ app.post('/api/assistant/ask', authenticateToken, async (req, res) => {
         walletFormatted,
         windowInfo,
         prefs,
+        detections,
       });
       if (convResult) {
         return res.status(200).json({
@@ -7202,6 +7244,7 @@ app.post('/api/assistant/ask', authenticateToken, async (req, res) => {
           walletFormatted,
           windowInfo,
           prefs,
+          detections,
         });
         if (fallbackConv) {
           reply = fallbackConv.reply;
@@ -7229,7 +7272,7 @@ app.post('/api/assistant/ask', authenticateToken, async (req, res) => {
         reply = `Your Studio Wallet holds ${walletFormatted}. ${acceptedPaid.length > 0 ? `You also have ${acceptedPaid.length} confirmed booking(s) ready for QR Check-In payout release!` : ''}\n\nNext Bank Payout Window: ${windowInfo.nextThirdFriday} (${windowInfo.isOpen ? 'OPEN TODAY!' : `${windowInfo.daysUntilNext} day(s) away`}).`;
         suggestedAction = { label: 'Open Withdraw Page', path: '/expert-withdraw' };
       } else {
-        const fallbackConv = await answerGeneralCoraConversation({ cleanPrompt, history, user, role, walletFormatted, windowInfo, prefs });
+        const fallbackConv = await answerGeneralCoraConversation({ cleanPrompt, history, user, role, walletFormatted, windowInfo, prefs, detections });
         if (fallbackConv) {
           reply = fallbackConv.reply;
           suggestedAction = fallbackConv.suggestedAction || null;
@@ -7257,7 +7300,7 @@ app.post('/api/assistant/ask', authenticateToken, async (req, res) => {
         reply = `Store Order & Escrow Breakdown:\n• Pending orders to ship: ${pendingOrders.length}\n• Held in Escrow: ${escrowFormatted} (unlocks when delivered)\n• Available Wallet: ${walletFormatted}\n• Next 3rd-Friday Payout Window: ${windowInfo.nextThirdFriday}`;
         suggestedAction = { label: 'Open Withdraw Page', path: '/withdraw' };
       } else {
-        const fallbackConv = await answerGeneralCoraConversation({ cleanPrompt, history, user, role, walletFormatted, windowInfo, prefs });
+        const fallbackConv = await answerGeneralCoraConversation({ cleanPrompt, history, user, role, walletFormatted, windowInfo, prefs, detections });
         if (fallbackConv) {
           reply = fallbackConv.reply;
           suggestedAction = fallbackConv.suggestedAction || null;
@@ -7282,7 +7325,7 @@ app.post('/api/assistant/ask', authenticateToken, async (req, res) => {
         reply = `Kitchen Queue & Escrow Check:\n• Active tickets to cook/deliver: ${activeTickets.length}\n• Held in Escrow: ${escrowFormatted}\n• Available Wallet: ${walletFormatted}\n• Next Bank Payout Window: ${windowInfo.nextThirdFriday}\n\nAdvance active tickets through Preparing -> Out for Delivery -> Delivered to unlock payouts instantly!`;
         suggestedAction = { label: 'Open Withdraw Page', path: '/withdraw' };
       } else {
-        const fallbackConv = await answerGeneralCoraConversation({ cleanPrompt, history, user, role, walletFormatted, windowInfo, prefs });
+        const fallbackConv = await answerGeneralCoraConversation({ cleanPrompt, history, user, role, walletFormatted, windowInfo, prefs, detections });
         if (fallbackConv) {
           reply = fallbackConv.reply;
           suggestedAction = fallbackConv.suggestedAction || null;
