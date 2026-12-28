@@ -6634,6 +6634,251 @@ function buildBookingCardsForCora(bookings = []) {
   });
 }
 
+function evaluateSafeMathForCora(text = '') {
+  const cleaned = String(text).toLowerCase().replace(/,/g, '').trim();
+  const pctMatch = cleaned.match(/(\d+(?:\.\d+)?)\s*%\s*(?:of)\s*(\d+(?:\.\d+)?)/i);
+  if (pctMatch) {
+    const pct = Number(pctMatch[1]);
+    const base = Number(pctMatch[2]);
+    if (Number.isFinite(pct) && Number.isFinite(base)) {
+      const val = (pct / 100) * base;
+      return `${pct}% of ${base.toLocaleString()} is **${Number(val.toFixed(2)).toLocaleString()}**.`;
+    }
+  }
+
+  const exprMatch = cleaned.match(/(?:^|\b(?:what is|what's|calculate|calc|compute|equals)\s*)(-?\d+(?:\.\d+)?)\s*([+\-*/x×÷])\s*(-?\d+(?:\.\d+)?)\s*\??$/i);
+  if (exprMatch) {
+    const a = Number(exprMatch[1]);
+    const op = exprMatch[2];
+    const b = Number(exprMatch[3]);
+    if (Number.isFinite(a) && Number.isFinite(b)) {
+      if ((op === '/' || op === '÷') && b === 0) return 'You cannot divide a number by zero.';
+      let out = 0;
+      if (op === '+') out = a + b;
+      else if (op === '-') out = a - b;
+      else if (op === '*' || op === 'x' || op === '×') out = a * b;
+      else if (op === '/' || op === '÷') out = a / b;
+      const symbol = op === 'x' ? '×' : op === '/' ? '÷' : op;
+      return `${a.toLocaleString()} ${symbol} ${b.toLocaleString()} = **${Number(out.toFixed(4)).toLocaleString()}**.`;
+    }
+  }
+  return null;
+}
+
+async function callOptionalLlmForCora({ prompt, history = [], user, role, walletFormatted, windowInfo, prefs }) {
+  const geminiKey = process.env.GEMINI_API_KEY || '';
+  const openAiKey = process.env.OPENAI_API_KEY || '';
+  if (!geminiKey && !openAiKey) return null;
+
+  const firstName = user?.firstname || 'friend';
+  const lagosNow = new Date().toLocaleString('en-NG', {
+    timeZone: 'Africa/Lagos',
+    weekday: 'long',
+    year: 'numeric',
+    month: 'long',
+    day: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+    hour12: true,
+  });
+
+  const systemInstruction = [
+    `You are CORA, the warm, intelligent, polite personal concierge on StyleCorner Atelier (Nigeria's beauty, grooming, tailoring & verified food marketplace).`,
+    `User: ${firstName} | Role: ${role} | Wallet: ${walletFormatted} | Next 3rd-Friday Payout: ${windowInfo?.nextThirdFriday || '3rd Friday'} | Current Nigeria Time: ${lagosNow}.`,
+    `Verified StyleCorner Rules (NEVER contradict or invent others):`,
+    `- Beauty Expert Activation: ₦3,000 one-time fee (mandatory to appear publicly & accept bookings).`,
+    `- Store Vendor & Food Vendor Activation: ₦4,000 one-time fee (vendors sell separately from official admin store items; food vendors sell dishes & snacks on Food Menu).`,
+    `- CORA Personal Assistant: ₦5,200/month (30-day cycle via Paystack or Wallet balance, auto-pauses after 30 days until renewed).`,
+    `- Escrow & QR Check-In: Client booking & order funds stay protected in escrow until appointment completion / QR pass validation or order delivery.`,
+    `- Payout Schedule: Instant Nigerian bank payouts open every 3rd Friday of the month (₦1,000 minimum withdrawal).`,
+    `Saved User Preferences: ${JSON.stringify(prefs || {})}`,
+    `Rules: Give accurate, factual, clear answers cleanly in plain conversational language. If the user asks about general everyday topics (hair care, skincare, grooming, fashion tailoring, nails, lashes, food, planning, math, reasoning, conversation), answer thoughtfully and naturally. Do NOT invent specific fake StyleCorner usernames, phone numbers, or prices that were not provided in context.`,
+  ].join('\n');
+
+  const trimmedHistory = Array.isArray(history)
+    ? history.slice(-6).map((m) => ({
+        role: m?.sender === 'user' ? 'user' : 'assistant',
+        text: String(m?.text || '').slice(0, 400),
+      }))
+    : [];
+
+  try {
+    if (geminiKey) {
+      const contents = [
+        ...trimmedHistory.map((m) => ({
+          role: m.role === 'assistant' ? 'model' : 'user',
+          parts: [{ text: m.text }],
+        })),
+        { role: 'user', parts: [{ text: prompt }] },
+      ];
+      const ctrl = new AbortController();
+      const t = setTimeout(() => ctrl.abort(), 7000);
+      const r = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(geminiKey)}`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: systemInstruction }] },
+            contents,
+            generationConfig: { temperature: 0.45, maxOutputTokens: 480 },
+          }),
+          signal: ctrl.signal,
+        }
+      );
+      clearTimeout(t);
+      if (r.ok) {
+        const data = await r.json();
+        const text = data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
+        if (text) return text;
+      }
+    }
+
+    if (openAiKey) {
+      const ctrl = new AbortController();
+      const t = setTimeout(() => ctrl.abort(), 7000);
+      const r = await fetch('https://api.openai.com/v1/chat/completions', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${openAiKey}`,
+        },
+        body: JSON.stringify({
+          model: process.env.OPENAI_MODEL || 'gpt-4o-mini',
+          temperature: 0.45,
+          max_tokens: 480,
+          messages: [
+            { role: 'system', content: systemInstruction },
+            ...trimmedHistory.map((m) => ({ role: m.role, content: m.text })),
+            { role: 'user', content: prompt },
+          ],
+        }),
+        signal: ctrl.signal,
+      });
+      clearTimeout(t);
+      if (r.ok) {
+        const data = await r.json();
+        const text = data?.choices?.[0]?.message?.content?.trim();
+        if (text) return text;
+      }
+    }
+  } catch (err) {
+    console.warn('CORA optional LLM fallback skipped:', err.message);
+  }
+  return null;
+}
+
+async function answerGeneralCoraConversation({ cleanPrompt, history, user, role, walletFormatted, windowInfo, prefs }) {
+  const q = cleanPrompt.toLowerCase();
+  const firstName = user?.firstname || 'friend';
+
+  // 1. Exact Safe Math / Percentages
+  const mathAns = evaluateSafeMathForCora(cleanPrompt);
+  if (mathAns) {
+    return { reply: mathAns };
+  }
+
+  // 2. Exact Current Date / Day / Nigeria Time (Africa/Lagos)
+  if (/\b(what time|current time|time is it|what date|today's date|what day|day is today)\b/i.test(q)) {
+    const nowLagos = new Date().toLocaleString('en-NG', {
+      timeZone: 'Africa/Lagos',
+      weekday: 'long',
+      year: 'numeric',
+      month: 'long',
+      day: 'numeric',
+      hour: 'numeric',
+      minute: '2-digit',
+      hour12: true,
+    });
+    return {
+      reply: `Right now in Nigeria (WAT), it's **${nowLagos}**, ${firstName}. Let me know if you want to schedule or check an appointment for today or later this week!`,
+    };
+  }
+
+  // 3. About CORA / StyleCorner / Capabilities / Escrow / Security
+  if (/\b(who are you|what are you|tell me about yourself|what can you do|what is stylecorner|about stylecorner|how does stylecorner work|how does escrow work|is my money safe|is it safe)\b/i.test(q)) {
+    if (q.includes('escrow') || q.includes('safe') || q.includes('security')) {
+      return {
+        reply: `Great question, ${firstName}! Here is accurately how StyleCorner protects every transaction:\n\n• **Booking Escrow:** When you pay for a service, funds stay safely held in escrow until you arrive and check in with your **QR Check-In Pass** (or the session completes).\n• **Store & Food Escrow:** Product and meal payments only release to the vendor once delivery is marked completed.\n• **OTP & Role Gates:** Every account uses verified email OTPs, strict role permissions, and instant wallet refunds if an uncompleted booking is cancelled or declined.`,
+        suggestedAction: role === 'customer' ? { label: 'View My Bookings', path: '/my-bookings' } : null,
+      };
+    }
+    return {
+      reply: `I'm **CORA**, your personal concierge on **StyleCorner Atelier** ✨\n\nI'm here to make your day smoother — you can chat with me naturally just like a real assistant:\n• **Discover Verified Talent:** Hair stylists, barbers, nail techs, makeup artists, lash techs, tailors & verified kitchens.\n• **Manage Bookings:** Check passes, reschedule date/time slots cleanly, or cancel pending bookings.\n• **Remembers Your Taste:** Share your favorite styles, area, or budget and I'll tailor future picks.\n• **Beauty & Style Advice:** Ask me hair care, grooming, skincare, nail, or outfit prep questions anytime!`,
+    };
+  }
+
+  // 4. Optional Live LLM Brain (if GEMINI_API_KEY or OPENAI_API_KEY is configured in Render env)
+  const llmReply = await callOptionalLlmForCora({ prompt: cleanPrompt, history, user, role, walletFormatted, windowInfo, prefs });
+  if (llmReply) {
+    return { reply: llmReply };
+  }
+
+  // 5. Accurate Built-in Knowledge Engine (Beauty, Grooming, Care, Fashion, Food & Natural Small Talk)
+  const knowledgeTopics = [
+    {
+      match: /\b(knotless|box braid|braids|braid care|wash.*braid|scalp|cornrow|locs|twist)\b/i,
+      reply: `Great hair care question, ${firstName}! Here are accurate, stylist-approved tips for **braids & protective styles**:\n\n• **How long they last:** Knotless and box braids stay neat for **4 to 6 weeks** (up to 8 weeks with crisp edges care — never leave tension braids in past 8 weeks to avoid thinning).\n• **Scalp & itch care:** Use a light water-based scalp mist or diluted tea-tree / peppermint oil 2–3× a week rather than heavy grease.\n• **Sleep protection:** Wrap with a **satin or silk scarf/bonnet** nightly to cut frizz in half.\n• **Washing:** Gently focus diluted shampoo on your scalp every 10–14 days and dry thoroughly so roots never trap moisture.`,
+      action: role === 'customer' ? { label: 'Find a Hair Stylist', path: '/experts?category=hair_braider' } : null,
+    },
+    {
+      match: /\b(wig|lace|frontal|closure|silk press|weave|install)\b/i,
+      reply: `Here's the honest breakdown for **wigs, lace & silk presses**, ${firstName}:\n\n• **Lace frontal vs. closure:** Closures (4x4 / 5x5) require less adhesive maintenance and last longer for everyday wear; 13x4 / 13x6 frontals give full ear-to-ear parting versatility.\n• **Longevity:** A clean glueless install or melt lasts **1–3 weeks** per touch-up. Always wrap with a silk melting band overnight and avoid alcohol-heavy sprays near hairline edges.\n• **Silk press:** Keep a heat protectant on first and avoid humidity/steam — wrapped in a silk scarf nightly, a good press typically stays sleek **1–2 weeks**.`,
+      action: role === 'customer' ? { label: 'Book Wig / Hair Pro', path: '/experts' } : null,
+    },
+    {
+      match: /\b(taper|fade|low fade|mid fade|high fade|skin fade|haircut|lineup|beard|razor bump|shave|aftershave)\b/i,
+      reply: `Accurate barbering & grooming guide, ${firstName}:\n\n• **Taper vs. Fade:** A **taper** gradually shortens hair only around the sideburns and nape while keeping fuller length elsewhere; a **fade** blends short down around the entire sides & back (low, mid, high, or bald skin fade).\n• **Trim timing:** Most clean fades stay sharp for **10 to 14 days** before edges grow out.\n• **Preventing razor bumps:** Trim with clean clippers rather than a dry bare razor, rinse with warm water first, apply a soothing **alcohol-free witch hazel / tea-tree aftershave**, and moisturize beards daily with lightweight beard oil.`,
+      action: role === 'customer' ? { label: 'Find a Verified Barber', path: '/experts?category=barber' } : null,
+    },
+    {
+      match: /\b(nail|nails|acrylic|polygel|biab|gel polish|manicure|pedicure|cuticle)\b/i,
+      reply: `Here's what separates the top **nail options**, ${firstName}:\n\n• **Gel Polish:** Cures under UV/LED over natural nails and lasts **2–3 weeks** with zero heavy bulk.\n• **BIAB (Builder Gel):** Adds flexible strength to natural nails without harsh filing — ideal if you want natural growth and durability (**3–4 weeks**).\n• **Acrylic & Polygel:** Best for medium-to-long sculpted extensions; plan an **infill every 2–3 weeks** so lifted edges don't trap water.\n• **Golden rule:** Never peel off gel or acrylic—soak off properly and apply cuticle oil nightly!`,
+      action: role === 'customer' ? { label: 'Browse Nail Techs', path: '/experts?category=nail_tech' } : null,
+    },
+    {
+      match: /\b(lash|lashes|classic lash|hybrid lash|volume lash|eyelash|infill)\b/i,
+      reply: `Accurate **lash extension care**, ${firstName}:\n\n• **Classic vs. Hybrid vs. Volume:** Classic attaches 1 extension per natural lash (natural mascara look); Hybrid mixes single strands + fans; Volume uses lightweight hand-made fans for fluffy fullness.\n• **Retention:** Avoid steam/saunas for the first **24–48 hours**, skip oil-based cleansers around eyes, brush gently with a clean spoolie daily, and book an **infill every 2–3 weeks**.`,
+      action: role === 'customer' ? { label: 'Find a Lash Tech', path: '/experts?category=lash_tech' } : null,
+    },
+    {
+      match: /\b(makeup|skincare|skin prep|foundation|oily skin|dry skin|acne|sunscreen|bridal|glam|setting spray)\b/i,
+      reply: `Accurate **skin prep & glam advice**, ${firstName}:\n\n• **Before Makeup:** Cleanse gently, apply hydrating moisturizer (water-gel for oily skin, ceramide cream for dry skin), and wait 5 minutes before primer so foundation doesn't pill.\n• **Sunscreen order:** Skincare → Sunscreen → wait 3–5 mins → Primer → Makeup.\n• **All-day wear in Nigerian heat:** Lightly dust translucent powder only on shine zones (T-zone), lock with setting spray, and carry blotting paper instead of piling on extra powder midday.`,
+      action: role === 'customer' ? { label: 'Find Makeup Artists', path: '/experts?category=makeup_artist' } : null,
+    },
+    {
+      match: /\b(tailor|sewing|measurement|fabric|ankara|aso|asoebi|linen|agbada|fitting|wedding outfit|dress)\b/i,
+      reply: `Smart **tailoring & styling tips**, ${firstName}:\n\n• **Fabric comfort:** For hot weather, breathable **cotton Ankara, crisp linen, cotton-silk blends, and light crepe** drape cleanly without trapping heat.\n• **Measurement accuracy:** Stand relaxed (don't suck in!) wearing the undergarments/shoes you plan for the event; get bust/chest, waist, hip, shoulder-to-shoulder, and exact floor-length checked.\n• **Timeline:** Always book bespoke outfits **2–3 weeks ahead** so you still have breathing room for 1 fitting adjustment.`,
+      action: role === 'customer' ? { label: 'Find Verified Tailors', path: '/experts?category=tailor' } : null,
+    },
+    {
+      match: /\b(face shape|round face|oval face|square face|heart face|which style suits|what suits me)\b/i,
+      reply: `Here is classic face-shape styling balance, ${firstName}:\n\n• **Round face:** Styles adding height on top or soft long layers below the chin elongate cleanly (high knotless buns, mid-skin fades with textured top, side-swept bobs).\n• **Oval face:** Balanced proportions mean almost any cut, braid length, or brow arch works cleanly!\n• **Square face:** Soft curved layers, wispy fringe, or medium textured curls soften strong jawlines nicely.\n\nYou can also try **AI Stylist Finder** to match directly with pros nearby!`,
+      action: { label: 'Open AI Stylist Finder', path: '/ai-matcher' },
+    },
+    {
+      match: /\b(how are you|how's your day|hows your day|how is it going|you good|doing well|good job|awesome|cool|nice|great|ok|okay|lol|haha|hehe)\b/i,
+      reply: /\b(how are you|how's your day|hows your day|how is it going|you good)\b/i.test(q)
+        ? `I'm doing wonderfully, ${firstName} — thank you for asking! 😊 Ready whenever you want to chat, get beauty or food advice, check your schedule, or discover verified experts nearby. How is your day treating you so far?`
+        : `Glad to hear it, ${firstName}! 😊 I'm right here anytime you have a question—whether it's StyleCorner help, hair/skin/tailoring tips, or everyday chat.`,
+    },
+    {
+      match: /\b(bored|stress|stressed|tired|long day|nervous|anxious|excited|birthday|wedding|date night)\b/i,
+      reply: /\b(birthday|wedding|date night)\b/i.test(q)
+        ? `How exciting, ${firstName}! ✨ If you're prepping for a special day, a great stress-free order is: **Outfit fitting → Nails & Lashes (1–2 days prior) → Fresh Hair / Barber / Glam** on the day itself—plus a warm tray from a verified kitchen if hosting guests!`
+        : `Take a deep breath, ${firstName} — sounds like you've been juggling a lot today. Sometimes a fresh haircut, clean manicure, or hot meal delivered straight to your door is the best reset. I'm always here if you want recommendations or just someone helpful to chat with! 💛`,
+    },
+  ];
+
+  for (const topic of knowledgeTopics) {
+    if (topic.match.test(q)) {
+      return { reply: topic.reply, suggestedAction: topic.action || null };
+    }
+  }
+
+  return null;
+}
+
 // Tailored Conversational CORA Concierge (Smart Discovery, Bookings, Memory, Support & Navigation)
 app.post('/api/assistant/ask', authenticateToken, async (req, res) => {
   try {
@@ -6816,6 +7061,30 @@ app.post('/api/assistant/ask', authenticateToken, async (req, res) => {
       }
     }
 
+    // 5.5 General Everyday Conversations, Advisory Questions, Math, Time & Beauty/Grooming Knowledge
+    // (Triggers cleanly for questions like "how do I care for braids?" without accidentally dumping expert search unless user explicitly wants to find/book someone)
+    const explicitDiscoveryVerb = /\b(find|recommend|suggest|looking for|book|list|show me|near me|who is|any\s+\w+\s+in)\b/i.test(q);
+    if (!explicitDiscoveryVerb) {
+      const convResult = await answerGeneralCoraConversation({
+        cleanPrompt,
+        history,
+        user,
+        role,
+        walletFormatted,
+        windowInfo,
+        prefs,
+      });
+      if (convResult) {
+        return res.status(200).json({
+          reply: convResult.reply + memAck,
+          suggestedAction: convResult.suggestedAction || null,
+          preferences: prefs,
+          detections,
+          status: statusPayload,
+        });
+      }
+    }
+
     // 6. Smart Service & Expert Discovery (works cleanly across all roles, tailored to live verified specialists!)
     const matchedSpecialties = CORA_SPECIALTIES.filter((spec) => spec.keywords.some((kw) => q.includes(kw)));
     const followUpArea = extractAreaFromText(cleanPrompt);
@@ -6924,12 +7193,23 @@ app.post('/api/assistant/ask', authenticateToken, async (req, res) => {
         reply = `Your StyleCorner Wallet currently holds **${walletFormatted}**. Bank withdrawals open every **3rd Friday of the month** (${windowInfo.isOpen ? 'OPEN TODAY!' : `next window: ${windowInfo.nextThirdFriday}`}).`;
         suggestedAction = { label: 'Open Wallet', path: '/wallet' };
       } else {
-        // Intelligent conversational general fallback with personalized recommendations
-        const favHint = prefs?.favoriteServices?.length
-          ? ` I remember you're interested in **${prefs.favoriteServices.join(', ')}**${prefs.preferredArea ? ` around **${prefs.preferredArea}**` : ''}.`
-          : '';
-        reply = `I'm right here to help, ${firstName}! Here's your live StyleCorner snapshot:\n• Bookings: ${bookings.length} total (${upcomingAccepted.length} confirmed)\n• Orders: ${orders.length} total (${activeOrders.length} active)\n• Wallet: ${walletFormatted} · ${statusPayload.daysRemaining}d left on your CORA plan\n\nYou can ask me naturally things like:\n• *"Find a hair stylist or barber in ${prefs.preferredArea || 'Lagos'}"*\n• *"Check or cancel my bookings"*\n• *"Remember I prefer affordable nail techs"*\n• *"I have a payment question"*${favHint}`;
-        suggestedAction = { label: 'Open AI Stylist Finder', path: '/ai-matcher' };
+        // Last chance: try general conversation / optional LLM / honest conversational fallback instead of repeating a canned menu
+        const fallbackConv = await answerGeneralCoraConversation({
+          cleanPrompt,
+          history,
+          user,
+          role,
+          walletFormatted,
+          windowInfo,
+          prefs,
+        });
+        if (fallbackConv) {
+          reply = fallbackConv.reply;
+          suggestedAction = fallbackConv.suggestedAction || null;
+        } else {
+          reply = `I hear you, ${firstName}! Could you tell me a little more about what you're looking for or asking about?\n\nI can chat naturally about hair/beauty care, barbering, tailoring, food orders, calculate quick numbers, manage your bookings (${bookings.length} total · Wallet ${walletFormatted}), or connect you directly to StyleCorner specialists.`;
+          suggestedAction = { label: 'Explore Services', path: '/services' };
+        }
       }
     } else if (role === 'staff') {
       const { pending, acceptedPaid, completed, unpriced, portfolioCount } = raw;
@@ -6949,10 +7229,16 @@ app.post('/api/assistant/ask', authenticateToken, async (req, res) => {
         reply = `Your Studio Wallet holds ${walletFormatted}. ${acceptedPaid.length > 0 ? `You also have ${acceptedPaid.length} confirmed booking(s) ready for QR Check-In payout release!` : ''}\n\nNext Bank Payout Window: ${windowInfo.nextThirdFriday} (${windowInfo.isOpen ? 'OPEN TODAY!' : `${windowInfo.daysUntilNext} day(s) away`}).`;
         suggestedAction = { label: 'Open Withdraw Page', path: '/expert-withdraw' };
       } else {
-        reply = `Hi ${firstName}! Here is CORA's live check on ${user.businessName || 'your studio'}:\n• Pending requests: ${pending.length}\n• Confirmed for Check-In: ${acceptedPaid.length}\n• Completed sessions: ${completed.length}\n• Wallet balance: ${walletFormatted}\n\nAsk me to "Scan everything", "Check unpriced services", "Draft a client reply", or help with payouts & support!`;
-        suggestedAction = pending.length > 0
-          ? { label: 'Respond to Requests', path: '/expert/appointments' }
-          : { label: 'Manage Lookbook', path: '/expert/portfolio' };
+        const fallbackConv = await answerGeneralCoraConversation({ cleanPrompt, history, user, role, walletFormatted, windowInfo, prefs });
+        if (fallbackConv) {
+          reply = fallbackConv.reply;
+          suggestedAction = fallbackConv.suggestedAction || null;
+        } else {
+          reply = `Hi ${firstName}! I'm here to help with studio bookings, pricing, Lookbook growth, client messages, or general style/app questions (Wallet: ${walletFormatted} · ${pending.length} pending, ${acceptedPaid.length} confirmed). What would you like to work on next?`;
+          suggestedAction = pending.length > 0
+            ? { label: 'Respond to Requests', path: '/expert/appointments' }
+            : { label: 'Manage Lookbook', path: '/expert/portfolio' };
+        }
       }
     } else if (role === 'vendor') {
       const { products, outOfStock, lowStock, pendingOrders, escrowFormatted } = raw;
@@ -6971,8 +7257,14 @@ app.post('/api/assistant/ask', authenticateToken, async (req, res) => {
         reply = `Store Order & Escrow Breakdown:\n• Pending orders to ship: ${pendingOrders.length}\n• Held in Escrow: ${escrowFormatted} (unlocks when delivered)\n• Available Wallet: ${walletFormatted}\n• Next 3rd-Friday Payout Window: ${windowInfo.nextThirdFriday}`;
         suggestedAction = { label: 'Open Withdraw Page', path: '/withdraw' };
       } else {
-        reply = `Hi ${firstName}! CORA reporting from ${user.businessName || 'your Store'}:\n• Active orders to dispatch: ${pendingOrders.length}\n• Low/out-of-stock SKUs: ${outOfStock.length + lowStock.length}\n• Escrow held: ${escrowFormatted} · Wallet: ${walletFormatted}\n\nAsk me to "Scan inventory", "Write a promo caption", or review your escrow orders!`;
-        suggestedAction = pendingOrders.length > 0 ? { label: 'Open Withdrawals', path: '/withdraw' } : { label: 'Add Store Product', path: '/vendor-dashboard/product' };
+        const fallbackConv = await answerGeneralCoraConversation({ cleanPrompt, history, user, role, walletFormatted, windowInfo, prefs });
+        if (fallbackConv) {
+          reply = fallbackConv.reply;
+          suggestedAction = fallbackConv.suggestedAction || null;
+        } else {
+          reply = `Hi ${firstName}! I'm here to help run ${user.businessName || 'your Store'} smoothly (${pendingOrders.length} orders pending · Escrow ${escrowFormatted} · Wallet ${walletFormatted}) or answer any product, promo, or platform questions. What's on your mind?`;
+          suggestedAction = pendingOrders.length > 0 ? { label: 'Open Withdrawals', path: '/withdraw' } : { label: 'Add Store Product', path: '/vendor-dashboard/product' };
+        }
       }
     } else if (role === 'food_vendor') {
       const { menu, orders, soldOut, activeTickets, escrowFormatted } = raw;
@@ -6990,8 +7282,14 @@ app.post('/api/assistant/ask', authenticateToken, async (req, res) => {
         reply = `Kitchen Queue & Escrow Check:\n• Active tickets to cook/deliver: ${activeTickets.length}\n• Held in Escrow: ${escrowFormatted}\n• Available Wallet: ${walletFormatted}\n• Next Bank Payout Window: ${windowInfo.nextThirdFriday}\n\nAdvance active tickets through Preparing -> Out for Delivery -> Delivered to unlock payouts instantly!`;
         suggestedAction = { label: 'Open Withdraw Page', path: '/withdraw' };
       } else {
-        reply = `Hey Chef ${firstName}! CORA checked ${user.businessName || 'your Kitchen'}:\n• Active prep tickets: ${activeTickets.length}\n• Total orders: ${orders.length}\n• Menu dishes: ${menu.length} (${soldOut.length} sold out)\n• Wallet: ${walletFormatted} · Escrow: ${escrowFormatted}\n\nAsk me to "Scan everything", "Write a food promo", or inspect your prep queue!`;
-        suggestedAction = { label: 'Open Food Menu', path: '/food-menu' };
+        const fallbackConv = await answerGeneralCoraConversation({ cleanPrompt, history, user, role, walletFormatted, windowInfo, prefs });
+        if (fallbackConv) {
+          reply = fallbackConv.reply;
+          suggestedAction = fallbackConv.suggestedAction || null;
+        } else {
+          reply = `Hey Chef ${firstName}! I'm ready to assist ${user.businessName || 'your Kitchen'} (${activeTickets.length} active prep tickets · ${menu.length} menu items · Wallet ${walletFormatted}) or chat through food ideas, promos & payouts. What do you need?`;
+          suggestedAction = { label: 'Open Food Menu', path: '/food-menu' };
+        }
       }
     } else {
       reply = `Hi ${firstName}! I'm CORA, active on your ₦${ASSISTANT_MONTHLY_PRICE_NGN.toLocaleString()}/mo plan (${statusPayload.daysRemaining} day(s) remaining). Ask me anything about services, bookings, payments, or support!`;
