@@ -489,8 +489,9 @@ export const FoodVendorDashboard = () => {
           </div>
         </section>
 
-        {/* ── Warm Kitchen Greeting + $5/mo Culinary Kitchen Assistant ── */}
+        {/* ── Clickable Warm Kitchen Message (disappears on click & opens exact queue/menu/page) ── */}
         <DashboardAssistantCard
+          mode="greeting"
           role="food_vendor"
           metrics={{
             activeOrders: activeOrdersCount,
@@ -498,10 +499,15 @@ export const FoodVendorDashboard = () => {
             menuCount: menuItems.length,
             walletBalance,
           }}
+          onAction={(item) => {
+            if (item?.tab) {
+              setActiveTab(item.tab);
+            }
+          }}
         />
 
-        {/* ── 2. Culinary Financial & Kitchen Command Bento Grid ── */}
-        <section style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '0.85rem' }}>
+        {/* ── 2. Culinary Financial Wallet Card ── */}
+        <section>
           {/* Warm Espresso Kitchen Wallet Card */}
           <div
             className="keep-white"
@@ -583,9 +589,35 @@ export const FoodVendorDashboard = () => {
               </button>
             </div>
           </div>
+        </section>
 
-          {/* Culinary Queue & Live Menu Summary Tiles */}
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.85rem' }}>
+        {/* ── CORA Personal Kitchen Assistant (₦5,200/mo · neatly above Kitchen Overview) ── */}
+        <DashboardAssistantCard
+          mode="assistant"
+          role="food_vendor"
+          metrics={{
+            activeOrders: activeOrdersCount,
+            soldOutCount: menuItems.filter((it) => it.isAvailable === false).length,
+            menuCount: menuItems.length,
+            walletBalance,
+          }}
+        />
+
+        {/* ── Kitchen Overview Summary Tiles ── */}
+        <section style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
+          <h3
+            style={{
+              margin: 0,
+              fontFamily: 'var(--font-heading, Plus Jakarta Sans, sans-serif)',
+              fontSize: '0.92rem',
+              fontWeight: 800,
+              color: textPrimary,
+              letterSpacing: '-0.01em',
+            }}
+          >
+            Overview
+          </h3>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '0.85rem' }}>
             <button
               type="button"
               onClick={() => setActiveTab('queue')}

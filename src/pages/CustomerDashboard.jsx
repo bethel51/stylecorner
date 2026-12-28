@@ -254,14 +254,19 @@ export const CustomerDashboard = () => {
           </button>
         </div>
 
-        {/* ── Warm Contextual Greeting + $5/mo Personal Style Concierge ── */}
-        <div style={{ marginBottom: '1.1rem' }}>
+        {/* ── Clickable Warm Contextual Message (disappears on click & routes cleanly) ── */}
+        <div style={{ marginBottom: '0.95rem' }}>
           <DashboardAssistantCard
+            mode="greeting"
             role="customer"
             metrics={{
               bookingsCount: bookings.length,
               upcomingBooking: bookings.find((b) => ['pending', 'accepted', 'confirmed'].includes((b.status || '').toLowerCase())),
               activeOrdersCount: orders.filter((o) => (o.status || '').toLowerCase() !== 'delivered').length,
+              firstActiveOrderId:
+                orders.find((o) => (o.status || '').toLowerCase() !== 'delivered')?._id ||
+                orders.find((o) => (o.status || '').toLowerCase() !== 'delivered')?.id ||
+                '',
               completedCount,
               walletBalance,
             }}
@@ -705,6 +710,21 @@ export const CustomerDashboard = () => {
               }}
             />
           </div>
+        </div>
+
+        {/* ── CORA Personal Assistant (₦5,200/mo · neatly positioned above Overview) ── */}
+        <div style={{ marginBottom: '1.15rem' }}>
+          <DashboardAssistantCard
+            mode="assistant"
+            role="customer"
+            metrics={{
+              bookingsCount: bookings.length,
+              upcomingBooking: bookings.find((b) => ['pending', 'accepted', 'confirmed'].includes((b.status || '').toLowerCase())),
+              activeOrdersCount: orders.filter((o) => (o.status || '').toLowerCase() !== 'delivered').length,
+              completedCount,
+              walletBalance,
+            }}
+          />
         </div>
 
         {/* ══════════════════════════════════════════════

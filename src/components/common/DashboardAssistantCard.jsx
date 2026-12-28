@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Lock,
@@ -9,6 +10,7 @@ import {
   ChevronDown,
   ChevronUp,
   ScanSearch,
+  ArrowUpRight,
 } from 'lucide-react';
 import { api } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
@@ -16,66 +18,205 @@ import { useTheme } from '../../context/ThemeContext';
 import { CoraChatPanel } from './CoraChatPanel';
 
 const ASSISTANT_PRICE_NGN = 5200;
+const DISMISS_ITEM_COOLDOWN_MS = 12 * 60 * 60 * 1000; // 12 hours before same card can reappear
+const SESSION_HIDE_COOLDOWN_MS = 25 * 60 * 1000; // Keep warm slot clear for 25 min after acting on a prompt
 
 const getTimePeriod = () => {
   const hour = new Date().getHours();
-  if (hour < 12) return { greeting: 'Good morning', mood: 'Wishing you a bright start' };
-  if (hour < 17) return { greeting: 'Good afternoon', mood: 'Hope your afternoon is flowing smoothly' };
-  return { greeting: 'Good evening', mood: 'Winding down smoothly this evening' };
+  if (hour >= 5 && hour < 12) {
+    return {
+      slot: 'morning',
+      greeting: 'Good morning',
+      slotLabel: 'Opening Hours',
+      mood: 'Opening hours — wishing you a bright, energized start today',
+    };
+  }
+  if (hour >= 12 && hour < 17) {
+    return {
+      slot: 'afternoon',
+      greeting: 'Good afternoon',
+      slotLabel: 'Midday Flow',
+      mood: 'Hope your afternoon is flowing smoothly',
+    };
+  }
+  return {
+    slot: 'closing',
+    greeting: 'Good evening',
+    slotLabel: hour >= 20 || hour < 5 ? 'Closing Hours' : 'Evening Check-In',
+    mood: hour >= 20 || hour < 5 ? 'Closing hours — wrapping up today cleanly' : 'Winding down smoothly this evening',
+  };
 };
 
-const buildWarmGreeting = (role, user, metrics = {}) => {
+const readDismissedMap = (storageKey) => {
+  try {
+    const raw = localStorage.getItem(storageKey);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object') return {};
+    const now = Date.now();
+    const fresh = {};
+    for (const [id, ts] of Object.entries(parsed)) {
+      if (typeof ts === 'number' && now - ts < DISMISS_ITEM_COOLDOWN_MS) {
+        fresh[id] = ts;
+      }
+    }
+    return fresh;
+  } catch {
+    return {};
+  }
+};
+
+const isSessionActedRecently = (sessionKey) => {
+  try {
+    const ts = Number(sessionStorage.getItem(sessionKey) || 0);
+    return ts > 0 && Date.now() - ts < SESSION_HIDE_COOLDOWN_MS;
+  } catch {
+    return false;
+  }
+};
+
+const buildWarmMessagePool = (role, user, metrics = {}, timeMeta = getTimePeriod()) => {
   const firstName = user?.firstname || user?.email?.split('@')[0] || 'friend';
   const brandName = user?.businessName || firstName;
-  const { greeting, mood } = getTimePeriod();
+  const vendorId = user?._id || user?.id;
+  const { slot, greeting, slotLabel, mood } = timeMeta;
 
   if (role === 'customer') {
     const bookingsCount = Number(metrics.bookingsCount || 0);
     const pendingBooking = metrics.upcomingBooking;
     const activeOrdersCount = Number(metrics.activeOrdersCount || 0);
     const completedCount = Number(metrics.completedCount || 0);
+    const walletBalance = Number(metrics.walletBalance || 0);
+    const firstActiveOrderId = metrics.firstActiveOrderId || '';
+    const isAccepted = pendingBooking && ['accepted', 'confirmed'].includes((pendingBooking.status || '').toLowerCase());
 
-    if (pendingBooking) {
-      const isAccepted = ['accepted', 'confirmed'].includes((pendingBooking.status || '').toLowerCase());
-      return {
+    return [
+      {
+        id: 'cust_confirmed_booking',
+        eligible: Boolean(pendingBooking && isAccepted),
+        periods: ['morning', 'afternoon', 'closing'],
+        weight: 5,
         eyebrow: `${greeting}, ${firstName}`,
-        headline: isAccepted
-          ? `Your ${pendingBooking.service || 'session'} with ${pendingBooking.stylist || 'your expert'} is confirmed ✨`
-          : `We're holding your ${pendingBooking.service || 'appointment'} request cleanly`,
-        note: isAccepted
-          ? 'Your QR Check-In Pass is ready and escrow stays protected until you arrive.'
-          : `As soon as ${pendingBooking.stylist || 'your specialist'} accepts, your pass & live chat unlock.`,
-        tone: isAccepted ? '#10b981' : '#f5b942',
-      };
-    }
-
-    if (activeOrdersCount > 0) {
-      return {
+        headline: `Your ${pendingBooking?.service || 'session'} with ${pendingBooking?.stylist || 'your expert'} is confirmed ✨`,
+        note: 'Your QR Check-In Pass is ready and escrow stays protected until you arrive.',
+        actionHint: 'Tap to open My Bookings',
+        tone: '#10b981',
+        path: '/my-bookings',
+      },
+      {
+        id: 'cust_pending_booking',
+        eligible: Boolean(pendingBooking && !isAccepted),
+        periods: ['morning', 'afternoon', 'closing'],
+        weight: 5,
+        eyebrow: `${greeting}, ${firstName}`,
+        headline: `We're holding your ${pendingBooking?.service || 'appointment'} request cleanly ⏳`,
+        note: `Check back on your request — as soon as ${pendingBooking?.stylist || 'your specialist'} accepts, chat & pass unlock.`,
+        actionHint: 'Tap to view booking status',
+        tone: '#f5b942',
+        path: '/my-bookings',
+      },
+      {
+        id: 'cust_active_orders',
+        eligible: activeOrdersCount > 0,
+        periods: ['morning', 'afternoon', 'closing'],
+        weight: 5,
         eyebrow: `${greeting}, ${firstName}`,
         headline: `You have ${activeOrdersCount} active order${activeOrdersCount > 1 ? 's' : ''} on the way 🛍️`,
-        note: `${mood} — track your delivery live or browse fresh meals whenever you're hungry.`,
+        note: `${mood} — inspect live delivery updates right from your tracker.`,
+        actionHint: 'Tap to track delivery',
         tone: '#3b82f6',
-      };
-    }
-
-    if (completedCount > 0) {
-      return {
-        eyebrow: `${greeting}, ${firstName}`,
-        headline: `Always lovely having you back, ${firstName} 💛`,
-        note: `You've enjoyed ${completedCount} StyleCorner session${completedCount > 1 ? 's' : ''}. Ready for your next glow-up or warm meal?`,
+        path: firstActiveOrderId ? `/order-tracking/${firstActiveOrderId}` : '/order-tracking',
+      },
+      {
+        id: 'cust_morning_start_look',
+        eligible: true,
+        periods: ['morning'],
+        weight: 4,
+        eyebrow: `${greeting} · ${slotLabel}, ${firstName}`,
+        headline: `Start your morning fresh — lock in today's style early ☀️`,
+        note: `Studios are opening up! Match with a top-rated barber, braider, or lash tech near you.`,
+        actionHint: 'Tap to launch AI Matcher',
         tone: '#f5b942',
-      };
-    }
-
-    return {
-      eyebrow: `${greeting}, ${firstName}`,
-      headline: `Welcome home to StyleCorner, ${firstName} ✨`,
-      note:
-        bookingsCount > 0
-          ? `${mood} — check your overview or match with verified experts near you.`
-          : 'Discover vetted barbers, braiders, lash techs, tailors & verified kitchens near you.',
-      tone: '#f5b942',
-    };
+        path: '/ai-matcher',
+      },
+      {
+        id: 'cust_morning_breakfast',
+        eligible: true,
+        periods: ['morning'],
+        weight: 4,
+        eyebrow: `${greeting} · ${slotLabel}, ${firstName}`,
+        headline: `Good morning! Freshly opened kitchens are serving breakfast & snacks 🥐`,
+        note: `Ease your morning rush — browse verified food vendors near ${user?.city || 'your area'}.`,
+        actionHint: 'Tap to browse Food Menu',
+        tone: '#fb923c',
+        path: '/food-menu',
+      },
+      {
+        id: 'cust_midday_cravings',
+        eligible: true,
+        periods: ['afternoon'],
+        weight: 3,
+        eyebrow: `${greeting}, ${firstName}`,
+        headline: `Midday hunger check — verified kitchens & snack plugs are live 🔥`,
+        note: `Every meal order stays protected in escrow until your dish reaches your hands.`,
+        actionHint: 'Tap to explore Vendors & Food',
+        tone: '#fb923c',
+        path: '/vendors',
+      },
+      {
+        id: 'cust_closing_unwind',
+        eligible: true,
+        periods: ['closing'],
+        weight: 4,
+        eyebrow: `${greeting} · ${slotLabel}, ${firstName}`,
+        headline: `Wrapping up the day? Reserve tomorrow's self-care slot early 🌙`,
+        note: `${mood} — pick your preferred time before weekend slots fill up.`,
+        actionHint: 'Tap to browse Services',
+        tone: '#8b5cf6',
+        path: '/services',
+      },
+      {
+        id: 'cust_wallet_check',
+        eligible: true,
+        periods: ['morning', 'afternoon', 'closing'],
+        weight: walletBalance > 0 ? 4 : 2,
+        eyebrow: `${greeting}, ${firstName}`,
+        headline:
+          walletBalance > 0
+            ? `Your wallet holds ₦${walletBalance.toLocaleString()} ready to use 💳`
+            : `Review your StyleCorner Wallet & payment protection 💳`,
+        note: `See recent receipts, escrow status, and your 3rd-Friday withdrawal schedule anytime.`,
+        actionHint: 'Tap to open Wallet',
+        tone: '#10b981',
+        path: '/wallet',
+      },
+      {
+        id: 'cust_store_essentials',
+        eligible: true,
+        periods: ['afternoon', 'closing'],
+        weight: 2,
+        eyebrow: `${greeting}, ${firstName}`,
+        headline: `Restock grooming kits, hair care & boutique essentials in Store ✨`,
+        note: completedCount > 0
+          ? `After ${completedCount} completed sessions, treat yourself to verified care products.`
+          : `Browse curated items from StyleCorner Atelier & verified store vendors.`,
+        actionHint: 'Tap to shop Store',
+        tone: '#f5b942',
+        path: '/store',
+      },
+      {
+        id: 'cust_profile_polish',
+        eligible: bookingsCount >= 0,
+        periods: ['morning', 'afternoon', 'closing'],
+        weight: 2,
+        eyebrow: `${greeting}, ${firstName}`,
+        headline: `Keep your profile & area updated for faster local matches 🪪`,
+        note: `Updated location & contact details help nearby specialists and kitchens deliver faster.`,
+        actionHint: 'Tap to update My Profile',
+        tone: '#3b82f6',
+        path: '/profile',
+      },
+    ];
   }
 
   if (role === 'staff' || role === 'expert') {
@@ -83,111 +224,408 @@ const buildWarmGreeting = (role, user, metrics = {}) => {
     const acceptedCount = Number(metrics.acceptedCount || 0);
     const unpricedCount = Number(metrics.unpricedCount || 0);
     const completedCount = Number(metrics.completedCount || 0);
+    const walletBalance = Number(metrics.walletBalance || 0);
 
-    if (pendingCount > 0) {
-      return {
+    return [
+      {
+        id: 'exp_pending_req',
+        eligible: pendingCount > 0,
+        periods: ['morning', 'afternoon', 'closing'],
+        weight: 6,
         eyebrow: `${greeting}, ${firstName}`,
         headline: `${pendingCount} client request${pendingCount > 1 ? 's are' : ' is'} waiting at ${brandName} 🔔`,
-        note: 'Respond promptly to lock in escrow bookings and keep your studio response score glowing.',
+        note: 'Respond promptly to lock in escrow bookings and keep your studio response score high.',
+        actionHint: 'Tap to review Pending Requests',
         tone: '#f59e0b',
-      };
-    }
-
-    if (unpricedCount > 0) {
-      return {
+        path: '/expert/appointments?status=pending',
+      },
+      {
+        id: 'exp_unpriced_menu',
+        eligible: unpricedCount > 0,
+        periods: ['morning', 'afternoon', 'closing'],
+        weight: 5,
         eyebrow: `${greeting}, ${firstName}`,
-        headline: `${brandName} looks sharp — ${unpricedCount} service${unpricedCount > 1 ? 's need' : ' needs'} prices`,
-        note: 'Add clear prices in your Studio Menu so clients can check out with zero friction.',
+        headline: `${brandName} looks sharp — ${unpricedCount} service${unpricedCount > 1 ? 's need' : ' needs'} prices 🏷️`,
+        note: 'Add clear Naira prices in your Studio Menu so clients can pay and confirm in one tap.',
+        actionHint: 'Tap to update Studio Pricing',
         tone: '#f5b942',
-      };
-    }
-
-    if (acceptedCount > 0) {
-      return {
+        tab: 'pricing',
+        path: '/expert-dashboard',
+      },
+      {
+        id: 'exp_confirmed_checkin',
+        eligible: acceptedCount > 0,
+        periods: ['morning', 'afternoon', 'closing'],
+        weight: 5,
         eyebrow: `${greeting}, ${firstName}`,
         headline: `You have ${acceptedCount} confirmed appointment${acceptedCount > 1 ? 's' : ''} queued up ✂️`,
-        note: `${mood} — remember to validate each client's QR Check-In Pass for instant wallet credit.`,
+        note: 'Verify each client QR Check-In Pass when they sit in your chair to release funds instantly.',
+        actionHint: 'Tap to open QR Check-In',
         tone: '#10b981',
-      };
-    }
-
-    return {
-      eyebrow: `${greeting}, ${firstName}`,
-      headline: `${brandName} is verified & open for bookings ✨`,
-      note:
-        completedCount > 0
-          ? `Proud of your ${completedCount} completed sessions! Fresh Lookbook photos attract even more matches.`
-          : `${mood} — add your best portfolio photos so AI Matcher introduces new local clients to you.`,
-      tone: '#10b981',
-    };
+        path: '/expert/check-in',
+      },
+      {
+        id: 'exp_morning_opening',
+        eligible: true,
+        periods: ['morning'],
+        weight: 4,
+        eyebrow: `${greeting} · ${slotLabel}, ${firstName}`,
+        headline: `Start your studio day bright at ${brandName} ☀️`,
+        note: `Doors are open! Inspect today's bookings and prep your station before your first guest arrives.`,
+        actionHint: 'Tap to see Today\'s Appointments',
+        tone: '#f5b942',
+        path: '/expert/appointments?status=today',
+      },
+      {
+        id: 'exp_morning_client_chat',
+        eligible: true,
+        periods: ['morning', 'afternoon'],
+        weight: 3,
+        eyebrow: `${greeting}, ${firstName}`,
+        headline: `Send a warm check-in to upcoming clients in Chat 💬`,
+        note: `Fast, thoughtful communication turns first-time bookings into loyal repeat guests.`,
+        actionHint: 'Tap to open Client Chat',
+        tone: '#8b5cf6',
+        path: '/expert/chat',
+      },
+      {
+        id: 'exp_lookbook_showcase',
+        eligible: true,
+        periods: ['morning', 'afternoon', 'closing'],
+        weight: 3,
+        eyebrow: `${greeting}, ${firstName}`,
+        headline: `Fresh Lookbook shots help AI Matcher spotlight ${brandName} 📸`,
+        note: completedCount > 0
+          ? `After ${completedCount} completed sessions, upload your cleanest recent transformations!`
+          : `${mood} — show off your signature work to win more matches nearby.`,
+        actionHint: 'Tap to update Portfolio',
+        tone: '#f5b942',
+        path: '/expert/portfolio',
+      },
+      {
+        id: 'exp_closing_transactions',
+        eligible: true,
+        periods: ['closing'],
+        weight: 4,
+        eyebrow: `${greeting} · ${slotLabel}, ${firstName}`,
+        headline: `Closing hours wrap-up — inspect today's studio earnings 💰`,
+        note: `${mood} — review completed escrow releases and your running ₦${walletBalance.toLocaleString()} balance.`,
+        actionHint: 'Tap to view Transactions',
+        tone: '#10b981',
+        path: '/expert/transactions',
+      },
+      {
+        id: 'exp_closing_reviews',
+        eligible: true,
+        periods: ['afternoon', 'closing'],
+        weight: 3,
+        eyebrow: `${greeting}, ${firstName}`,
+        headline: `Check your latest client feedback & star rating ⭐`,
+        note: `Verified reviews build instant trust for shoppers comparing specialists in your area.`,
+        actionHint: 'Tap to view Reviews',
+        tone: '#f5b942',
+        path: '/expert/reviews',
+      },
+      {
+        id: 'exp_withdraw_window',
+        eligible: true,
+        periods: ['closing', 'afternoon'],
+        weight: walletBalance >= 1000 ? 4 : 2,
+        eyebrow: `${greeting}, ${firstName}`,
+        headline: `Plan your Naira bank payout on the 3rd Friday schedule 🏦`,
+        note: `Review your verified bank details and withdrawable balance cleanly on Payouts.`,
+        actionHint: 'Tap to open Withdrawals',
+        tone: '#10b981',
+        path: '/expert-withdraw',
+      },
+      {
+        id: 'exp_studio_location',
+        eligible: true,
+        periods: ['morning', 'afternoon', 'closing'],
+        weight: 2,
+        eyebrow: `${greeting}, ${firstName}`,
+        headline: `Make sure your State & Address are sharp for AI Matcher 📍`,
+        note: `Clear location details help nearby StyleCorner customers find ${brandName} immediately.`,
+        actionHint: 'Tap to edit Studio Profile',
+        tone: '#3b82f6',
+        path: '/expert/profile-edit',
+      },
+    ];
   }
 
   if (role === 'vendor') {
     const pendingOrders = Number(metrics.pendingOrders || 0);
     const lowStockCount = Number(metrics.lowStockCount || 0);
     const productsCount = Number(metrics.productsCount || 0);
+    const walletBalance = Number(metrics.walletBalance || 0);
 
-    if (pendingOrders > 0) {
-      return {
+    return [
+      {
+        id: 'vnd_pending_dispatch',
+        eligible: pendingOrders > 0,
+        periods: ['morning', 'afternoon', 'closing'],
+        weight: 6,
         eyebrow: `${greeting}, ${firstName}`,
         headline: `${pendingOrders} store order${pendingOrders > 1 ? 's need' : ' needs'} dispatch at ${brandName} 📦`,
-        note: 'Mark orders Shipped / Delivered on time so your escrow balance releases right into your wallet.',
+        note: 'Update shipping & delivery milestones promptly so escrow releases into your wallet.',
+        actionHint: 'Tap to manage Orders',
         tone: '#f5b942',
-      };
-    }
-
-    if (lowStockCount > 0) {
-      return {
+        tab: 'orders',
+        path: '/vendor-dashboard',
+      },
+      {
+        id: 'vnd_low_stock',
+        eligible: lowStockCount > 0,
+        periods: ['morning', 'afternoon', 'closing'],
+        weight: 5,
         eyebrow: `${greeting}, ${firstName}`,
-        headline: `${lowStockCount} product${lowStockCount > 1 ? 's are' : ' is'} running low at ${brandName}`,
-        note: 'Quickly top up quantities in your Stock tab so eager shoppers can keep buying.',
+        headline: `${lowStockCount} item${lowStockCount > 1 ? 's are' : ' is'} running low in ${brandName} Stock ⚠️`,
+        note: 'Restock quantities right now so ready buyers never hit an out-of-stock button.',
+        actionHint: 'Tap to update Stock',
         tone: '#f59e0b',
-      };
-    }
-
-    return {
-      eyebrow: `${greeting}, ${firstName}`,
-      headline: `${brandName} is open & looking boutique-ready ✨`,
-      note:
-        productsCount > 0
-          ? `${productsCount} curated product${productsCount > 1 ? 's live' : ' live'} in Store — every sale stays protected in escrow.`
-          : `${mood} — publish your first store product so shoppers can discover ${brandName}.`,
-      tone: '#10b981',
-    };
+        tab: 'stock',
+        path: '/vendor-dashboard',
+      },
+      {
+        id: 'vnd_morning_open',
+        eligible: true,
+        periods: ['morning'],
+        weight: 4,
+        eyebrow: `${greeting} · ${slotLabel}, ${firstName}`,
+        headline: `Good morning! Open ${brandName} bright for today's shoppers ☀️`,
+        note: `Review overnight orders and get packages prepped early for smooth delivery.`,
+        actionHint: 'Tap to inspect Orders',
+        tone: '#f5b942',
+        tab: 'orders',
+        path: '/vendor-dashboard',
+      },
+      {
+        id: 'vnd_add_product',
+        eligible: true,
+        periods: ['morning', 'afternoon'],
+        weight: productsCount === 0 ? 5 : 3,
+        eyebrow: `${greeting}, ${firstName}`,
+        headline:
+          productsCount === 0
+            ? `Publish your first curated product in Store today ✨`
+            : `Add a fresh bestseller to ${brandName} while buyers browse ✨`,
+        note: `Crisp photos and clear descriptions convert browsers into verified escrow orders.`,
+        actionHint: 'Tap to open Product Studio',
+        tone: '#10b981',
+        path: '/vendor-dashboard/product',
+      },
+      {
+        id: 'vnd_catalog_audit',
+        eligible: true,
+        periods: ['morning', 'afternoon', 'closing'],
+        weight: 3,
+        eyebrow: `${greeting}, ${firstName}`,
+        headline: `${productsCount} curated item${productsCount === 1 ? '' : 's'} live in your boutique Catalog 🏷️`,
+        note: `${mood} — review pricing & stock visibility across your active store listings.`,
+        actionHint: 'Tap to view Catalog',
+        tone: '#f5b942',
+        tab: 'catalog',
+        path: '/vendor-dashboard',
+      },
+      {
+        id: 'vnd_closing_escrow',
+        eligible: true,
+        periods: ['closing'],
+        weight: 4,
+        eyebrow: `${greeting} · ${slotLabel}, ${firstName}`,
+        headline: `Closing hours wrap-up — confirm today's delivered orders 🌙`,
+        note: `${mood} — closing delivered orders moves held escrow straight to your Naira wallet.`,
+        actionHint: 'Tap to review Orders',
+        tone: '#8b5cf6',
+        tab: 'orders',
+        path: '/vendor-dashboard',
+      },
+      {
+        id: 'vnd_payouts_tab',
+        eligible: true,
+        periods: ['afternoon', 'closing'],
+        weight: 3,
+        eyebrow: `${greeting}, ${firstName}`,
+        headline: `Inspect boutique revenue, escrow & commission summary 💳`,
+        note: `Current available wallet: ₦${walletBalance.toLocaleString()}. Stay on top of every payout.`,
+        actionHint: 'Tap to open Payouts',
+        tone: '#10b981',
+        tab: 'payouts',
+        path: '/vendor-dashboard',
+      },
+      {
+        id: 'vnd_withdraw_page',
+        eligible: true,
+        periods: ['afternoon', 'closing'],
+        weight: walletBalance >= 1000 ? 4 : 2,
+        eyebrow: `${greeting}, ${firstName}`,
+        headline: `Check your 3rd-Friday Nigerian bank withdrawal window 🏦`,
+        note: `Verify your destination account so payouts arrive seamlessly when the window opens.`,
+        actionHint: 'Tap to open Withdrawals',
+        tone: '#10b981',
+        path: '/withdraw',
+      },
+      {
+        id: 'vnd_public_storefront',
+        eligible: Boolean(vendorId),
+        periods: ['morning', 'afternoon', 'closing'],
+        weight: 2,
+        eyebrow: `${greeting}, ${firstName}`,
+        headline: `Preview how customers see ${brandName} on Storefront 👀`,
+        note: `Check your avatar badge, bio & product shelf before sharing your link with shoppers.`,
+        actionHint: 'Tap to view Storefront',
+        tone: '#3b82f6',
+        path: vendorId ? `/vendor/${vendorId}` : '/store',
+      },
+    ];
   }
 
   // food_vendor
   const activeTickets = Number(metrics.activeOrders || 0);
   const soldOutCount = Number(metrics.soldOutCount || 0);
   const menuCount = Number(metrics.menuCount || 0);
+  const walletBalance = Number(metrics.walletBalance || 0);
 
-  if (activeTickets > 0) {
-    return {
+  return [
+    {
+      id: 'fv_live_tickets',
+      eligible: activeTickets > 0,
+      periods: ['morning', 'afternoon', 'closing'],
+      weight: 6,
       eyebrow: `${greeting}, Chef ${firstName}`,
       headline: `${activeTickets} live meal ticket${activeTickets > 1 ? 's' : ''} sizzling at ${brandName} 🍲`,
-      note: 'Update tickets from Preparing to Out for Delivery & Delivered to release kitchen payouts instantly.',
+      note: 'Advance tickets from Preparing to Out for Delivery & Delivered for instant escrow release.',
+      actionHint: 'Tap to open Kitchen Queue',
       tone: '#fb923c',
-    };
-  }
-
-  if (soldOutCount > 0) {
-    return {
+      tab: 'queue',
+      path: '/food-dashboard',
+    },
+    {
+      id: 'fv_sold_out_items',
+      eligible: soldOutCount > 0,
+      periods: ['morning', 'afternoon', 'closing'],
+      weight: 5,
       eyebrow: `${greeting}, Chef ${firstName}`,
-      headline: `${soldOutCount} dish${soldOutCount > 1 ? 'es are' : ' is'} paused as Sold Out`,
-      note: 'Hit Restock in Dishes & Menu the moment fresh trays are ready to serve!',
+      headline: `${soldOutCount} dish${soldOutCount > 1 ? 'es are' : ' is'} paused as Sold Out 🍽️`,
+      note: 'Hit Restock the moment fresh trays are ready so hungry customers can order right away!',
+      actionHint: 'Tap to update Dishes & Menu',
       tone: '#f59e0b',
-    };
-  }
+      tab: 'menu',
+      path: '/food-dashboard',
+    },
+    {
+      id: 'fv_morning_prep',
+      eligible: true,
+      periods: ['morning'],
+      weight: 4,
+      eyebrow: `${greeting} · ${slotLabel}, Chef ${firstName}`,
+      headline: `Good morning, Chef! Open ${brandName} with fresh morning trays ☀️`,
+      note: `Toggle available breakfast dishes or snacks live so early risers can order hot meals.`,
+      actionHint: 'Tap to inspect Dishes & Menu',
+      tone: '#fb923c',
+      tab: 'menu',
+      path: '/food-dashboard',
+    },
+    {
+      id: 'fv_add_dish_rush',
+      eligible: true,
+      periods: ['morning', 'afternoon'],
+      weight: menuCount === 0 ? 5 : 3,
+      eyebrow: `${greeting}, Chef ${firstName}`,
+      headline:
+        menuCount === 0
+          ? `Publish your first dish or snack combo to start filling tickets 🔥`
+          : `Drop a fresh midday platter or snack special for hungry buyers 🥐`,
+      note: `Mouth-watering photos on Food Menu bring steady orders throughout the day.`,
+      actionHint: 'Tap to add Dish / Snack',
+      tone: '#fb923c',
+      path: '/food-dashboard/item',
+    },
+    {
+      id: 'fv_closing_clear',
+      eligible: true,
+      periods: ['closing'],
+      weight: 4,
+      eyebrow: `${greeting} · ${slotLabel}, Chef ${firstName}`,
+      headline: `Closing hours check — clear final meal deliveries cleanly 🌙`,
+      note: `${mood} — mark completed deliveries done so kitchen escrow lands in your wallet.`,
+      actionHint: 'Tap to check Kitchen Queue',
+      tone: '#f59e0b',
+      tab: 'queue',
+      path: '/food-dashboard',
+    },
+    {
+      id: 'fv_earnings_audit',
+      eligible: true,
+      periods: ['afternoon', 'closing'],
+      weight: 3,
+      eyebrow: `${greeting}, Chef ${firstName}`,
+      headline: `Track kitchen sales, escrow held & net payouts 📊`,
+      note: `Available kitchen balance: ₦${walletBalance.toLocaleString()}. Review every transaction clearly.`,
+      actionHint: 'Tap to view Earnings',
+      tone: '#10b981',
+      tab: 'earnings',
+      path: '/food-dashboard',
+    },
+    {
+      id: 'fv_instant_withdraw',
+      eligible: true,
+      periods: ['afternoon', 'closing'],
+      weight: walletBalance >= 1000 ? 4 : 2,
+      eyebrow: `${greeting}, Chef ${firstName}`,
+      headline: `Manage your 3rd-Friday bank payout & account setup 🏦`,
+      note: `Keep your NUBAN account ready so kitchen profits transfer seamlessly when the window opens.`,
+      actionHint: 'Tap to open Withdrawals',
+      tone: '#10b981',
+      path: '/withdraw',
+    },
+    {
+      id: 'fv_food_marketplace',
+      eligible: true,
+      periods: ['morning', 'afternoon', 'closing'],
+      weight: 2,
+      eyebrow: `${greeting}, Chef ${firstName}`,
+      headline: `See where ${brandName} shines on the live Food Menu ✨`,
+      note: `Preview how hungry customers browse meals, snacks & chef specials across StyleCorner.`,
+      actionHint: 'Tap to open Food Menu',
+      tone: '#fb923c',
+      path: '/food-menu',
+    },
+    {
+      id: 'fv_public_kitchen',
+      eligible: Boolean(vendorId),
+      periods: ['morning', 'afternoon', 'closing'],
+      weight: 2,
+      eyebrow: `${greeting}, Chef ${firstName}`,
+      headline: `Preview your public kitchen profile before sharing with regulars 💛`,
+      note: `Check your kitchen badge, dishes, and hours on your standalone customer menu link.`,
+      actionHint: 'Tap to open Kitchen Page',
+      tone: '#10b981',
+      path: vendorId ? `/vendor/${vendorId}` : '/vendors',
+    },
+  ];
+};
 
-  return {
-    eyebrow: `${greeting}, Chef ${firstName}`,
-    headline: `${brandName} is verified & taking orders 🔥`,
-    note:
-      menuCount > 0
-        ? `${menuCount} tasty item${menuCount > 1 ? 's' : ''} live on Food Menu — hungry customers can order straight from your kitchen.`
-        : `${mood} — publish your signature dishes, grills, or small chops to start filling kitchen tickets.`,
-    tone: '#fb923c',
-  };
+const pickMixedWarmMessage = (role, user, metrics, dismissedMap, seedFloat) => {
+  const timeMeta = getTimePeriod();
+  const pool = buildWarmMessagePool(role, user, metrics, timeMeta).filter((item) => item.eligible);
+  if (pool.length === 0) return null;
+
+  const nonDismissed = pool.filter((item) => !dismissedMap[item.id]);
+  const candidates = nonDismissed.length > 0 ? nonDismissed : pool;
+
+  // Prefer messages matching current time period (morning / afternoon / closing), falling back cleanly
+  const slotMatches = candidates.filter((item) => !item.periods || item.periods.includes(timeMeta.slot));
+  const finalPool = slotMatches.length > 0 ? slotMatches : candidates;
+
+  // Weighted random pick using the stable per-mount seed so it mixes cleanly without flickering
+  const totalWeight = finalPool.reduce((sum, item) => sum + Number(item.weight || 1), 0);
+  let target = (seedFloat % 1) * totalWeight;
+  for (const item of finalPool) {
+    target -= Number(item.weight || 1);
+    if (target <= 0) return item;
+  }
+  return finalPool[0];
 };
 
 const CORA_ROLE_CONFIG = {
@@ -225,15 +663,36 @@ const CORA_ROLE_CONFIG = {
   },
 };
 
-export const DashboardAssistantCard = ({ role = 'customer', metrics = {} }) => {
+export const DashboardAssistantCard = ({
+  role = 'customer',
+  metrics = {},
+  mode = 'both', // 'both' | 'greeting' | 'assistant'
+  onAction,
+}) => {
+  const navigate = useNavigate();
   const { user, updateUser, showToast } = useAuth();
   const { isDark } = useTheme();
 
   const normalizedRole = role === 'expert' ? 'staff' : role;
+  const userId = user?._id || user?.id || user?.email || 'member';
+  const dismissedStorageKey = `sc_warm_dismissed_${userId}_${normalizedRole}`;
+  const sessionActedKey = `sc_warm_acted_${userId}_${normalizedRole}`;
+
   const meta = CORA_ROLE_CONFIG[normalizedRole] || CORA_ROLE_CONFIG.customer;
   const isFood = normalizedRole === 'food_vendor';
   const accent = isFood ? '#fb923c' : '#f5b942';
   const accentText = isDark ? (isFood ? '#fb923c' : '#f5b942') : isFood ? '#c2410c' : '#9a6b07';
+
+  // Stable random seed per component mount so messages mix cleanly across visits without jitter
+  const [mountSeed] = useState(() => Math.random());
+  const [dismissedMap, setDismissedMap] = useState(() => readDismissedMap(dismissedStorageKey));
+  const [hiddenForVisit, setHiddenForVisit] = useState(() => isSessionActedRecently(sessionActedKey));
+
+  // Reset per-user dismissal map cleanly if user changes
+  useEffect(() => {
+    setDismissedMap(readDismissedMap(dismissedStorageKey));
+    setHiddenForVisit(isSessionActedRecently(sessionActedKey));
+  }, [dismissedStorageKey, sessionActedKey]);
 
   const [subStatus, setSubStatus] = useState(() => {
     const sub = user?.assistantSubscription || {};
@@ -256,7 +715,11 @@ export const DashboardAssistantCard = ({ role = 'customer', metrics = {} }) => {
   const [showChatPanel, setShowChatPanel] = useState(false);
   const [subscribing, setSubscribing] = useState(false);
 
+  const showGreeting = mode === 'both' || mode === 'greeting';
+  const showAssistant = mode === 'both' || mode === 'assistant';
+
   const syncStatus = useCallback(async () => {
+    if (!showAssistant) return;
     try {
       const data = await api.getAssistantStatus();
       if (data) {
@@ -276,15 +739,16 @@ export const DashboardAssistantCard = ({ role = 'customer', metrics = {} }) => {
     } catch (_) {
       // Keep local fallback state silently
     }
-  }, [user, updateUser]);
+  }, [showAssistant, user, updateUser]);
 
   useEffect(() => {
+    if (!showAssistant) return;
     syncStatus();
-  }, []);
+  }, [showAssistant]);
 
   // Immediate expiry check after 30 days
   useEffect(() => {
-    if (!subStatus.active || !subStatus.expiresAt) return;
+    if (!showAssistant || !subStatus.active || !subStatus.expiresAt) return;
     const remainingMs = new Date(subStatus.expiresAt).getTime() - Date.now();
     if (remainingMs <= 0) {
       setSubStatus((prev) => ({ ...prev, active: false, expired: true, daysRemaining: 0 }));
@@ -295,9 +759,37 @@ export const DashboardAssistantCard = ({ role = 'customer', metrics = {} }) => {
       syncStatus();
     }, Math.min(remainingMs + 1000, 6 * 60 * 60 * 1000));
     return () => window.clearTimeout(timer);
-  }, [subStatus.active, subStatus.expiresAt, syncStatus]);
+  }, [showAssistant, subStatus.active, subStatus.expiresAt, syncStatus]);
 
-  const warm = useMemo(() => buildWarmGreeting(normalizedRole, user, metrics), [normalizedRole, user, metrics]);
+  const activeWarmMsg = useMemo(() => {
+    if (!showGreeting || hiddenForVisit) return null;
+    return pickMixedWarmMessage(normalizedRole, user, metrics, dismissedMap, mountSeed);
+  }, [showGreeting, hiddenForVisit, normalizedRole, user, metrics, dismissedMap, mountSeed]);
+
+  const handleWarmClick = () => {
+    if (!activeWarmMsg) return;
+
+    const updatedMap = {
+      ...dismissedMap,
+      [activeWarmMsg.id]: Date.now(),
+    };
+    setDismissedMap(updatedMap);
+    setHiddenForVisit(true);
+
+    try {
+      localStorage.setItem(dismissedStorageKey, JSON.stringify(updatedMap));
+      sessionStorage.setItem(sessionActedKey, String(Date.now()));
+    } catch (_) {}
+
+    if (activeWarmMsg.tab && typeof onAction === 'function') {
+      onAction(activeWarmMsg);
+      return;
+    }
+
+    if (activeWarmMsg.path) {
+      navigate(activeWarmMsg.path);
+    }
+  };
 
   const handleSubscribe = async () => {
     if (subscribing) return;
@@ -311,12 +803,10 @@ export const DashboardAssistantCard = ({ role = 'customer', metrics = {} }) => {
         return;
       }
 
-      const chargeMinorAmount = ASSISTANT_PRICE_NGN * 100;
-
       const handler = window.PaystackPop.setup({
         key: pKey,
         email: user?.email || 'member@stylecorner.world',
-        amount: chargeMinorAmount,
+        amount: ASSISTANT_PRICE_NGN * 100,
         currency: 'NGN',
         ref: `CORA5200-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
         metadata: {
@@ -356,348 +846,389 @@ export const DashboardAssistantCard = ({ role = 'customer', metrics = {} }) => {
   const textPrimary = isDark ? '#f8fafc' : '#0f172a';
   const textSecondary = isDark ? '#94a3b8' : '#64748b';
 
+  if (showGreeting && !showAssistant && !activeWarmMsg) {
+    return null;
+  }
+
   return (
     <>
-      <motion.div
-        initial={{ opacity: 0, y: 10 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.28, ease: 'easeOut' }}
-        style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', minWidth: 0, maxWidth: '100%' }}
-      >
-        {/* ── 1. Warm Contextual Gesture Card (with CORA Mascot) ── */}
-        <div
-          style={{
-            background: isDark
-              ? `linear-gradient(135deg, ${warm.tone}16 0%, rgba(21,24,36,0.96) 100%)`
-              : `linear-gradient(135deg, ${warm.tone}14 0%, #ffffff 100%)`,
-            border: `1px solid ${warm.tone}38`,
-            borderRadius: '20px',
-            padding: '0.9rem 1rem',
-            display: 'flex',
-            alignItems: 'flex-start',
-            gap: '0.75rem',
-            minWidth: 0,
-            boxShadow: isDark ? '0 8px 24px rgba(0,0,0,0.22)' : '0 6px 20px rgba(15,23,42,0.04)',
-          }}
-        >
-          <div
-            style={{
-              width: '44px',
-              height: '44px',
-              borderRadius: '14px',
-              overflow: 'hidden',
-              flexShrink: 0,
-              border: `1.5px solid ${warm.tone}55`,
-              background: '#fdf8ef',
-            }}
-          >
-            <img
-              src="/images/cora-avatar.jpg"
-              alt="CORA"
-              style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
-            />
-          </div>
-          <div style={{ minWidth: 0, flex: 1 }}>
-            <span
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', minWidth: 0, maxWidth: '100%' }}>
+        {/* ── 1. Interactive Clickable Warm Message Banner (auto-disappears on click & opens target page) ── */}
+        <AnimatePresence>
+          {showGreeting && activeWarmMsg && (
+            <motion.button
+              key={activeWarmMsg.id}
+              type="button"
+              onClick={handleWarmClick}
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, height: 0, marginTop: 0, marginBottom: 0, scale: 0.97 }}
+              whileTap={{ scale: 0.985 }}
+              transition={{ duration: 0.24, ease: 'easeOut' }}
               style={{
-                display: 'inline-block',
-                fontSize: '0.67rem',
-                fontWeight: 800,
-                textTransform: 'uppercase',
-                letterSpacing: '0.07em',
-                color: isDark ? warm.tone : accentText,
-                marginBottom: '0.18rem',
+                width: '100%',
+                textAlign: 'left',
+                cursor: 'pointer',
+                background: isDark
+                  ? `linear-gradient(135deg, ${activeWarmMsg.tone}18 0%, rgba(21,24,36,0.96) 100%)`
+                  : `linear-gradient(135deg, ${activeWarmMsg.tone}14 0%, #ffffff 100%)`,
+                border: `1px solid ${activeWarmMsg.tone}42`,
+                borderRadius: '20px',
+                padding: '0.9rem 1rem',
+                display: 'flex',
+                alignItems: 'flex-start',
+                gap: '0.75rem',
+                minWidth: 0,
+                boxShadow: isDark ? '0 8px 24px rgba(0,0,0,0.22)' : '0 6px 20px rgba(15,23,42,0.04)',
+                touchAction: 'manipulation',
+                WebkitTapHighlightColor: 'transparent',
               }}
             >
-              {warm.eyebrow}
-            </span>
-            <h3
-              style={{
-                margin: 0,
-                fontSize: '0.95rem',
-                fontWeight: 800,
-                lineHeight: 1.3,
-                color: textPrimary,
-                overflowWrap: 'anywhere',
-              }}
-            >
-              {warm.headline}
-            </h3>
-            <p
-              style={{
-                margin: '0.25rem 0 0',
-                fontSize: '0.78rem',
-                lineHeight: 1.42,
-                color: textSecondary,
-                overflowWrap: 'anywhere',
-              }}
-            >
-              {warm.note}
-            </p>
-          </div>
-        </div>
-
-        {/* ── 2. Compact CORA Personal Assistant Card (₦5,200/mo · 30-day cycle) ── */}
-        <div
-          style={{
-            background: surfaceBg,
-            border: `1px solid ${subStatus.active ? `${accent}48` : subStatus.expired ? 'rgba(239,68,68,0.35)' : hairline}`,
-            borderRadius: '20px',
-            padding: '0.95rem 1rem',
-            minWidth: 0,
-            boxShadow: isDark ? '0 10px 28px rgba(0,0,0,0.24)' : '0 8px 24px rgba(15,23,42,0.05)',
-          }}
-        >
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              gap: '0.65rem',
-              flexWrap: 'wrap',
-              minWidth: 0,
-            }}
-          >
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', minWidth: 0, flex: '1 1 200px' }}>
               <div
                 style={{
-                  width: '40px',
-                  height: '40px',
-                  borderRadius: '13px',
+                  width: '44px',
+                  height: '44px',
+                  borderRadius: '14px',
                   overflow: 'hidden',
-                  border: `1.5px solid ${accent}55`,
                   flexShrink: 0,
+                  border: `1.5px solid ${activeWarmMsg.tone}55`,
                   background: '#fdf8ef',
                 }}
               >
                 <img
                   src="/images/cora-avatar.jpg"
-                  alt="CORA Assistant"
+                  alt="CORA"
                   style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
                 />
               </div>
+
               <div style={{ minWidth: 0, flex: 1 }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', flexWrap: 'wrap' }}>
-                  <span style={{ fontWeight: 800, fontSize: '0.92rem', color: textPrimary }}>CORA</span>
-                  {subStatus.active ? (
-                    <span
-                      style={{
-                        fontSize: '0.64rem',
-                        fontWeight: 800,
-                        padding: '2px 7px',
-                        borderRadius: '999px',
-                        background: 'rgba(16,185,129,0.14)',
-                        color: isDark ? '#34d399' : '#047857',
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: '3px',
-                        whiteSpace: 'nowrap',
-                      }}
-                    >
-                      <CheckCircle2 size={10} />
-                      {subStatus.daysRemaining}d left
-                    </span>
-                  ) : (
-                    <span
-                      style={{
-                        fontSize: '0.64rem',
-                        fontWeight: 800,
-                        padding: '2px 7px',
-                        borderRadius: '999px',
-                        background: subStatus.expired ? 'rgba(239,68,68,0.14)' : `${accent}20`,
-                        color: subStatus.expired ? '#ef4444' : accentText,
-                        whiteSpace: 'nowrap',
-                      }}
-                    >
-                      {subStatus.expired ? 'Expired' : '₦5,200/mo'}
-                    </span>
-                  )}
-                </div>
+                <span
+                  style={{
+                    display: 'inline-block',
+                    fontSize: '0.66rem',
+                    fontWeight: 800,
+                    textTransform: 'uppercase',
+                    letterSpacing: '0.07em',
+                    color: isDark ? activeWarmMsg.tone : accentText,
+                    marginBottom: '0.16rem',
+                  }}
+                >
+                  {activeWarmMsg.eyebrow}
+                </span>
+
+                <h3
+                  style={{
+                    margin: 0,
+                    fontSize: '0.95rem',
+                    fontWeight: 800,
+                    lineHeight: 1.3,
+                    color: textPrimary,
+                    overflowWrap: 'anywhere',
+                  }}
+                >
+                  {activeWarmMsg.headline}
+                </h3>
+
                 <p
                   style={{
-                    margin: '0.12rem 0 0',
-                    fontSize: '0.73rem',
+                    margin: '0.24rem 0 0',
+                    fontSize: '0.77rem',
+                    lineHeight: 1.4,
                     color: textSecondary,
                     overflowWrap: 'anywhere',
                   }}
                 >
-                  {meta.subtitle}
+                  {activeWarmMsg.note}
                 </p>
+
+                <div
+                  style={{
+                    marginTop: '0.45rem',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '0.25rem',
+                    fontSize: '0.72rem',
+                    fontWeight: 800,
+                    color: isDark ? activeWarmMsg.tone : accentText,
+                  }}
+                >
+                  <span>{activeWarmMsg.actionHint}</span>
+                  <ArrowUpRight size={13} />
+                </div>
               </div>
-            </div>
-
-            {subStatus.active ? (
-              <button
-                type="button"
-                onClick={() => setShowChatPanel(true)}
-                style={{
-                  minHeight: '44px',
-                  padding: '0.55rem 0.95rem',
-                  borderRadius: '13px',
-                  border: 'none',
-                  background: `linear-gradient(135deg, ${accent} 0%, #d99b1e 100%)`,
-                  color: '#0f172a',
-                  fontWeight: 800,
-                  fontSize: '0.8rem',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: '0.4rem',
-                  cursor: 'pointer',
-                  flexShrink: 0,
-                  whiteSpace: 'nowrap',
-                  touchAction: 'manipulation',
-                  WebkitTapHighlightColor: 'transparent',
-                }}
-              >
-                <MessageSquare size={15} />
-                Open CORA Chat
-              </button>
-            ) : (
-              <button
-                type="button"
-                onClick={handleSubscribe}
-                disabled={subscribing}
-                style={{
-                  minHeight: '44px',
-                  padding: '0.55rem 0.95rem',
-                  borderRadius: '13px',
-                  border: 'none',
-                  background: subStatus.expired
-                    ? 'linear-gradient(135deg, #ef4444 0%, #dc2626 100%)'
-                    : `linear-gradient(135deg, ${accent} 0%, #d99b1e 100%)`,
-                  color: subStatus.expired ? '#ffffff' : '#0f172a',
-                  fontWeight: 800,
-                  fontSize: '0.8rem',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: '0.4rem',
-                  cursor: subscribing ? 'wait' : 'pointer',
-                  flexShrink: 0,
-                  whiteSpace: 'nowrap',
-                  opacity: subscribing ? 0.85 : 1,
-                  touchAction: 'manipulation',
-                  WebkitTapHighlightColor: 'transparent',
-                }}
-              >
-                {subscribing ? (
-                  <RefreshCw size={15} style={{ animation: 'spin 1s linear infinite' }} />
-                ) : subStatus.expired ? (
-                  <RefreshCw size={15} />
-                ) : (
-                  <Lock size={14} />
-                )}
-                {subscribing
-                  ? 'Activating…'
-                  : subStatus.expired
-                    ? 'Renew ₦5,200/mo'
-                    : 'Subscribe ₦5,200/mo'}
-              </button>
-            )}
-          </div>
-
-          {!subStatus.active && (
-            <div style={{ marginTop: '0.6rem', paddingTop: '0.55rem', borderTop: `1px solid ${hairline}` }}>
-              <button
-                type="button"
-                onClick={() => setShowDetails((prev) => !prev)}
-                style={{
-                  border: 'none',
-                  background: 'transparent',
-                  padding: 0,
-                  minHeight: '32px',
-                  color: accentText,
-                  fontSize: '0.73rem',
-                  fontWeight: 700,
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '0.3rem',
-                  cursor: 'pointer',
-                  touchAction: 'manipulation',
-                }}
-              >
-                <ScanSearch size={13} />
-                {showDetails ? 'Hide CORA capabilities' : 'See what CORA detects & automates'}
-                {showDetails ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
-              </button>
-
-              <AnimatePresence>
-                {showDetails && (
-                  <motion.div
-                    initial={{ height: 0, opacity: 0 }}
-                    animate={{ height: 'auto', opacity: 1 }}
-                    exit={{ height: 0, opacity: 0 }}
-                    transition={{ duration: 0.2 }}
-                    style={{ overflow: 'hidden' }}
-                  >
-                    <div
-                      style={{
-                        marginTop: '0.5rem',
-                        background: subtleBg,
-                        borderRadius: '13px',
-                        padding: '0.68rem 0.8rem',
-                        display: 'flex',
-                        flexDirection: 'column',
-                        gap: '0.35rem',
-                      }}
-                    >
-                      {subStatus.expired && (
-                        <div
-                          style={{
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: '0.4rem',
-                            fontSize: '0.72rem',
-                            color: '#ef4444',
-                            fontWeight: 700,
-                            marginBottom: '0.2rem',
-                          }}
-                        >
-                          <AlertCircle size={13} style={{ flexShrink: 0 }} />
-                          <span>30-day cycle ended — CORA paused automatically until renewed.</span>
-                        </div>
-                      )}
-                      {meta.perks.map((perk) => (
-                        <div
-                          key={perk}
-                          style={{
-                            display: 'flex',
-                            alignItems: 'flex-start',
-                            gap: '0.4rem',
-                            fontSize: '0.74rem',
-                            color: textSecondary,
-                            lineHeight: 1.38,
-                          }}
-                        >
-                          <CheckCircle2 size={13} color={accent} style={{ flexShrink: 0, marginTop: '2px' }} />
-                          <span>{perk}</span>
-                        </div>
-                      ))}
-                      <div style={{ fontSize: '0.7rem', color: textSecondary, marginTop: '0.2rem' }}>
-                        Monthly ₦5,200 Naira plan · runs for 30 days then auto-deactivates until renewed.
-                      </div>
-                    </div>
-                  </motion.div>
-                )}
-              </AnimatePresence>
-            </div>
+            </motion.button>
           )}
-        </div>
-      </motion.div>
+        </AnimatePresence>
 
-      <CoraChatPanel
-        isOpen={showChatPanel}
-        onClose={() => setShowChatPanel(false)}
-        role={normalizedRole}
-        subStatus={subStatus}
-        walletBalance={metrics.walletBalance}
-        onSubscriptionExpired={(latest) => {
-          setShowChatPanel(false);
-          if (latest) setSubStatus(latest);
-          syncStatus();
-        }}
-      />
+        {/* ── 2. CORA Personal Assistant Card (₦5,200/mo · placed cleanly above Overview) ── */}
+        {showAssistant && (
+          <motion.div
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.28, ease: 'easeOut' }}
+            style={{
+              background: surfaceBg,
+              border: `1px solid ${subStatus.active ? `${accent}48` : subStatus.expired ? 'rgba(239,68,68,0.35)' : hairline}`,
+              borderRadius: '20px',
+              padding: '0.95rem 1rem',
+              minWidth: 0,
+              boxShadow: isDark ? '0 10px 28px rgba(0,0,0,0.24)' : '0 8px 24px rgba(15,23,42,0.05)',
+            }}
+          >
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: '0.65rem',
+                flexWrap: 'wrap',
+                minWidth: 0,
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', minWidth: 0, flex: '1 1 200px' }}>
+                <div
+                  style={{
+                    width: '40px',
+                    height: '40px',
+                    borderRadius: '13px',
+                    overflow: 'hidden',
+                    border: `1.5px solid ${accent}55`,
+                    flexShrink: 0,
+                    background: '#fdf8ef',
+                  }}
+                >
+                  <img
+                    src="/images/cora-avatar.jpg"
+                    alt="CORA Assistant"
+                    style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+                  />
+                </div>
+                <div style={{ minWidth: 0, flex: 1 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', flexWrap: 'wrap' }}>
+                    <span style={{ fontWeight: 800, fontSize: '0.92rem', color: textPrimary }}>CORA Assistant</span>
+                    {subStatus.active ? (
+                      <span
+                        style={{
+                          fontSize: '0.64rem',
+                          fontWeight: 800,
+                          padding: '2px 7px',
+                          borderRadius: '999px',
+                          background: 'rgba(16,185,129,0.14)',
+                          color: isDark ? '#34d399' : '#047857',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '3px',
+                          whiteSpace: 'nowrap',
+                        }}
+                      >
+                        <CheckCircle2 size={10} />
+                        {subStatus.daysRemaining}d left
+                      </span>
+                    ) : (
+                      <span
+                        style={{
+                          fontSize: '0.64rem',
+                          fontWeight: 800,
+                          padding: '2px 7px',
+                          borderRadius: '999px',
+                          background: subStatus.expired ? 'rgba(239,68,68,0.14)' : `${accent}20`,
+                          color: subStatus.expired ? '#ef4444' : accentText,
+                          whiteSpace: 'nowrap',
+                        }}
+                      >
+                        {subStatus.expired ? 'Expired' : '₦5,200/mo'}
+                      </span>
+                    )}
+                  </div>
+                  <p
+                    style={{
+                      margin: '0.12rem 0 0',
+                      fontSize: '0.73rem',
+                      color: textSecondary,
+                      overflowWrap: 'anywhere',
+                    }}
+                  >
+                    {meta.subtitle}
+                  </p>
+                </div>
+              </div>
+
+              {subStatus.active ? (
+                <button
+                  type="button"
+                  onClick={() => setShowChatPanel(true)}
+                  style={{
+                    minHeight: '44px',
+                    padding: '0.55rem 0.95rem',
+                    borderRadius: '13px',
+                    border: 'none',
+                    background: `linear-gradient(135deg, ${accent} 0%, #d99b1e 100%)`,
+                    color: '#0f172a',
+                    fontWeight: 800,
+                    fontSize: '0.8rem',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: '0.4rem',
+                    cursor: 'pointer',
+                    flexShrink: 0,
+                    whiteSpace: 'nowrap',
+                    touchAction: 'manipulation',
+                    WebkitTapHighlightColor: 'transparent',
+                  }}
+                >
+                  <MessageSquare size={15} />
+                  Open CORA Chat
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={handleSubscribe}
+                  disabled={subscribing}
+                  style={{
+                    minHeight: '44px',
+                    padding: '0.55rem 0.95rem',
+                    borderRadius: '13px',
+                    border: 'none',
+                    background: subStatus.expired
+                      ? 'linear-gradient(135deg, #ef4444 0%, #dc2626 100%)'
+                      : `linear-gradient(135deg, ${accent} 0%, #d99b1e 100%)`,
+                    color: subStatus.expired ? '#ffffff' : '#0f172a',
+                    fontWeight: 800,
+                    fontSize: '0.8rem',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: '0.4rem',
+                    cursor: subscribing ? 'wait' : 'pointer',
+                    flexShrink: 0,
+                    whiteSpace: 'nowrap',
+                    opacity: subscribing ? 0.85 : 1,
+                    touchAction: 'manipulation',
+                    WebkitTapHighlightColor: 'transparent',
+                  }}
+                >
+                  {subscribing ? (
+                    <RefreshCw size={15} style={{ animation: 'spin 1s linear infinite' }} />
+                  ) : subStatus.expired ? (
+                    <RefreshCw size={15} />
+                  ) : (
+                    <Lock size={14} />
+                  )}
+                  {subscribing
+                    ? 'Activating…'
+                    : subStatus.expired
+                      ? 'Renew ₦5,200/mo'
+                      : 'Subscribe ₦5,200/mo'}
+                </button>
+              )}
+            </div>
+
+            {!subStatus.active && (
+              <div style={{ marginTop: '0.6rem', paddingTop: '0.55rem', borderTop: `1px solid ${hairline}` }}>
+                <button
+                  type="button"
+                  onClick={() => setShowDetails((prev) => !prev)}
+                  style={{
+                    border: 'none',
+                    background: 'transparent',
+                    padding: 0,
+                    minHeight: '32px',
+                    color: accentText,
+                    fontSize: '0.73rem',
+                    fontWeight: 700,
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '0.3rem',
+                    cursor: 'pointer',
+                    touchAction: 'manipulation',
+                  }}
+                >
+                  <ScanSearch size={13} />
+                  {showDetails ? 'Hide CORA capabilities' : 'See what CORA detects & automates'}
+                  {showDetails ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
+                </button>
+
+                <AnimatePresence>
+                  {showDetails && (
+                    <motion.div
+                      initial={{ height: 0, opacity: 0 }}
+                      animate={{ height: 'auto', opacity: 1 }}
+                      exit={{ height: 0, opacity: 0 }}
+                      transition={{ duration: 0.2 }}
+                      style={{ overflow: 'hidden' }}
+                    >
+                      <div
+                        style={{
+                          marginTop: '0.5rem',
+                          background: subtleBg,
+                          borderRadius: '13px',
+                          padding: '0.68rem 0.8rem',
+                          display: 'flex',
+                          flexDirection: 'column',
+                          gap: '0.35rem',
+                        }}
+                      >
+                        {subStatus.expired && (
+                          <div
+                            style={{
+                              display: 'flex',
+                              alignItems: 'center',
+                              gap: '0.4rem',
+                              fontSize: '0.72rem',
+                              color: '#ef4444',
+                              fontWeight: 700,
+                              marginBottom: '0.2rem',
+                            }}
+                          >
+                            <AlertCircle size={13} style={{ flexShrink: 0 }} />
+                            <span>30-day cycle ended — CORA paused automatically until renewed.</span>
+                          </div>
+                        )}
+                        {meta.perks.map((perk) => (
+                          <div
+                            key={perk}
+                            style={{
+                              display: 'flex',
+                              alignItems: 'flex-start',
+                              gap: '0.4rem',
+                              fontSize: '0.74rem',
+                              color: textSecondary,
+                              lineHeight: 1.38,
+                            }}
+                          >
+                            <CheckCircle2 size={13} color={accent} style={{ flexShrink: 0, marginTop: '2px' }} />
+                            <span>{perk}</span>
+                          </div>
+                        ))}
+                        <div style={{ fontSize: '0.7rem', color: textSecondary, marginTop: '0.2rem' }}>
+                          Monthly ₦5,200 Naira plan · runs for 30 days then auto-deactivates until renewed.
+                        </div>
+                      </div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </div>
+            )}
+          </motion.div>
+        )}
+      </div>
+
+      {showAssistant && (
+        <CoraChatPanel
+          isOpen={showChatPanel}
+          onClose={() => setShowChatPanel(false)}
+          role={normalizedRole}
+          subStatus={subStatus}
+          walletBalance={metrics.walletBalance}
+          onSubscriptionExpired={(latest) => {
+            setShowChatPanel(false);
+            if (latest) setSubStatus(latest);
+            syncStatus();
+          }}
+        />
+      )}
     </>
   );
 };

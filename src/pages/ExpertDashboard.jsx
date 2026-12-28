@@ -1443,8 +1443,9 @@ export const ExpertDashboard = () => {
                 </div>
               </div>
 
-              {/* ── Warm Studio Greeting + $5/mo Studio Growth Assistant ── */}
+              {/* ── Clickable Warm Studio Message (disappears on click & opens exact destination) ── */}
               <DashboardAssistantCard
+                mode="greeting"
                 role="staff"
                 metrics={{
                   pendingCount: pendingBookings.length,
@@ -1452,6 +1453,12 @@ export const ExpertDashboard = () => {
                   unpricedCount,
                   completedCount: completedBookings.length,
                   walletBalance,
+                }}
+                onAction={(item) => {
+                  if (item?.tab) {
+                    setWorkspaceTab(item.tab);
+                    window.scrollTo({ top: document.body.scrollHeight * 0.48, behavior: 'smooth' });
+                  }
                 }}
               />
 
@@ -1631,6 +1638,19 @@ export const ExpertDashboard = () => {
                   />
                 </div>
               </div>
+
+              {/* ── CORA Personal Studio Assistant (₦5,200/mo · neatly positioned above Overview) ── */}
+              <DashboardAssistantCard
+                mode="assistant"
+                role="staff"
+                metrics={{
+                  pendingCount: pendingBookings.length,
+                  acceptedCount: acceptedBookings.length,
+                  unpricedCount,
+                  completedCount: completedBookings.length,
+                  walletBalance,
+                }}
+              />
 
               {/* ── 4. Compact Overview Strip ── */}
               <div>

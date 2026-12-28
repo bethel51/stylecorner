@@ -494,8 +494,9 @@ export const VendorDashboard = () => {
           </div>
         </section>
 
-        {/* ── Warm Store Greeting + $5/mo Boutique Merchant Assistant ── */}
+        {/* ── Clickable Warm Store Message (disappears on click & switches to exact tab/page) ── */}
         <DashboardAssistantCard
+          mode="greeting"
           role="vendor"
           metrics={{
             pendingOrders: pendingCount,
@@ -503,11 +504,16 @@ export const VendorDashboard = () => {
             productsCount: products.length,
             walletBalance,
           }}
+          onAction={(item) => {
+            if (item?.tab) {
+              setActiveTab(item.tab);
+            }
+          }}
         />
 
-        {/* ── 2. Boutique Financial & Store Bento Grid ── */}
-        <section style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '0.85rem' }}>
-          {/* Left: Obsidian Atelier Wallet & Escrow Card */}
+        {/* ── 2. Merchant Financial Wallet Card ── */}
+        <section>
+          {/* Obsidian Atelier Wallet & Escrow Card */}
           <div
             className="keep-white"
             style={{
@@ -588,9 +594,35 @@ export const VendorDashboard = () => {
               </button>
             </div>
           </div>
+        </section>
 
-          {/* Right: 2 Clean Operational Metric Cards */}
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.85rem' }}>
+        {/* ── CORA Personal Boutique Assistant (₦5,200/mo · neatly above Store Overview) ── */}
+        <DashboardAssistantCard
+          mode="assistant"
+          role="vendor"
+          metrics={{
+            pendingOrders: pendingCount,
+            lowStockCount,
+            productsCount: products.length,
+            walletBalance,
+          }}
+        />
+
+        {/* ── Store Overview Operational Metric Cards ── */}
+        <section style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
+          <h3
+            style={{
+              margin: 0,
+              fontFamily: 'var(--font-heading, Plus Jakarta Sans, sans-serif)',
+              fontSize: '0.92rem',
+              fontWeight: 800,
+              color: textPrimary,
+              letterSpacing: '-0.01em',
+            }}
+          >
+            Overview
+          </h3>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '0.85rem' }}>
             <button
               type="button"
               onClick={() => setActiveTab('orders')}
