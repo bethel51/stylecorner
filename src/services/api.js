@@ -984,13 +984,28 @@ export const api = {
     return data;
   },
 
-  // Personal Assistant Monthly Subscription ($5.00 USD / 30 days)
+  // CORA Personal Assistant Monthly Subscription (₦5,200 NGN / 30 days)
   getAssistantStatus: async () => {
     const res = await fetchWithTimeout(`${API_BASE}/assistant/status?_t=${Date.now()}`, {
       headers: getAuthHeaders(),
     });
     const data = await safeJson(res);
-    if (!res.ok) throw new Error(data?.error || 'Failed to load assistant status');
+    if (!res.ok) throw new Error(data?.error || 'Failed to load CORA status');
+    return data;
+  },
+
+  getAssistantDiagnostics: async () => {
+    const res = await fetchWithTimeout(`${API_BASE}/assistant/diagnostics?_t=${Date.now()}`, {
+      headers: getAuthHeaders(),
+    });
+    const data = await safeJson(res);
+    if (!res.ok) {
+      const err = new Error(data?.error || 'Failed to load CORA detections');
+      err.status = res.status;
+      err.subscriptionRequired = Boolean(data?.subscriptionRequired);
+      err.assistantStatus = data?.status;
+      throw err;
+    }
     return data;
   },
 

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'style-corner-v113';
+const CACHE_NAME = 'style-corner-v114';
 const PRECACHE_ASSETS = [
   '/',
   '/index.html',
@@ -8,6 +8,7 @@ const PRECACHE_ASSETS = [
   '/pwa-icon-512.png',
   '/images/hero-beauty-service.jpg',
   '/images/store-beauty-banner.jpg',
+  '/images/cora-avatar.jpg',
   '/images/categories/barber.jpg',
   '/images/categories/hair.jpg',
   '/images/categories/nails.jpg',

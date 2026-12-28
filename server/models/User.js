@@ -52,9 +52,9 @@ const userSchema = new mongoose.Schema({
   referralsCount: { type: Number, default: 0 },
   assistantSubscription: {
     active: { type: Boolean, default: false },
-    plan: { type: String, default: 'monthly_5_usd' },
-    priceUsd: { type: Number, default: 5 },
-    currency: { type: String, default: 'USD' },
+    plan: { type: String, default: 'monthly_5200_ngn' },
+    priceNgn: { type: Number, default: 5200 },
+    currency: { type: String, default: 'NGN' },
     startedAt: { type: Date },
     expiresAt: { type: Date },
     deactivatedAt: { type: Date },
@@ -62,8 +62,8 @@ const userSchema = new mongoose.Schema({
     history: [
       {
         reference: String,
-        priceUsd: { type: Number, default: 5 },
-        currency: { type: String, default: 'USD' },
+        priceNgn: { type: Number, default: 5200 },
+        currency: { type: String, default: 'NGN' },
         startedAt: Date,
         expiresAt: Date,
         createdAt: { type: Date, default: Date.now },
