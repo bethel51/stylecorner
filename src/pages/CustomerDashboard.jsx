@@ -255,23 +255,22 @@ export const CustomerDashboard = () => {
         </div>
 
         {/* ── Clickable Warm Contextual Message (disappears on click & routes cleanly) ── */}
-        <div style={{ marginBottom: '0.95rem' }}>
-          <DashboardAssistantCard
-            mode="greeting"
-            role="customer"
-            metrics={{
-              bookingsCount: bookings.length,
-              upcomingBooking: bookings.find((b) => ['pending', 'accepted', 'confirmed'].includes((b.status || '').toLowerCase())),
-              activeOrdersCount: orders.filter((o) => (o.status || '').toLowerCase() !== 'delivered').length,
-              firstActiveOrderId:
-                orders.find((o) => (o.status || '').toLowerCase() !== 'delivered')?._id ||
-                orders.find((o) => (o.status || '').toLowerCase() !== 'delivered')?.id ||
-                '',
-              completedCount,
-              walletBalance,
-            }}
-          />
-        </div>
+        <DashboardAssistantCard
+          mode="greeting"
+          role="customer"
+          containerStyle={{ marginBottom: '0.95rem' }}
+          metrics={{
+            bookingsCount: bookings.length,
+            upcomingBooking: bookings.find((b) => ['pending', 'accepted', 'confirmed'].includes((b.status || '').toLowerCase())),
+            activeOrdersCount: orders.filter((o) => (o.status || '').toLowerCase() !== 'delivered').length,
+            firstActiveOrderId:
+              orders.find((o) => (o.status || '').toLowerCase() !== 'delivered')?._id ||
+              orders.find((o) => (o.status || '').toLowerCase() !== 'delivered')?.id ||
+              '',
+            completedCount,
+            walletBalance,
+          }}
+        />
 
         {/* ── Upcoming Appointment Card (shown only when an active booking exists) ── */}
         {(() => {

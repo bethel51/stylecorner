@@ -669,6 +669,7 @@ export const DashboardAssistantCard = ({
   metrics = {},
   mode = 'both', // 'both' | 'greeting' | 'assistant'
   onAction,
+  containerStyle = undefined,
 }) => {
   const navigate = useNavigate();
   const { user, updateUser, showToast } = useAuth();
@@ -853,7 +854,7 @@ export const DashboardAssistantCard = ({
 
   return (
     <>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', minWidth: 0, maxWidth: '100%' }}>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', minWidth: 0, maxWidth: '100%', ...(containerStyle || {}) }}>
         {/* ── 1. Interactive Clickable Warm Message Banner (auto-disappears on click & opens target page) ── */}
         <AnimatePresence>
           {showGreeting && activeWarmMsg && (

@@ -352,7 +352,8 @@ export const Booking = () => {
               s.role !== 'customer' &&
               s.isActivated === true &&
               s.isVerified === true &&
-              (s.activationAmount === undefined ||
+              (s.manualAccessGranted === true ||
+                s.activationAmount === undefined ||
                 s.activationAmount === null ||
                 Number(s.activationAmount) === 0 ||
                 Number(s.activationAmount) >= 3000)

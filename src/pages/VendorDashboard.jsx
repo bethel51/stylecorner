@@ -507,6 +507,9 @@ export const VendorDashboard = () => {
           onAction={(item) => {
             if (item?.tab) {
               setActiveTab(item.tab);
+              window.setTimeout(() => {
+                document.getElementById('vendor-workspace-tabs')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+              }, 80);
             }
           }}
         />
@@ -695,6 +698,7 @@ export const VendorDashboard = () => {
 
         {/* ── 3. Clean Workspace Tab Switcher ── */}
         <div
+          id="vendor-workspace-tabs"
           style={{
             display: 'grid',
             gridTemplateColumns: 'repeat(4, minmax(0, 1fr))',

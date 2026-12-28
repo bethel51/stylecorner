@@ -502,6 +502,9 @@ export const FoodVendorDashboard = () => {
           onAction={(item) => {
             if (item?.tab) {
               setActiveTab(item.tab);
+              window.setTimeout(() => {
+                document.getElementById('food-workspace-tabs')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+              }, 80);
             }
           }}
         />
@@ -690,6 +693,7 @@ export const FoodVendorDashboard = () => {
 
         {/* ── 3. Culinary Tabs ── */}
         <div
+          id="food-workspace-tabs"
           style={{
             display: 'grid',
             gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',

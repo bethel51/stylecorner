@@ -6175,20 +6175,50 @@ const CORA_AREAS = [
   'Kaduna', 'Leadcity', 'Bodija', 'Ogun', 'Oyo', 'Rivers', 'FCT',
 ];
 
-const CORA_NAV_ROUTES = [
-  { keys: ['my booking', 'bookings', 'qr pass', 'check-in pass', 'checkin pass'], label: 'Open My Bookings', path: '/my-bookings', desc: 'view booking status, QR Check-In Pass, receipts, or cancel a pending booking' },
-  { keys: ['order tracking', 'track order', 'delivery', 'shipping'], label: 'Track Orders', path: '/order-tracking', desc: 'follow live delivery milestones from dispatch to doorstep' },
-  { keys: ['wallet', 'balance', 'deposit', 'fund wallet', 'cashback'], label: 'Open Wallet', path: '/wallet', desc: 'inspect your Naira balance, transaction history, or deposit funds' },
-  { keys: ['withdraw', 'payout', '3rd friday', 'third friday', 'bank account', 'nuban'], label: 'Open Withdrawals', path: '/withdraw', desc: 'view your withdrawable balance and 3rd-Friday Nigerian bank payout window' },
-  { keys: ['ai matcher', 'ai stylist', 'smart match', 'quiz'], label: 'Open AI Stylist Finder', path: '/ai-matcher', desc: 'get matched instantly with verified experts near your state and address' },
-  { keys: ['experts list', 'browse experts', 'all experts', 'specialists'], label: 'Browse Verified Experts', path: '/experts', desc: 'explore all activated barbers, hair stylists, nail techs, makeup artists, lash techs, and tailors' },
-  { keys: ['food menu', 'dishes', 'order food', 'meals'], label: 'Open Food Menu', path: '/food-menu', desc: 'browse hot dishes, grills, snacks & small chops from verified kitchens' },
-  { keys: ['vendors', 'kitchens', 'restaurants'], label: 'Browse Vendors & Food', path: '/vendors', desc: 'discover verified Store Vendors and Food Vendors' },
-  { keys: ['store', 'shop', 'products', 'buy items'], label: 'Open Store', path: '/store', desc: 'shop curated grooming, beauty & care essentials' },
-  { keys: ['profile', 'address', 'avatar', 'change password'], label: 'Open My Profile', path: '/profile', desc: 'update your name, photo, state, street address, or account settings' },
-  { keys: ['notification', 'alerts'], label: 'View Notifications', path: '/notifications', desc: 'check booking confirmations, escrow alerts, and support updates' },
-  { keys: ['contact', 'concierge', 'email support'], label: 'Contact Concierge', path: '/contact', desc: 'reach our StyleCorner human support team directly' },
-];
+const getCoraNavRoute = (q, role) => {
+  const roleRoutes = {
+    staff: [
+      { keys: ['booking', 'appointments', 'request', 'schedule'], label: 'Open Studio Appointments', path: '/expert/appointments', desc: 'accept, review, or manage incoming client booking requests' },
+      { keys: ['check-in', 'checkin', 'qr'], label: 'Open QR Check-In', path: '/expert/check-in', desc: 'scan or enter a client QR check-in code to release booking escrow' },
+      { keys: ['withdraw', 'payout', '3rd friday', 'third friday', 'bank account', 'nuban'], label: 'Open Expert Withdrawals', path: '/expert-withdraw', desc: 'view your withdrawable earnings and 3rd-Friday bank payout schedule' },
+      { keys: ['transaction', 'earnings', 'wallet', 'balance'], label: 'View Studio Transactions', path: '/expert/transactions', desc: 'inspect every escrow release and studio credit' },
+      { keys: ['chat', 'client message'], label: 'Open Client Chat', path: '/expert/chat', desc: 'message booked clients with prep instructions' },
+      { keys: ['lookbook', 'portfolio', 'sample', 'photo'], label: 'Manage Lookbook', path: '/expert/portfolio', desc: 'upload verified work samples for AI Stylist Finder' },
+      { keys: ['review', 'rating', 'feedback'], label: 'View Studio Reviews', path: '/expert/reviews', desc: 'read client ratings and testimonials' },
+      { keys: ['profile', 'price', 'pricing', 'service', 'address'], label: 'Edit Studio Profile & Prices', path: '/expert/profile-edit', desc: 'update your service menu, pricing, state, and address' },
+    ],
+    vendor: [
+      { keys: ['add product', 'new product', 'upload product'], label: 'Open Product Studio', path: '/vendor-dashboard/product', desc: 'publish a new product directly to your StyleCorner store' },
+      { keys: ['order', 'stock', 'catalog', 'inventory', 'store', 'dashboard'], label: 'Open Vendor Dashboard', path: '/vendor-dashboard', desc: 'manage store orders, inventory stock, and payouts' },
+      { keys: ['withdraw', 'payout', '3rd friday', 'third friday', 'bank account', 'nuban'], label: 'Open Withdrawals', path: '/withdraw', desc: 'manage bank withdrawals when the 3rd-Friday window opens' },
+    ],
+    food_vendor: [
+      { keys: ['add dish', 'add meal', 'add snack', 'new dish', 'new item'], label: 'Add Dish / Snack', path: '/food-dashboard/item', desc: 'publish a hot meal, grill, or snack onto Food Menu' },
+      { keys: ['queue', 'order', 'kitchen', 'ticket', 'menu', 'earning'], label: 'Open Kitchen Dashboard', path: '/food-dashboard', desc: 'manage live meal tickets, dishes, and kitchen earnings' },
+      { keys: ['withdraw', 'payout', '3rd friday', 'third friday', 'bank account', 'nuban'], label: 'Open Withdrawals', path: '/withdraw', desc: 'view kitchen payouts and Nigerian bank transfers' },
+    ],
+  };
+
+  const specific = roleRoutes[role] || [];
+  const roleHit = specific.find((item) => item.keys.some((k) => q.includes(k)));
+  if (roleHit) return roleHit;
+
+  const shared = [
+    { keys: ['my booking', 'bookings', 'qr pass', 'check-in pass', 'checkin pass'], label: 'Open My Bookings', path: '/my-bookings', desc: 'view booking status, QR Check-In Pass, receipts, or cancel a booking' },
+    { keys: ['order tracking', 'track order', 'delivery', 'shipping'], label: 'Track Orders', path: '/order-tracking', desc: 'follow live delivery milestones from dispatch to doorstep' },
+    { keys: ['wallet', 'balance', 'deposit', 'fund wallet', 'cashback'], label: 'Open Wallet', path: '/wallet', desc: 'inspect your Naira balance, transaction history, or deposit funds' },
+    { keys: ['withdraw', 'payout', '3rd friday', 'third friday', 'bank account', 'nuban'], label: 'Open Withdrawals', path: '/withdraw', desc: 'view your withdrawable balance and 3rd-Friday Nigerian bank payout window' },
+    { keys: ['ai matcher', 'ai stylist', 'smart match', 'quiz'], label: 'Open AI Stylist Finder', path: '/ai-matcher', desc: 'get matched instantly with verified experts near your state and address' },
+    { keys: ['experts list', 'browse experts', 'all experts', 'specialists'], label: 'Browse Verified Experts', path: '/experts', desc: 'explore all activated barbers, hair stylists, nail techs, makeup artists, lash techs, and tailors' },
+    { keys: ['food menu', 'dishes', 'order food', 'meals'], label: 'Open Food Menu', path: '/food-menu', desc: 'browse hot dishes, grills, snacks & small chops from verified kitchens' },
+    { keys: ['vendors', 'kitchens', 'restaurants'], label: 'Browse Vendors & Food', path: '/vendors', desc: 'discover verified Store Vendors and Food Vendors' },
+    { keys: ['store', 'shop', 'products', 'buy items'], label: 'Open Store', path: '/store', desc: 'shop curated grooming, beauty & care essentials' },
+    { keys: ['profile', 'address', 'avatar', 'change password'], label: 'Open My Profile', path: '/profile', desc: 'update your name, photo, state, street address, or account settings' },
+    { keys: ['notification', 'alerts'], label: 'View Notifications', path: '/notifications', desc: 'check booking confirmations, escrow alerts, and support updates' },
+    { keys: ['contact', 'concierge', 'email support'], label: 'Contact Concierge', path: '/contact', desc: 'reach our StyleCorner human support team directly' },
+  ];
+  return shared.find((item) => item.keys.some((k) => q.includes(k))) || null;
+};
 
 const extractAreaFromText = (text = '') => {
   const lower = String(text).toLowerCase();
@@ -6366,6 +6396,7 @@ async function discoverVerifiedExpertsForCora({ query, user, desiredSpecialties 
 
     return {
       score,
+      matchedSpec,
       card: {
         id: String(exp._id),
         name: fullName,
@@ -6381,15 +6412,20 @@ async function discoverVerifiedExpertsForCora({ query, user, desiredSpecialties 
     };
   });
 
-  scored.sort((a, b) => b.score - a.score);
-  return scored.slice(0, 4).map((x) => x.card);
+  // When a specific specialty was requested, only recommend specialists matching that craft
+  const filteredScored = desiredSpecialties.length > 0
+    ? scored.filter((item) => Boolean(item.matchedSpec))
+    : scored;
+
+  filteredScored.sort((a, b) => b.score - a.score);
+  return filteredScored.slice(0, 4).map((x) => x.card);
 }
 
 function buildBookingCardsForCora(bookings = []) {
   return bookings.slice(0, 3).map((b) => {
     const status = String(b.status || 'pending').toLowerCase();
     const isPaid = isBookingPaid(b.paymentStatus);
-    const canCancel = status === 'pending' || (status === 'accepted' && !isPaid);
+    const canCancel = status === 'pending' || status === 'accepted';
     return {
       id: String(b._id),
       service: b.service || 'Atelier Session',
@@ -6582,7 +6618,7 @@ app.post('/api/assistant/ask', authenticateToken, async (req, res) => {
     }
 
     if (isNavigationHelp) {
-      const matchedNav = CORA_NAV_ROUTES.find((item) => item.keys.some((k) => q.includes(k)));
+      const matchedNav = getCoraNavRoute(q, role);
       if (matchedNav) {
         reply = `Sure thing, ${firstName}! You can use **${matchedNav.label}** to ${matchedNav.desc}. Tap the button below and I'll take you straight there.`;
         suggestedAction = { label: matchedNav.label, path: matchedNav.path };
