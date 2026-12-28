@@ -131,9 +131,11 @@ export const FoodVendorDashboard = () => {
     navigateWithLoader(`/food-dashboard/item/${item._id}`, `Loading ${item.title || 'Dish'}...`, { item });
   const openFoodMarketplace = () => navigateWithLoader('/food-menu', 'Opening Food Menu...');
 
+  const vendorId = user?._id || user?.id;
+
   const handleShareKitchen = async () => {
-    if (!user?._id) return;
-    const kitchenUrl = `${window.location.origin}/vendor/${user._id}`;
+    if (!vendorId) return;
+    const kitchenUrl = `${window.location.origin}/vendor/${vendorId}`;
     const kitchenTitle = user?.businessName || `${user?.firstname || 'Culinary'}'s Kitchen`;
     if (navigator.share) {
       try {
@@ -434,7 +436,7 @@ export const FoodVendorDashboard = () => {
               </div>
             </div>
 
-            <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', width: '100%', maxWidth: '340px' }}>
+            <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', flex: '1 1 260px', width: '100%' }}>
               <button
                 type="button"
                 onClick={openAddDish}

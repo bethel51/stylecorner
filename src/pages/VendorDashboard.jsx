@@ -132,9 +132,11 @@ export const VendorDashboard = () => {
   const openEditProduct = (prod) =>
     navigateWithLoader(`/vendor-dashboard/product/${prod._id}`, `Loading ${prod.title || 'Product'}...`, { product: prod });
 
+  const vendorId = user?._id || user?.id;
+
   const handleShareStore = async () => {
-    if (!user?._id) return;
-    const storeUrl = `${window.location.origin}/vendor/${user._id}`;
+    if (!vendorId) return;
+    const storeUrl = `${window.location.origin}/vendor/${vendorId}`;
     const storeTitle = user?.businessName || `${user?.firstname || 'Boutique'}'s Store`;
     if (navigator.share) {
       try {
@@ -439,7 +441,7 @@ export const VendorDashboard = () => {
               </div>
             </div>
 
-            <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', width: '100%', maxWidth: '340px' }}>
+            <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', flex: '1 1 260px', width: '100%' }}>
               <button
                 type="button"
                 onClick={openAddProduct}
@@ -466,7 +468,7 @@ export const VendorDashboard = () => {
               </button>
               <button
                 type="button"
-                onClick={() => navigate(`/vendor/${user._id}`)}
+                onClick={() => vendorId && navigate(`/vendor/${vendorId}`)}
                 style={{
                   flex: '0 1 auto',
                   background: subtleSurface,

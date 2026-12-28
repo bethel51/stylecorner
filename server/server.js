@@ -2738,7 +2738,7 @@ app.put('/api/bookings/:id', authenticateToken, async (req, res) => {
         });
       }
     }
-    res.status(200).json(updated);
+    res.status(200).json(freshOrder);
   } catch (error) {
     console.error('Failed to update booking status:', error);
     res.status(500).json({ error: 'Failed to update booking' });
@@ -3281,6 +3281,7 @@ app.put('/api/orders/:id', authenticateToken, async (req, res) => {
     }
 
     await releaseVendorOrderPayoutIfDelivered(updated, updated.status, updated.trackingStatus);
+    const freshOrder = (await Order.findById(updated._id).lean()) || updated;
 
     const newStatus = updateObj.status || updated.status;
     if (updated.email) {
@@ -3306,7 +3307,7 @@ app.put('/api/orders/:id', authenticateToken, async (req, res) => {
         );
       }
     }
-    res.status(200).json(updated);
+    res.status(200).json(freshOrder);
   } catch (error) {
     console.error('Failed to update order status:', error);
     res.status(500).json({ error: 'Failed to update order' });
@@ -3340,6 +3341,7 @@ app.put('/api/orders/:id/tracking', authenticateToken, async (req, res) => {
     if (!updatedOrder) return res.status(404).json({ error: 'Order not found' });
 
     await releaseVendorOrderPayoutIfDelivered(updatedOrder, updatedOrder.status, updatedOrder.trackingStatus);
+    const freshTrackingOrder = (await Order.findById(updatedOrder._id).lean()) || updatedOrder;
 
     // Send notification to customer if tracking status changes
     if (trackingStatus && updatedOrder.email) {
@@ -3358,7 +3360,7 @@ app.put('/api/orders/:id/tracking', authenticateToken, async (req, res) => {
       );
     }
 
-    res.status(200).json(updatedOrder);
+    res.status(200).json(freshTrackingOrder);
   } catch (error) {
     console.error('Failed to update tracking info:', error);
     res.status(500).json({ error: 'Failed to update tracking information' });
@@ -3660,7 +3662,7 @@ app.get('/api/notifications', authenticateToken, async (req, res) => {
 app.put('/api/notifications/:id/read', authenticateToken, async (req, res) => {
   try {
     const updated = await Notification.findByIdAndUpdate(req.params.id, { read: true }, { new: true });
-    res.status(200).json(updated);
+    res.status(200).json(freshOrder);
   } catch (error) {
     res.status(500).json({ error: 'Failed to update notification' });
   }
@@ -3953,7 +3955,7 @@ app.put('/api/products/:id', authenticateAdmin, async (req, res) => {
       },
       { new: true, runValidators: true }
     );
-    res.status(200).json(updated);
+    res.status(200).json(freshOrder);
   } catch (error) {
     console.error('Update product error:', error);
     res.status(500).json({ error: 'Failed to update product' });
@@ -4153,7 +4155,7 @@ app.put('/api/vendor/products/:id', authenticateToken, async (req, res) => {
       },
       { new: true, runValidators: true }
     );
-    res.status(200).json(updated);
+    res.status(200).json(freshOrder);
   } catch (error) {
     res.status(500).json({ error: 'Failed to update vendor product' });
   }
@@ -4290,7 +4292,7 @@ app.put('/api/food-vendor/items/:id', authenticateToken, async (req, res) => {
       },
       { new: true, runValidators: true }
     );
-    res.status(200).json(updated);
+    res.status(200).json(freshOrder);
   } catch (error) {
     res.status(500).json({ error: 'Failed to update food item' });
   }
