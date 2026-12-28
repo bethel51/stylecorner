@@ -24,16 +24,14 @@ export const BottomNavigation = () => {
       ? '/admin'
       : '/customer-dashboard';
 
-  const handleBookClick = () => {
+  const handleCenterCtaClick = () => {
     if (isAuthenticated && role !== 'customer') {
       if (role === 'admin') {
         navigate('/admin');
       } else if (role === 'vendor') {
-        showToast('Only Customer accounts can book services.', 'error');
-        navigate('/vendor-dashboard');
+        navigate('/vendor-dashboard/product');
       } else if (role === 'food_vendor') {
-        showToast('Only Customer accounts can book services.', 'error');
-        navigate('/food-dashboard');
+        navigate('/food-dashboard/item');
       } else {
         showToast('Experts cannot book services.', 'error');
         navigate('/expert-dashboard');
@@ -42,6 +40,20 @@ export const BottomNavigation = () => {
     }
     navigate('/booking');
   };
+
+  const centerCtaPath =
+    role === 'vendor'
+      ? '/vendor-dashboard/product'
+      : role === 'food_vendor'
+      ? '/food-dashboard/item'
+      : '/booking';
+
+  const centerCtaTitle =
+    role === 'vendor'
+      ? 'Add Store Product'
+      : role === 'food_vendor'
+      ? 'Add Dish / Snack'
+      : 'Book Appointment';
 
   const isExpertsPath = location.pathname.startsWith('/experts');
 
@@ -53,7 +65,7 @@ export const BottomNavigation = () => {
       icon: Home,
     },
     { label: 'Services', path: '/services', icon: Scissors },
-    { label: 'Book', path: '/booking', icon: Plus, isCTA: true, onClick: handleBookClick },
+    { label: centerCtaTitle, path: centerCtaPath, icon: Plus, isCTA: true, onClick: handleCenterCtaClick },
     {
       label: isExpertsPath ? 'Stylists' : 'Store',
       path: isExpertsPath ? '/experts' : '/store',
@@ -85,8 +97,8 @@ export const BottomNavigation = () => {
               onMouseEnter={handlePrefetch}
               onTouchStart={handlePrefetch}
               className="bottom-nav-cta"
-              title="Book Appointment"
-              aria-label="Book Appointment"
+              title={item.label}
+              aria-label={item.label}
             >
               <Icon size={24} strokeWidth={2.8} />
             </button>
