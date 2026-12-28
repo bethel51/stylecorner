@@ -47,6 +47,7 @@ const routeLoaders = {
   '/ai-matcher': () => import('./pages/AiStylistFinder'),
   '/ai-stylist-finder': () => import('./pages/AiStylistFinder'),
   '/wallet': () => import('./pages/Wallet'),
+  '/withdraw': () => import('./pages/WithdrawPage'),
   '/notifications': () => import('./pages/Notifications'),
   '/expert/reviews': () => import('./pages/ExpertReviewsPage'),
   '/expert-reviews': () => import('./pages/ExpertReviewsPage'),
@@ -129,6 +130,7 @@ const ExpertAppointmentsPage = safeLazy(() => import('./pages/ExpertAppointments
 const ExpertCheckInPage = safeLazy(() => import('./pages/ExpertCheckInPage').then(m => ({ default: m.ExpertCheckInPage || m.default })));
 const ExpertChatPage = safeLazy(() => import('./pages/ExpertChatPage').then(m => ({ default: m.ExpertChatPage || m.default })));
 const ExpertWithdrawPage = safeLazy(() => import('./pages/ExpertWithdrawPage').then(m => ({ default: m.ExpertWithdrawPage || m.default })));
+const WithdrawPage = safeLazy(() => import('./pages/WithdrawPage').then(m => ({ default: m.WithdrawPage || m.default })));
 const ExpertTopUpPage = safeLazy(() => import('./pages/ExpertTopUpPage').then(m => ({ default: m.ExpertTopUpPage || m.default })));
 const OrderTrackingPage = safeLazy(() => import('./pages/OrderTrackingPage').then(m => ({ default: m.OrderTrackingPage || m.default })));
 const VendorDashboard = safeLazy(() => import('./pages/VendorDashboard').then(m => ({ default: m.VendorDashboard || m.default })));
@@ -267,6 +269,14 @@ export const App = () => {
                 element={
                   <ProtectedRoute>
                     <Wallet />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/withdraw"
+                element={
+                  <ProtectedRoute>
+                    <WithdrawPage />
                   </ProtectedRoute>
                 }
               />

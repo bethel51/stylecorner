@@ -25,7 +25,6 @@ import { api } from '../services/api';
 import { PageContainer } from '../components/common/PageContainer';
 import { BottomSheet } from '../components/common/BottomSheet';
 import { PopupModal } from '../components/common/PopupModal';
-import { WithdrawFundsModal } from '../components/common/WithdrawFundsModal';
 import { StyleCornerLoadingOverlay } from '../components/common/StyleCornerLoader';
 import { Avatar } from '../components/common/Avatar';
 import { formatUserAddress, isMatchingAddress } from '../utils/locations';
@@ -46,7 +45,6 @@ export const CustomerDashboard = () => {
 
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [deletingAccount, setDeletingAccount] = useState(false);
-  const [showWithdrawModal, setShowWithdrawModal] = useState(false);
   const [navigatingToExpert, setNavigatingToExpert] = useState(false);
   const [navigatingToVendors, setNavigatingToVendors] = useState(false);
   const [walletBalance, setWalletBalance] = useState(user?.walletBalance ?? 0);
@@ -1506,14 +1504,6 @@ export const CustomerDashboard = () => {
           </form>
         )}
       </BottomSheet>
-      <WithdrawFundsModal
-        isOpen={showWithdrawModal}
-        onClose={() => setShowWithdrawModal(false)}
-        walletBalance={walletBalance}
-        onSuccess={(newBal) => {
-          if (updateProfile) updateProfile({ walletBalance: newBal });
-        }}
-      />
 
       {/* ── Booking Chat Sheet (Customer <-> Specialist, paid bookings only) ── */}
       <BookingChatSheet

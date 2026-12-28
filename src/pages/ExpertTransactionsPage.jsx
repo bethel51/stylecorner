@@ -22,7 +22,6 @@ import { StyleCornerLoader } from '../components/common/StyleCornerLoader';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import { api } from '../services/api';
-import { WithdrawFundsModal } from '../components/common/WithdrawFundsModal';
 
 export const ExpertTransactionsPage = () => {
   const navigate = useNavigate();
@@ -34,7 +33,6 @@ export const ExpertTransactionsPage = () => {
   const [loading, setLoading] = useState(true);
   const [filterType, setFilterType] = useState('all'); // 'all' | 'credit' | 'debit'
   const [searchQuery, setSearchQuery] = useState('');
-  const [showWithdrawModal, setShowWithdrawModal] = useState(false);
 
   const fetchWalletData = async () => {
     setLoading(true);
@@ -291,7 +289,7 @@ export const ExpertTransactionsPage = () => {
               </button>
 
               <button
-                onClick={() => navigate('/expert-withdraw')}
+                onClick={() => navigate('/withdraw')}
                 style={{
                   background: isDark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(0, 0, 0, 0.04)',
                   border: isDark ? '1px solid rgba(255, 255, 255, 0.15)' : '1px solid rgba(0, 0, 0, 0.1)',
@@ -555,17 +553,6 @@ export const ExpertTransactionsPage = () => {
             })}
           </div>
         )}
-
-        {/* Withdraw Funds Modal */}
-        <WithdrawFundsModal
-          isOpen={showWithdrawModal}
-          onClose={() => setShowWithdrawModal(false)}
-          walletBalance={walletBalance}
-          onSuccess={(newBal) => {
-            if (typeof newBal === 'number') setWalletBalance(newBal);
-            fetchWalletData();
-          }}
-        />
 
       </div>
     </PageContainer>

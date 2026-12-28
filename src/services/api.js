@@ -894,7 +894,7 @@ export const api = {
   getWithdrawalWindow: async () => {
     const res = await fetchWithTimeout(`${API_BASE}/wallet/withdrawal-window`);
     const data = await safeJson(res);
-    return data || { isOpen: false, nextThirdSaturday: 'the 3rd Saturday of the month' };
+    return data || { isOpen: false, nextThirdFriday: 'the 3rd Friday of the month' };
   },
 
   getWalletWithdrawals: async () => {

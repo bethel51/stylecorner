@@ -43,7 +43,6 @@ import { StyleCornerLoader } from '../components/common/StyleCornerLoader';
 import { StatusBadge } from '../components/common/StatusBadge';
 import { PopupModal } from '../components/common/PopupModal';
 import { BottomSheet } from '../components/common/BottomSheet';
-import { WithdrawFundsModal } from '../components/common/WithdrawFundsModal';
 import { BookingChatSheet } from '../components/booking/BookingChatSheet';
 import { useTheme } from '../context/ThemeContext';
 import { parsePriceNumber } from '../utils/serviceCategories';
@@ -68,7 +67,6 @@ export const ExpertDashboard = () => {
   // Wallet & Payout States
   const [walletBalance, setWalletBalance] = useState(0);
   const [transactions, setTransactions] = useState([]);
-  const [showWithdrawModal, setShowWithdrawModal] = useState(false);
   const [showTopupModal, setShowTopupModal] = useState(false);
   const [topupAmount, setTopupAmount] = useState('');
   const [topupSubmitting, setTopupSubmitting] = useState(false);
@@ -2850,34 +2848,7 @@ export const ExpertDashboard = () => {
 
   {/* ── MODALS & DRAWERS ── */ }
 
-{/* 1. Withdraw Funds Bank Modal */ }
-<WithdrawFundsModal
-  isOpen={showWithdrawModal}
-  onClose={() => setShowWithdrawModal(false)}
-  walletBalance={walletBalance}
-  onSuccess={(newBal) => {
-    setWalletBalance(newBal);
-    fetchWalletData();
-  }}
-/>
-
-
-
-{/* 4. Request Payout / Withdraw Funds Modal */ }
-<WithdrawFundsModal
-
-  isOpen={showWithdrawModal}
-  onClose={() => setShowWithdrawModal(false)}
-  walletBalance={walletBalance}
-  onSuccess={() => {
-    fetchWalletData();
-    fetchDashboardData();
-  }}
-/>
-
-
-
-{/* 5. Add Work to Lookbook & Portfolio Modal */ }
+{/* Add Work to Lookbook & Portfolio Modal */ }
 {
   showAddWorkModal && (
     <PopupModal

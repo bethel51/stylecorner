@@ -2140,7 +2140,7 @@ export const AdminDashboard = () => {
                     padding: '0.2rem 0.6rem',
                     borderRadius: '50px'
                   }}>
-                    🗓️ Standard Payout Window: Every 3rd Saturday of the Month (Admin instant settlement active)
+                    🗓️ Standard Payout Window: Every 3rd Friday of the Month (Instant Automated Paystack Transfers Active)
                   </div>
                 </div>
                 <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap' }}>

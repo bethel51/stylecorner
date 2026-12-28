@@ -29,7 +29,6 @@ import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import { PageContainer } from '../components/common/PageContainer';
 import { BottomSheet } from '../components/common/BottomSheet';
-import { WithdrawFundsModal } from '../components/common/WithdrawFundsModal';
 import { StyleCornerLoader, StyleCornerLoadingOverlay } from '../components/common/StyleCornerLoader';
 import { VendorActivationGate, isVendorAccountActivated } from '../components/vendor/VendorActivationGate';
 import { VendorAvatarUpload } from '../components/vendor/VendorAvatarUpload';
@@ -56,7 +55,6 @@ export const VendorDashboard = () => {
   const [loading, setLoading] = useState(true);
   const [updatingOrderId, setUpdatingOrderId] = useState(null);
   const [updatingStockId, setUpdatingStockId] = useState(null);
-  const [showWithdrawModal, setShowWithdrawModal] = useState(false);
   const [navLoading, setNavLoading] = useState({ visible: false, sublabel: '' });
 
   // Edit Store Sheet
@@ -131,6 +129,7 @@ export const VendorDashboard = () => {
   const openAddProduct = () => navigateWithLoader('/vendor-dashboard/product', 'Opening Product Studio...');
   const openEditProduct = (prod) =>
     navigateWithLoader(`/vendor-dashboard/product/${prod._id}`, `Loading ${prod.title || 'Product'}...`, { product: prod });
+  const openWithdrawPage = () => navigateWithLoader('/withdraw', 'Opening Instant Payouts...');
 
   const vendorId = user?._id || user?.id;
 
@@ -557,7 +556,7 @@ export const VendorDashboard = () => {
               </span>
               <button
                 type="button"
-                onClick={() => setShowWithdrawModal(true)}
+                onClick={openWithdrawPage}
                 style={{
                   background: 'rgba(245,185,66,0.16)',
                   border: '1px solid rgba(245,185,66,0.45)',
@@ -1120,7 +1119,7 @@ export const VendorDashboard = () => {
               </div>
               <button
                 type="button"
-                onClick={() => setShowWithdrawModal(true)}
+                onClick={openWithdrawPage}
                 style={{
                   background: 'linear-gradient(135deg, #f5b942 0%, #d4af37 100%)',
                   color: '#0c0e14',
@@ -1332,13 +1331,6 @@ export const VendorDashboard = () => {
           </div>
         )}
       </BottomSheet>
-
-      <WithdrawFundsModal
-        isOpen={showWithdrawModal}
-        onClose={() => setShowWithdrawModal(false)}
-        walletBalance={walletBalance}
-        onSuccess={(newBal) => setWalletBalance(newBal)}
-      />
 
       <StyleCornerLoadingOverlay
         visible={navLoading.visible}

@@ -21,7 +21,6 @@ import { PageContainer } from '../components/common/PageContainer';
 import { StyleCornerLoader } from '../components/common/StyleCornerLoader';
 import { useAuth } from '../context/AuthContext';
 import { api } from '../services/api';
-import { WithdrawFundsModal } from '../components/common/WithdrawFundsModal';
 import { PopupModal } from '../components/common/PopupModal';
 
 export const Wallet = () => {
@@ -30,7 +29,6 @@ export const Wallet = () => {
 
   const [walletBalance, setWalletBalance] = useState(user?.walletBalance ?? 0);
   const [showBalance, setShowBalance] = useState(true);
-  const [showWithdrawModal, setShowWithdrawModal] = useState(false);
   const [showFundModal, setShowFundModal] = useState(false);
   const [showTransactionsModal, setShowTransactionsModal] = useState(false);
   const [showRewardsModal, setShowRewardsModal] = useState(false);
@@ -185,7 +183,7 @@ export const Wallet = () => {
             </button>
 
             <button
-              onClick={() => setShowWithdrawModal(true)}
+              onClick={() => navigate('/withdraw')}
               className="app-btn app-btn-outline"
               style={{
                 flex: 1,
@@ -730,14 +728,6 @@ export const Wallet = () => {
           </div>
         </div>
       </PopupModal>
-
-      {/* 3rd Saturday Withdraw Modal */}
-      <WithdrawFundsModal
-        isOpen={showWithdrawModal}
-        onClose={() => setShowWithdrawModal(false)}
-        walletBalance={walletBalance}
-        onSuccess={() => fetchBalance()}
-      />
 
     </PageContainer>
   );

@@ -1,6 +1,7 @@
 const path = require('path');
 require('dotenv').config({ path: path.join(__dirname, '.env') });
 const express = require('express');
+const crypto = require('crypto');
 const mongoose = require('mongoose');
 const cors = require('cors');
 
@@ -762,7 +763,13 @@ app.set('trust proxy', 1);
 
 // Middleware
 app.use(cors());
-app.use(express.json());
+app.use(
+  express.json({
+    verify: (req, res, buf) => {
+      req.rawBody = buf;
+    },
+  })
+);
 
 // ── In-Memory Sliding-Window Rate Limiter Middleware ──────────────────────────
 function createRateLimiter({ windowMs = 15 * 60 * 1000, max = 20, message = 'Too many requests. Please try again later.' }) {
@@ -5046,90 +5053,155 @@ app.post('/api/paystack/resolve-account', authenticateToken, async (req, res) =>
   }
 });
 
-// ── WITHDRAWAL & TRANSACTIONS ROUTES (3RD SATURDAY SCHEDULE) ── //
+// ── WITHDRAWAL & TRANSACTIONS ROUTES (3RD FRIDAY SCHEDULE + INSTANT PAYSTACK TRANSFER) ── //
 
-// Helper: Calculate 3rd Saturday window & next occurrence
-function getThirdSaturdayInfo(now = new Date()) {
-  const dayOfWeek = now.getDay(); // 0 = Sun, 6 = Sat
-  const dayOfMonth = now.getDate();
-  const isOpen = (dayOfWeek === 6 && dayOfMonth >= 15 && dayOfMonth <= 21);
+// Helper: Calculate 3rd Friday window & next occurrence in Nigeria time (Africa/Lagos)
+function getThirdFridayInfo(now = new Date()) {
+  const lagosNow = new Date(now.toLocaleString('en-US', { timeZone: 'Africa/Lagos' }));
+  const dayOfWeek = lagosNow.getDay(); // 0 = Sun, 5 = Fri
+  const dayOfMonth = lagosNow.getDate();
+  const isOpen = (dayOfWeek === 5 && dayOfMonth >= 15 && dayOfMonth <= 21);
 
-  // Find next third Saturday
-  let nextThirdSat = null;
-  // Check this month
+  // Find next third Friday (always falls on days 15–21)
+  let nextThirdFridayDate = null;
   for (let d = 15; d <= 21; d++) {
-    const candidate = new Date(now.getFullYear(), now.getMonth(), d, 23, 59, 59, 999);
-    if (candidate.getDay() === 6) {
-      if (candidate >= now) {
-        nextThirdSat = candidate;
+    const candidate = new Date(lagosNow.getFullYear(), lagosNow.getMonth(), d, 23, 59, 59, 999);
+    if (candidate.getDay() === 5) {
+      if (candidate >= lagosNow) {
+        nextThirdFridayDate = candidate;
       }
       break;
     }
   }
 
-  // If this month's third Saturday has passed, get next month's
-  if (!nextThirdSat) {
-    const nextMonthYear = now.getMonth() === 11 ? now.getFullYear() + 1 : now.getFullYear();
-    const nextMonth = (now.getMonth() + 1) % 12;
+  if (!nextThirdFridayDate) {
+    const nextMonthYear = lagosNow.getMonth() === 11 ? lagosNow.getFullYear() + 1 : lagosNow.getFullYear();
+    const nextMonth = (lagosNow.getMonth() + 1) % 12;
     for (let d = 15; d <= 21; d++) {
       const candidate = new Date(nextMonthYear, nextMonth, d, 23, 59, 59, 999);
-      if (candidate.getDay() === 6) {
-        nextThirdSat = candidate;
+      if (candidate.getDay() === 5) {
+        nextThirdFridayDate = candidate;
         break;
       }
     }
   }
 
-  const nextDateFormatted = nextThirdSat.toLocaleDateString('en-US', {
+  const nextDateFormatted = nextThirdFridayDate.toLocaleDateString('en-US', {
     weekday: 'long',
     month: 'long',
     day: 'numeric',
-    year: 'numeric'
+    year: 'numeric',
   });
 
-  const msDiff = nextThirdSat.getTime() - now.getTime();
-  const daysUntil = Math.max(0, Math.ceil(msDiff / (1000 * 60 * 60 * 24)));
+  const startOfToday = new Date(lagosNow.getFullYear(), lagosNow.getMonth(), lagosNow.getDate());
+  const startOfNext = new Date(
+    nextThirdFridayDate.getFullYear(),
+    nextThirdFridayDate.getMonth(),
+    nextThirdFridayDate.getDate()
+  );
+  const daysUntil = isOpen
+    ? 0
+    : Math.max(1, Math.round((startOfNext.getTime() - startOfToday.getTime()) / (1000 * 60 * 60 * 24)));
 
   return {
     isOpen,
-    nextThirdSaturday: nextDateFormatted,
+    scheduleDay: '3rd Friday',
+    nextThirdFriday: nextDateFormatted,
+    nextThirdSaturday: nextDateFormatted, // Legacy alias for backwards compatibility
     daysUntilNext: daysUntil,
     message: isOpen
-      ? 'The monthly withdrawal window is OPEN today! Requests are being accepted until 11:59 PM.'
-      : `Withdrawals open on the 3rd Saturday of every month. Next window: ${nextDateFormatted} (${daysUntil} day${daysUntil === 1 ? '' : 's'} away).`
+      ? 'The monthly payout window is OPEN today! Instant bank transfers are active until 11:59 PM WAT.'
+      : `Withdrawals open exclusively on the 3rd Friday of every month. Next window: ${nextDateFormatted} (${daysUntil} day${daysUntil === 1 ? '' : 's'} away).`,
   };
 }
 
 // Get Withdrawal Window Status
 app.get('/api/wallet/withdrawal-window', (req, res) => {
-  const info = getThirdSaturdayInfo(new Date());
+  const info = getThirdFridayInfo(new Date());
   res.status(200).json(info);
 });
 
-// Request a Withdrawal from Atelier Wallet to Nigerian Bank (Customers & Experts on 3rd Saturday)
+// Helper: Refund failed withdrawal back to user atomically
+async function refundFailedWithdrawal({ withdrawal, reason }) {
+  if (!withdrawal || withdrawal.status === 'rejected' || withdrawal.status === 'failed') return null;
+
+  withdrawal.status = 'failed';
+  withdrawal.rejectionReason = reason || 'Bank transfer could not be completed';
+  await withdrawal.save();
+
+  const refundAmt = Number(withdrawal.amount) || 0;
+  let updatedUser = null;
+  if (withdrawal.userId && refundAmt > 0) {
+    updatedUser = await User.findByIdAndUpdate(
+      withdrawal.userId,
+      { $inc: { walletBalance: refundAmt } },
+      { new: true }
+    );
+  }
+
+  await Transaction.findOneAndUpdate(
+    { reference: withdrawal.reference },
+    { $set: { status: 'failed', description: `Instant payout failed: ${withdrawal.rejectionReason}` } }
+  );
+
+  if (updatedUser && refundAmt > 0) {
+    await Transaction.create({
+      userId: updatedUser._id,
+      userEmail: updatedUser.email,
+      userName: `${updatedUser.firstname} ${updatedUser.lastname || ''}`.trim(),
+      type: 'wallet_refund',
+      amount: refundAmt,
+      direction: 'credit',
+      reference: `REF-${withdrawal.reference || Date.now()}`,
+      status: 'success',
+      description: `Automatic refund for failed bank transfer (${withdrawal.rejectionReason})`,
+      metadata: { withdrawalId: withdrawal._id },
+    }).catch(() => {});
+
+    await createInAppNotification({
+      userEmail: updatedUser.email,
+      title: '⚠️ Bank Transfer Returned to Wallet',
+      message: `Your instant payout of ₦${refundAmt.toLocaleString()} could not complete (${withdrawal.rejectionReason}). The full amount has been returned to your wallet.`,
+      type: 'order',
+    });
+  }
+
+  return updatedUser;
+}
+
+// Request Instant Automated Bank Withdrawal (Customers, Experts, Store Vendors, Food Vendors — 3rd Friday of every month)
 app.post('/api/wallet/withdraw', authenticateToken, async (req, res) => {
   try {
     const { amount, bankName, bankCode, accountNumber, accountName } = req.body;
     const withdrawAmount = Number(amount);
 
-    // Enforce 3rd Saturday of the Month schedule (allow admin override)
-    const windowInfo = getThirdSaturdayInfo(new Date());
+    // Enforce 3rd Friday of the Month schedule (allow admin / env override)
+    const windowInfo = getThirdFridayInfo(new Date());
     const allowAnytime = process.env.ALLOW_ANYTIME_WITHDRAWALS === 'true' || req.user.role === 'admin';
     if (!windowInfo.isOpen && !allowAnytime) {
       return res.status(403).json({
-        error: `Withdrawals can only be requested on the 3rd Saturday of every month. Next window opens on ${windowInfo.nextThirdSaturday}.`,
-        windowInfo
+        error: `Withdrawals can only be requested on the 3rd Friday of every month. Next window opens on ${windowInfo.nextThirdFriday}.`,
+        windowInfo,
       });
     }
 
     if (!withdrawAmount || withdrawAmount < 1000) {
       return res.status(400).json({ error: 'Minimum withdrawal amount is ₦1,000' });
     }
-    if (!bankName || !accountNumber || !accountName) {
-      return res.status(400).json({ error: 'Complete bank account details are required' });
+    if (!bankName || !bankCode || !accountNumber || !accountName) {
+      return res.status(400).json({ error: 'Complete bank account details and bank code are required' });
     }
 
-    // Atomic balance deduction — prevents race-condition overdrafts
+    const cleanAcc = String(accountNumber).trim();
+    const cleanBankCode = String(bankCode).trim();
+    const cleanAccName = String(accountName).trim();
+    const cleanBankName = String(bankName).trim();
+
+    if (!/^\d{10}$/.test(cleanAcc)) {
+      return res.status(400).json({ error: 'Account number must be a valid 10-digit NUBAN number' });
+    }
+
+    // Atomic balance deduction — prevents double-withdraw race conditions
     const updatedUser = await User.findOneAndUpdate(
       { _id: req.user._id, walletBalance: { $gte: withdrawAmount } },
       { $inc: { walletBalance: -withdrawAmount } },
@@ -5139,24 +5211,110 @@ app.post('/api/wallet/withdraw', authenticateToken, async (req, res) => {
       const userCheck = await User.findById(req.user._id).lean();
       const bal = userCheck?.walletBalance ?? 0;
       return res.status(400).json({
-        error: `Insufficient withdrawable balance (₦${bal.toLocaleString()}). Requested: ₦${withdrawAmount.toLocaleString()}`
+        error: `Insufficient withdrawable balance (₦${bal.toLocaleString()}). Requested: ₦${withdrawAmount.toLocaleString()}`,
       });
     }
 
     const ref = `WD-${Date.now()}-${Math.floor(1000 + Math.random() * 9000)}`;
+    const userDisplayName =
+      updatedUser.businessName ||
+      `${updatedUser.firstname || ''} ${updatedUser.lastname || ''}`.trim() ||
+      updatedUser.email;
 
-    const userDisplayName = `${updatedUser.firstname} ${updatedUser.lastname || ''}`.trim() || updatedUser.email;
+    let transferStatus = 'processing';
+    let recipientCode = '';
+    let transferCode = '';
+    let paystackTransferState = '';
+
+    // ── Instant Automated Transfer via Paystack Transfers API ──
+    if (PAYSTACK_SECRET_KEY) {
+      try {
+        // Step 1: Create or reuse Paystack NUBAN transfer recipient
+        const recRes = await fetch('https://api.paystack.co/transferrecipient', {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${PAYSTACK_SECRET_KEY}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            type: 'nuban',
+            name: cleanAccName,
+            account_number: cleanAcc,
+            bank_code: cleanBankCode,
+            currency: 'NGN',
+          }),
+        });
+        const recData = await recRes.json();
+
+        if (!recRes.ok || !recData?.status || !recData?.data?.recipient_code) {
+          // Refund debited balance immediately if recipient creation failed
+          await User.findByIdAndUpdate(updatedUser._id, { $inc: { walletBalance: withdrawAmount } });
+          return res.status(400).json({
+            error: recData?.message || 'Could not verify bank recipient with Paystack. Your balance was not deducted.',
+          });
+        }
+
+        recipientCode = recData.data.recipient_code;
+
+        // Step 2: Initiate instant NGN transfer
+        const transferRes = await fetch('https://api.paystack.co/transfer', {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${PAYSTACK_SECRET_KEY}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            source: 'balance',
+            amount: Math.round(withdrawAmount * 100),
+            recipient: recipientCode,
+            reference: ref.toLowerCase(),
+            reason: `StyleCorner instant payout to ${cleanAccName}`,
+          }),
+        });
+        const transferData = await transferRes.json();
+
+        if (!transferRes.ok || !transferData?.status) {
+          // Refund debited balance immediately so user never loses funds
+          await User.findByIdAndUpdate(updatedUser._id, { $inc: { walletBalance: withdrawAmount } });
+          return res.status(400).json({
+            error: transferData?.message || 'Instant bank transfer could not be initiated right now. Your balance was restored.',
+          });
+        }
+
+        transferCode = transferData.data?.transfer_code || '';
+        paystackTransferState = String(transferData.data?.status || '').toLowerCase();
+
+        if (paystackTransferState === 'success') {
+          transferStatus = 'completed';
+        } else {
+          // 'pending' or 'otp' — queued by Paystack NIP / awaiting webhook
+          transferStatus = 'processing';
+        }
+      } catch (psErr) {
+        console.error('[Instant Transfer] Paystack API network error:', psErr.message);
+        await User.findByIdAndUpdate(updatedUser._id, { $inc: { walletBalance: withdrawAmount } });
+        return res.status(502).json({
+          error: 'Could not reach bank transfer gateway. Your wallet balance remains safe.',
+        });
+      }
+    }
+
     const withdrawal = new Withdrawal({
       userId: updatedUser._id,
       userEmail: updatedUser.email,
       expertName: userDisplayName,
+      userRole: updatedUser.role || 'customer',
       amount: withdrawAmount,
-      bankName: bankName.trim(),
-      bankCode: bankCode || 'N/A',
-      accountNumber: accountNumber.trim(),
-      accountName: accountName.trim(),
-      status: 'processing',
+      bankName: cleanBankName,
+      bankCode: cleanBankCode,
+      accountNumber: cleanAcc,
+      accountName: cleanAccName,
+      status: transferStatus,
+      transferMode: PAYSTACK_SECRET_KEY ? 'instant_paystack' : 'queued',
       reference: ref,
+      paystackRecipientCode: recipientCode,
+      paystackTransferCode: transferCode,
+      settledAt: transferStatus === 'completed' ? new Date() : undefined,
     });
     await withdrawal.save();
 
@@ -5168,47 +5326,120 @@ app.post('/api/wallet/withdraw', authenticateToken, async (req, res) => {
       amount: withdrawAmount,
       direction: 'debit',
       reference: ref,
-      status: 'pending',
-      description: `Withdrawal payout to ${bankName} (${accountNumber})`,
+      status: transferStatus === 'completed' ? 'success' : 'pending',
+      description: `Instant payout to ${cleanBankName} (${cleanAcc})`,
       metadata: {
         withdrawalId: withdrawal._id,
-        bankDetails: { bankName, accountNumber, accountName }
-      }
+        paystackTransferCode: transferCode,
+        bankDetails: { bankName: cleanBankName, accountNumber: cleanAcc, accountName: cleanAccName },
+      },
     });
     await txn.save();
 
-    // 1. Notify Expert
+    const isInstantCompleted = transferStatus === 'completed';
+
+    // Notify account holder
     await createInAppNotification({
       userEmail: updatedUser.email,
-      title: 'Payout Request Submitted! 🏦',
-      message: `Your withdrawal of ₦${withdrawAmount.toLocaleString()} to ${bankName} (${accountNumber}) is being processed.`,
-      type: 'order'
+      title: isInstantCompleted ? '💸 Instant Bank Payout Sent!' : '⚡ Instant Bank Transfer Initiated!',
+      message: isInstantCompleted
+        ? `₦${withdrawAmount.toLocaleString()} has been transferred instantly to ${cleanBankName} (${cleanAcc}).`
+        : `₦${withdrawAmount.toLocaleString()} instant transfer to ${cleanBankName} (${cleanAcc}) is on the way via NIP.`,
+      type: 'order',
     });
 
     await sendNotificationSafe(
       updatedUser.email,
-      `Payout Request Confirmed: ₦${withdrawAmount.toLocaleString()} 🏦`,
-      `Hi ${updatedUser.firstname},\n\nYour withdrawal request of ₦${withdrawAmount.toLocaleString()} has been received and is being processed.\n\nPayout Details:\n- Amount: ₦${withdrawAmount.toLocaleString()}\n- Bank: ${bankName}\n- Account Number: ${accountNumber}\n- Account Name: ${accountName}\n- Reference: ${ref}\n\nFunds will reflect in your bank account shortly.`
+      `${isInstantCompleted ? 'Instant Payout Sent' : 'Instant Transfer Initiated'}: ₦${withdrawAmount.toLocaleString()} 🏦`,
+      `Hi ${updatedUser.firstname},\n\nYour instant bank withdrawal of ₦${withdrawAmount.toLocaleString()} has been dispatched automatically.\n\nPayout Details:\n- Amount: ₦${withdrawAmount.toLocaleString()}\n- Bank: ${cleanBankName}\n- Account Number: ${cleanAcc}\n- Account Name: ${cleanAccName}\n- Status: ${isInstantCompleted ? 'Completed' : 'In Transit (NIP)'}\n- Reference: ${ref}\n\nThank you for using StyleCorner!`
     );
 
-    // 2. Alert Admin
     const adminEmail = process.env.ADMIN_EMAIL || process.env.EMAIL_USER || process.env.BREVO_SMTP_LOGIN;
     if (adminEmail && adminEmail !== updatedUser.email) {
       await sendNotificationSafe(
         adminEmail,
-        `🔔 Expert Payout Request: ${updatedUser.firstname} (₦${withdrawAmount.toLocaleString()})`,
-        `ADMIN PAYOUT ALERT\n\nExpert ${updatedUser.firstname} ${updatedUser.lastname || ''} (${updatedUser.email}) requested a payout:\n- Amount: ₦${withdrawAmount.toLocaleString()}\n- Bank: ${bankName}\n- Account: ${accountNumber} (${accountName})\n- Reference: ${ref}`
+        `⚡ Instant Payout (${updatedUser.role}): ${userDisplayName} (₦${withdrawAmount.toLocaleString()})`,
+        `AUTOMATED PAYOUT NOTICE\n\nAccount: ${userDisplayName} (${updatedUser.email} · ${updatedUser.role})\nAmount: ₦${withdrawAmount.toLocaleString()}\nBank: ${cleanBankName} — ${cleanAcc} (${cleanAccName})\nStatus: ${transferStatus}\nPaystack Code: ${transferCode || 'N/A'}\nReference: ${ref}`
       );
     }
 
     res.status(200).json({
-      message: `Withdrawal of ₦${withdrawAmount.toLocaleString()} submitted successfully!`,
+      message:
+        paystackTransferState === 'otp'
+          ? `Transfer queued (${ref}). Note: Disable Paystack Transfer OTP in your Paystack settings for zero-click settlement.`
+          : isInstantCompleted
+          ? `₦${withdrawAmount.toLocaleString()} sent instantly to ${cleanBankName}!`
+          : `₦${withdrawAmount.toLocaleString()} instant bank transfer initiated! Funds arrive shortly.`,
       walletBalance: updatedUser.walletBalance,
-      withdrawal
+      withdrawal,
     });
   } catch (error) {
     console.error('Withdrawal error:', error);
     res.status(500).json({ error: 'Failed to process withdrawal request' });
+  }
+});
+
+// Paystack Webhook for Automatic Transfer Status Updates (transfer.success / transfer.failed / transfer.reversed)
+app.post('/api/paystack/webhook', async (req, res) => {
+  try {
+    if (!PAYSTACK_SECRET_KEY) return res.sendStatus(200);
+    const sig = req.headers['x-paystack-signature'];
+    const raw = req.rawBody ? req.rawBody : Buffer.from(JSON.stringify(req.body || {}));
+    const expectedSig = crypto.createHmac('sha512', PAYSTACK_SECRET_KEY).update(raw).digest('hex');
+
+    if (!sig || sig !== expectedSig) {
+      return res.status(401).json({ error: 'Invalid Paystack webhook signature' });
+    }
+
+    const event = req.body;
+    const evtName = String(event?.event || '').toLowerCase();
+    const evtData = event?.data || {};
+    const transferRef = String(evtData.reference || '').toUpperCase();
+    const transferCode = evtData.transfer_code || '';
+
+    if (evtName === 'transfer.success') {
+      const withdrawal = await Withdrawal.findOne({
+        $or: [
+          ...(transferCode ? [{ paystackTransferCode: transferCode }] : []),
+          ...(transferRef ? [{ reference: new RegExp('^' + escapeRegex(transferRef) + '$', 'i') }] : []),
+        ],
+      });
+      if (withdrawal && withdrawal.status !== 'completed') {
+        withdrawal.status = 'completed';
+        withdrawal.settledAt = new Date();
+        await withdrawal.save();
+
+        await Transaction.findOneAndUpdate(
+          { reference: withdrawal.reference },
+          { $set: { status: 'success' } }
+        );
+
+        await createInAppNotification({
+          userEmail: withdrawal.userEmail,
+          title: '💸 Bank Transfer Completed!',
+          message: `₦${withdrawal.amount.toLocaleString()} has landed in ${withdrawal.bankName} (${withdrawal.accountNumber}).`,
+          type: 'order',
+        });
+      }
+    } else if (evtName === 'transfer.failed' || evtName === 'transfer.reversed') {
+      const withdrawal = await Withdrawal.findOne({
+        $or: [
+          ...(transferCode ? [{ paystackTransferCode: transferCode }] : []),
+          ...(transferRef ? [{ reference: new RegExp('^' + escapeRegex(transferRef) + '$', 'i') }] : []),
+        ],
+      });
+      if (withdrawal && withdrawal.status !== 'failed' && withdrawal.status !== 'rejected') {
+        await refundFailedWithdrawal({
+          withdrawal,
+          reason: evtData.complete_message || evtData.reason || 'Transfer reversed by bank',
+        });
+      }
+    }
+
+    res.sendStatus(200);
+  } catch (err) {
+    console.error('[Paystack Webhook] Error:', err.message);
+    res.sendStatus(200);
   }
 });
 
