@@ -263,7 +263,6 @@ export const FoodVendorDashboard = () => {
   const kitchenTitle = user?.businessName || `${firstName}'s Kitchen`;
   const locationText =
     [user?.businessAddress || user?.address, user?.state].filter(Boolean).join(', ') || 'Kitchen Address Not Set';
-  const coverDishUrl = menuItems.find((m) => m?.image)?.image || '';
 
   const tabs = [
     { id: 'queue', label: 'Kitchen Queue', badge: activeOrdersCount > 0 ? activeOrdersCount : orders.length, icon: ChefHat },
@@ -290,14 +289,10 @@ export const FoodVendorDashboard = () => {
           gap: '1.1rem',
         }}
       >
-        {/* ── 1. Culinary Studio Header Card (with optional Dish Cover Backdrop) ── */}
+        {/* ── 1. Culinary Studio Header Card ── */}
         <section
           style={{
-            background: coverDishUrl
-              ? isDark
-                ? `linear-gradient(180deg, rgba(16, 17, 26, 0.72) 0%, rgba(21, 22, 33, 0.98) 100%), url(${coverDishUrl}) center/cover no-repeat`
-                : `linear-gradient(180deg, rgba(255, 255, 255, 0.84) 0%, rgba(255, 255, 255, 0.98) 100%), url(${coverDishUrl}) center/cover no-repeat`
-              : cardSurface,
+            background: cardSurface,
             borderRadius: '24px',
             border: `1px solid ${isDark ? 'rgba(251,146,60,0.24)' : hairline}`,
             boxShadow: cardShadow,
