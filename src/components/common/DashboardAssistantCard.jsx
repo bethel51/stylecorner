@@ -10,8 +10,6 @@ import {
   ChevronDown,
   ChevronUp,
   ScanSearch,
-  ArrowUpRight,
-  HeartHandshake,
   Wallet,
   CreditCard,
 } from 'lucide-react';
@@ -99,6 +97,7 @@ const buildWarmMessagePool = (role, user, metrics = {}, timeMeta = getTimePeriod
         eligible: Boolean(pendingBooking && isAccepted),
         periods: ['morning', 'afternoon', 'closing'],
         weight: 5,
+        emoji: '✨',
         eyebrow: `${greeting}, ${firstName}`,
         headline: `Your ${pendingBooking?.service || 'session'} with ${pendingBooking?.stylist || 'your expert'} is confirmed ✨`,
         note: 'Your QR Check-In Pass is ready and escrow stays protected until you arrive.',
@@ -111,6 +110,7 @@ const buildWarmMessagePool = (role, user, metrics = {}, timeMeta = getTimePeriod
         eligible: Boolean(pendingBooking && !isAccepted),
         periods: ['morning', 'afternoon', 'closing'],
         weight: 5,
+        emoji: '⏳',
         eyebrow: `${greeting}, ${firstName}`,
         headline: `We're holding your ${pendingBooking?.service || 'appointment'} request cleanly ⏳`,
         note: `Check back on your request — as soon as ${pendingBooking?.stylist || 'your specialist'} accepts, chat & pass unlock.`,
@@ -123,6 +123,7 @@ const buildWarmMessagePool = (role, user, metrics = {}, timeMeta = getTimePeriod
         eligible: activeOrdersCount > 0,
         periods: ['morning', 'afternoon', 'closing'],
         weight: 5,
+        emoji: '🛍️',
         eyebrow: `${greeting}, ${firstName}`,
         headline: `You have ${activeOrdersCount} active order${activeOrdersCount > 1 ? 's' : ''} on the way 🛍️`,
         note: `${mood} — inspect live delivery updates right from your tracker.`,
@@ -135,6 +136,7 @@ const buildWarmMessagePool = (role, user, metrics = {}, timeMeta = getTimePeriod
         eligible: true,
         periods: ['morning'],
         weight: 4,
+        emoji: '☀️',
         eyebrow: `${greeting} · ${slotLabel}, ${firstName}`,
         headline: `Start your morning fresh — lock in today's style early ☀️`,
         note: `Studios are opening up! Match with a top-rated barber, braider, or lash tech near you.`,
@@ -147,6 +149,7 @@ const buildWarmMessagePool = (role, user, metrics = {}, timeMeta = getTimePeriod
         eligible: true,
         periods: ['morning'],
         weight: 4,
+        emoji: '🥐',
         eyebrow: `${greeting} · ${slotLabel}, ${firstName}`,
         headline: `Good morning! Freshly opened kitchens are serving breakfast & snacks 🥐`,
         note: `Ease your morning rush — browse verified food vendors near ${user?.city || 'your area'}.`,
@@ -159,6 +162,7 @@ const buildWarmMessagePool = (role, user, metrics = {}, timeMeta = getTimePeriod
         eligible: true,
         periods: ['afternoon'],
         weight: 3,
+        emoji: '🍲',
         eyebrow: `${greeting}, ${firstName}`,
         headline: `Midday hunger check — verified kitchens & snack plugs are live 🔥`,
         note: `Every meal order stays protected in escrow until your dish reaches your hands.`,
@@ -171,6 +175,7 @@ const buildWarmMessagePool = (role, user, metrics = {}, timeMeta = getTimePeriod
         eligible: true,
         periods: ['closing'],
         weight: 4,
+        emoji: '🌙',
         eyebrow: `${greeting} · ${slotLabel}, ${firstName}`,
         headline: `Wrapping up the day? Reserve tomorrow's self-care slot early 🌙`,
         note: `${mood} — pick your preferred time before weekend slots fill up.`,
@@ -183,6 +188,7 @@ const buildWarmMessagePool = (role, user, metrics = {}, timeMeta = getTimePeriod
         eligible: true,
         periods: ['morning', 'afternoon', 'closing'],
         weight: walletBalance > 0 ? 4 : 2,
+        emoji: '💳',
         eyebrow: `${greeting}, ${firstName}`,
         headline:
           walletBalance > 0
@@ -198,6 +204,7 @@ const buildWarmMessagePool = (role, user, metrics = {}, timeMeta = getTimePeriod
         eligible: true,
         periods: ['afternoon', 'closing'],
         weight: 2,
+        emoji: '🧴',
         eyebrow: `${greeting}, ${firstName}`,
         headline: `Restock grooming kits, hair care & boutique essentials in Store ✨`,
         note: completedCount > 0
@@ -212,6 +219,7 @@ const buildWarmMessagePool = (role, user, metrics = {}, timeMeta = getTimePeriod
         eligible: bookingsCount >= 0,
         periods: ['morning', 'afternoon', 'closing'],
         weight: 2,
+        emoji: '🪪',
         eyebrow: `${greeting}, ${firstName}`,
         headline: `Keep your profile & area updated for faster local matches 🪪`,
         note: `Updated location & contact details help nearby specialists and kitchens deliver faster.`,
@@ -235,6 +243,7 @@ const buildWarmMessagePool = (role, user, metrics = {}, timeMeta = getTimePeriod
         eligible: pendingCount > 0,
         periods: ['morning', 'afternoon', 'closing'],
         weight: 6,
+        emoji: '🔔',
         eyebrow: `${greeting}, ${firstName}`,
         headline: `${pendingCount} client request${pendingCount > 1 ? 's are' : ' is'} waiting at ${brandName} 🔔`,
         note: 'Respond promptly to lock in escrow bookings and keep your studio response score high.',
@@ -247,6 +256,7 @@ const buildWarmMessagePool = (role, user, metrics = {}, timeMeta = getTimePeriod
         eligible: unpricedCount > 0,
         periods: ['morning', 'afternoon', 'closing'],
         weight: 5,
+        emoji: '🏷️',
         eyebrow: `${greeting}, ${firstName}`,
         headline: `${brandName} looks sharp — ${unpricedCount} service${unpricedCount > 1 ? 's need' : ' needs'} prices 🏷️`,
         note: 'Add clear Naira prices in your Studio Menu so clients can pay and confirm in one tap.',
@@ -260,6 +270,7 @@ const buildWarmMessagePool = (role, user, metrics = {}, timeMeta = getTimePeriod
         eligible: acceptedCount > 0,
         periods: ['morning', 'afternoon', 'closing'],
         weight: 5,
+        emoji: '✂️',
         eyebrow: `${greeting}, ${firstName}`,
         headline: `You have ${acceptedCount} confirmed appointment${acceptedCount > 1 ? 's' : ''} queued up ✂️`,
         note: 'Verify each client QR Check-In Pass when they sit in your chair to release funds instantly.',
@@ -272,6 +283,7 @@ const buildWarmMessagePool = (role, user, metrics = {}, timeMeta = getTimePeriod
         eligible: true,
         periods: ['morning'],
         weight: 4,
+        emoji: '☀️',
         eyebrow: `${greeting} · ${slotLabel}, ${firstName}`,
         headline: `Start your studio day bright at ${brandName} ☀️`,
         note: `Doors are open! Inspect today's bookings and prep your station before your first guest arrives.`,
@@ -284,6 +296,7 @@ const buildWarmMessagePool = (role, user, metrics = {}, timeMeta = getTimePeriod
         eligible: true,
         periods: ['morning', 'afternoon'],
         weight: 3,
+        emoji: '💬',
         eyebrow: `${greeting}, ${firstName}`,
         headline: `Send a warm check-in to upcoming clients in Chat 💬`,
         note: `Fast, thoughtful communication turns first-time bookings into loyal repeat guests.`,
@@ -296,6 +309,7 @@ const buildWarmMessagePool = (role, user, metrics = {}, timeMeta = getTimePeriod
         eligible: true,
         periods: ['morning', 'afternoon', 'closing'],
         weight: 3,
+        emoji: '📸',
         eyebrow: `${greeting}, ${firstName}`,
         headline: `Fresh Lookbook shots help AI Matcher spotlight ${brandName} 📸`,
         note: completedCount > 0
@@ -310,6 +324,7 @@ const buildWarmMessagePool = (role, user, metrics = {}, timeMeta = getTimePeriod
         eligible: true,
         periods: ['closing'],
         weight: 4,
+        emoji: '💰',
         eyebrow: `${greeting} · ${slotLabel}, ${firstName}`,
         headline: `Closing hours wrap-up — inspect today's studio earnings 💰`,
         note: `${mood} — review completed escrow releases and your running ₦${walletBalance.toLocaleString()} balance.`,
@@ -322,6 +337,7 @@ const buildWarmMessagePool = (role, user, metrics = {}, timeMeta = getTimePeriod
         eligible: true,
         periods: ['afternoon', 'closing'],
         weight: 3,
+        emoji: '⭐',
         eyebrow: `${greeting}, ${firstName}`,
         headline: `Check your latest client feedback & star rating ⭐`,
         note: `Verified reviews build instant trust for shoppers comparing specialists in your area.`,
@@ -334,6 +350,7 @@ const buildWarmMessagePool = (role, user, metrics = {}, timeMeta = getTimePeriod
         eligible: true,
         periods: ['closing', 'afternoon'],
         weight: walletBalance >= 1000 ? 4 : 2,
+        emoji: '🏦',
         eyebrow: `${greeting}, ${firstName}`,
         headline: `Plan your Naira bank payout on the 3rd Friday schedule 🏦`,
         note: `Review your verified bank details and withdrawable balance cleanly on Payouts.`,
@@ -346,6 +363,7 @@ const buildWarmMessagePool = (role, user, metrics = {}, timeMeta = getTimePeriod
         eligible: true,
         periods: ['morning', 'afternoon', 'closing'],
         weight: 2,
+        emoji: '📍',
         eyebrow: `${greeting}, ${firstName}`,
         headline: `Make sure your State & Address are sharp for AI Matcher 📍`,
         note: `Clear location details help nearby StyleCorner customers find ${brandName} immediately.`,
@@ -368,6 +386,7 @@ const buildWarmMessagePool = (role, user, metrics = {}, timeMeta = getTimePeriod
         eligible: pendingOrders > 0,
         periods: ['morning', 'afternoon', 'closing'],
         weight: 6,
+        emoji: '📦',
         eyebrow: `${greeting}, ${firstName}`,
         headline: `${pendingOrders} store order${pendingOrders > 1 ? 's need' : ' needs'} dispatch at ${brandName} 📦`,
         note: 'Update shipping & delivery milestones promptly so escrow releases into your wallet.',
@@ -381,6 +400,7 @@ const buildWarmMessagePool = (role, user, metrics = {}, timeMeta = getTimePeriod
         eligible: lowStockCount > 0,
         periods: ['morning', 'afternoon', 'closing'],
         weight: 5,
+        emoji: '⚠️',
         eyebrow: `${greeting}, ${firstName}`,
         headline: `${lowStockCount} item${lowStockCount > 1 ? 's are' : ' is'} running low in ${brandName} Stock ⚠️`,
         note: 'Restock quantities right now so ready buyers never hit an out-of-stock button.',
@@ -394,6 +414,7 @@ const buildWarmMessagePool = (role, user, metrics = {}, timeMeta = getTimePeriod
         eligible: true,
         periods: ['morning'],
         weight: 4,
+        emoji: '☀️',
         eyebrow: `${greeting} · ${slotLabel}, ${firstName}`,
         headline: `Good morning! Open ${brandName} bright for today's shoppers ☀️`,
         note: `Review overnight orders and get packages prepped early for smooth delivery.`,
@@ -407,6 +428,7 @@ const buildWarmMessagePool = (role, user, metrics = {}, timeMeta = getTimePeriod
         eligible: true,
         periods: ['morning', 'afternoon'],
         weight: productsCount === 0 ? 5 : 3,
+        emoji: '✨',
         eyebrow: `${greeting}, ${firstName}`,
         headline:
           productsCount === 0
@@ -422,6 +444,7 @@ const buildWarmMessagePool = (role, user, metrics = {}, timeMeta = getTimePeriod
         eligible: true,
         periods: ['morning', 'afternoon', 'closing'],
         weight: 3,
+        emoji: '🏷️',
         eyebrow: `${greeting}, ${firstName}`,
         headline: `${productsCount} curated item${productsCount === 1 ? '' : 's'} live in your boutique Catalog 🏷️`,
         note: `${mood} — review pricing & stock visibility across your active store listings.`,
@@ -435,6 +458,7 @@ const buildWarmMessagePool = (role, user, metrics = {}, timeMeta = getTimePeriod
         eligible: true,
         periods: ['closing'],
         weight: 4,
+        emoji: '🌙',
         eyebrow: `${greeting} · ${slotLabel}, ${firstName}`,
         headline: `Closing hours wrap-up — confirm today's delivered orders 🌙`,
         note: `${mood} — closing delivered orders moves held escrow straight to your Naira wallet.`,
@@ -448,6 +472,7 @@ const buildWarmMessagePool = (role, user, metrics = {}, timeMeta = getTimePeriod
         eligible: true,
         periods: ['afternoon', 'closing'],
         weight: 3,
+        emoji: '💳',
         eyebrow: `${greeting}, ${firstName}`,
         headline: `Inspect boutique revenue, escrow & commission summary 💳`,
         note: `Current available wallet: ₦${walletBalance.toLocaleString()}. Stay on top of every payout.`,
@@ -461,6 +486,7 @@ const buildWarmMessagePool = (role, user, metrics = {}, timeMeta = getTimePeriod
         eligible: true,
         periods: ['afternoon', 'closing'],
         weight: walletBalance >= 1000 ? 4 : 2,
+        emoji: '🏦',
         eyebrow: `${greeting}, ${firstName}`,
         headline: `Check your 3rd-Friday Nigerian bank withdrawal window 🏦`,
         note: `Verify your destination account so payouts arrive seamlessly when the window opens.`,
@@ -473,6 +499,7 @@ const buildWarmMessagePool = (role, user, metrics = {}, timeMeta = getTimePeriod
         eligible: Boolean(vendorId),
         periods: ['morning', 'afternoon', 'closing'],
         weight: 2,
+        emoji: '🛍️',
         eyebrow: `${greeting}, ${firstName}`,
         headline: `Preview how customers see ${brandName} on Storefront 👀`,
         note: `Check your avatar badge, bio & product shelf before sharing your link with shoppers.`,
@@ -495,6 +522,7 @@ const buildWarmMessagePool = (role, user, metrics = {}, timeMeta = getTimePeriod
       eligible: activeTickets > 0,
       periods: ['morning', 'afternoon', 'closing'],
       weight: 6,
+      emoji: '🍲',
       eyebrow: `${greeting}, Chef ${firstName}`,
       headline: `${activeTickets} live meal ticket${activeTickets > 1 ? 's' : ''} sizzling at ${brandName} 🍲`,
       note: 'Advance tickets from Preparing to Out for Delivery & Delivered for instant escrow release.',
@@ -508,6 +536,7 @@ const buildWarmMessagePool = (role, user, metrics = {}, timeMeta = getTimePeriod
       eligible: soldOutCount > 0,
       periods: ['morning', 'afternoon', 'closing'],
       weight: 5,
+      emoji: '🍽️',
       eyebrow: `${greeting}, Chef ${firstName}`,
       headline: `${soldOutCount} dish${soldOutCount > 1 ? 'es are' : ' is'} paused as Sold Out 🍽️`,
       note: 'Hit Restock the moment fresh trays are ready so hungry customers can order right away!',
@@ -521,6 +550,7 @@ const buildWarmMessagePool = (role, user, metrics = {}, timeMeta = getTimePeriod
       eligible: true,
       periods: ['morning'],
       weight: 4,
+      emoji: '☀️',
       eyebrow: `${greeting} · ${slotLabel}, Chef ${firstName}`,
       headline: `Good morning, Chef! Open ${brandName} with fresh morning trays ☀️`,
       note: `Toggle available breakfast dishes or snacks live so early risers can order hot meals.`,
@@ -534,6 +564,7 @@ const buildWarmMessagePool = (role, user, metrics = {}, timeMeta = getTimePeriod
       eligible: true,
       periods: ['morning', 'afternoon'],
       weight: menuCount === 0 ? 5 : 3,
+      emoji: '🔥',
       eyebrow: `${greeting}, Chef ${firstName}`,
       headline:
         menuCount === 0
@@ -549,6 +580,7 @@ const buildWarmMessagePool = (role, user, metrics = {}, timeMeta = getTimePeriod
       eligible: true,
       periods: ['closing'],
       weight: 4,
+      emoji: '🌙',
       eyebrow: `${greeting} · ${slotLabel}, Chef ${firstName}`,
       headline: `Closing hours check — clear final meal deliveries cleanly 🌙`,
       note: `${mood} — mark completed deliveries done so kitchen escrow lands in your wallet.`,
@@ -562,6 +594,7 @@ const buildWarmMessagePool = (role, user, metrics = {}, timeMeta = getTimePeriod
       eligible: true,
       periods: ['afternoon', 'closing'],
       weight: 3,
+      emoji: '📊',
       eyebrow: `${greeting}, Chef ${firstName}`,
       headline: `Track kitchen sales, escrow held & net payouts 📊`,
       note: `Available kitchen balance: ₦${walletBalance.toLocaleString()}. Review every transaction clearly.`,
@@ -575,6 +608,7 @@ const buildWarmMessagePool = (role, user, metrics = {}, timeMeta = getTimePeriod
       eligible: true,
       periods: ['afternoon', 'closing'],
       weight: walletBalance >= 1000 ? 4 : 2,
+      emoji: '🏦',
       eyebrow: `${greeting}, Chef ${firstName}`,
       headline: `Manage your 3rd-Friday bank payout & account setup 🏦`,
       note: `Keep your NUBAN account ready so kitchen profits transfer seamlessly when the window opens.`,
@@ -587,6 +621,7 @@ const buildWarmMessagePool = (role, user, metrics = {}, timeMeta = getTimePeriod
       eligible: true,
       periods: ['morning', 'afternoon', 'closing'],
       weight: 2,
+      emoji: '🥐',
       eyebrow: `${greeting}, Chef ${firstName}`,
       headline: `See where ${brandName} shines on the live Food Menu ✨`,
       note: `Preview how hungry customers browse meals, snacks & chef specials across StyleCorner.`,
@@ -599,6 +634,7 @@ const buildWarmMessagePool = (role, user, metrics = {}, timeMeta = getTimePeriod
       eligible: Boolean(vendorId),
       periods: ['morning', 'afternoon', 'closing'],
       weight: 2,
+      emoji: '💛',
       eyebrow: `${greeting}, Chef ${firstName}`,
       headline: `Preview your public kitchen profile before sharing with regulars 💛`,
       note: `Check your kitchen badge, dishes, and hours on your standalone customer menu link.`,
@@ -920,6 +956,7 @@ export const DashboardAssistantCard = ({
               }}
             >
               <div
+                aria-hidden="true"
                 style={{
                   width: '44px',
                   height: '44px',
@@ -927,13 +964,14 @@ export const DashboardAssistantCard = ({
                   flexShrink: 0,
                   background: isDark ? `${activeWarmMsg.tone}22` : `${activeWarmMsg.tone}18`,
                   border: `1px solid ${activeWarmMsg.tone}38`,
-                  color: isDark ? activeWarmMsg.tone : accentText,
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
+                  fontSize: '1.35rem',
+                  lineHeight: 1,
                 }}
               >
-                <HeartHandshake size={20} strokeWidth={2.1} />
+                {activeWarmMsg.emoji || '✨'}
               </div>
 
               <div style={{ minWidth: 0, flex: 1 }}>
@@ -987,8 +1025,7 @@ export const DashboardAssistantCard = ({
                     color: isDark ? activeWarmMsg.tone : accentText,
                   }}
                 >
-                  <span>{activeWarmMsg.actionHint}</span>
-                  <ArrowUpRight size={13} />
+                  <span>{activeWarmMsg.actionHint} →</span>
                 </div>
               </div>
             </motion.button>
