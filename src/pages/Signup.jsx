@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { motion } from 'framer-motion';
 import { useNavigate, useSearchParams, Link } from 'react-router-dom';
 import {
   Scissors,
@@ -515,7 +516,7 @@ export const Signup = () => {
             </div>
           </div>
 
-          {/* 3-Phase Interactive Quiz Gate for Beauty Experts OR Full Signup Form */}
+          {/* 5-Stage Animated Quiz Gate for Beauty Experts OR Full Signup Form */}
           <div style={{ position: 'relative', zIndex: 2 }}>
           {accountRole === 'staff' && !expertQuizPassed ? (
             <ExpertQualificationQuiz
@@ -524,7 +525,14 @@ export const Signup = () => {
               onComplete={handleQuizComplete}
             />
           ) : (
-          <form onSubmit={handleSubmit} noValidate style={{ padding: '1.35rem 1.4rem 1.5rem' }}>
+          <motion.form
+            initial={{ opacity: 0, y: 14 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.28, ease: 'easeOut' }}
+            onSubmit={handleSubmit}
+            noValidate
+            style={{ padding: '1.35rem 1.4rem 1.5rem' }}
+          >
             {accountRole === 'staff' && expertQuizPassed && (
               <div
                 style={{
@@ -542,7 +550,7 @@ export const Signup = () => {
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', minWidth: 0 }}>
                   <ShieldCheck size={16} color="#10b981" style={{ flexShrink: 0 }} />
                   <span style={{ fontSize: '0.76rem', fontWeight: 800, color: isDark ? '#6ee7b7' : '#065f46', fontFamily: 'Plus Jakarta Sans' }}>
-                    3-Phase Expert Check Passed ✓
+                    5-Stage Expert Check Passed ✓
                   </span>
                 </div>
                 <button
@@ -1049,7 +1057,7 @@ export const Signup = () => {
               <ShieldCheck size={13} color="#10b981" />
               <span>OTP verified signup · 100% escrow-protected bookings</span>
             </div>
-          </form>
+          </motion.form>
           )}
           </div>
         </div>
