@@ -1,4 +1,5 @@
-import React, { useEffect, useId } from 'react';
+import React, { useEffect, useId, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useTheme } from '../../context/ThemeContext';
 
 const SIZES = {
@@ -269,15 +270,16 @@ export const StyleCornerLoader = ({
     <div
       style={{
         width: '100%',
-        maxWidth: '100%',
+        maxWidth: 'min(92vw, 360px)',
+        margin: '0 auto',
         boxSizing: 'border-box',
         minHeight: inline ? undefined : mobileSafeMinHeight,
         display: 'flex',
         flexDirection: 'column',
         alignItems: 'center',
         justifyContent: 'center',
-        gap: '0.85rem',
-        padding: inline ? '0.9rem 0.5rem' : '1.5rem 1rem',
+        gap: '0.8rem',
+        padding: inline ? '0.85rem 0.75rem' : '1.5rem 1rem',
         animation: 'scCrispEnter 0.2s cubic-bezier(0.22, 1, 0.36, 1)',
         willChange: 'opacity, transform',
       }}
@@ -322,11 +324,13 @@ export const StyleCornerLoader = ({
                 fontFamily: 'Plus Jakarta Sans, sans-serif',
                 fontSize: cfg.subSize,
                 fontWeight: 700,
-                letterSpacing: '0.16em',
+                letterSpacing: '0.11em',
                 textTransform: 'uppercase',
                 color: isDark ? '#94a3b8' : '#64748b',
-                lineHeight: 1.4,
-                maxWidth: '280px',
+                lineHeight: 1.45,
+                maxWidth: 'min(82vw, 290px)',
+                padding: '0 0.25rem',
+                overflowWrap: 'anywhere',
                 wordBreak: 'break-word',
               }}
             >
@@ -339,7 +343,7 @@ export const StyleCornerLoader = ({
       {showBar && (
         <div
           style={{
-            width: `${cfg.barWidth}px`,
+            width: `min(68vw, ${cfg.barWidth}px)`,
             height: '2.5px',
             borderRadius: '999px',
             background: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(15, 23, 42, 0.07)',
@@ -392,40 +396,66 @@ export const StyleCornerLoadingOverlay = ({
   size = 'lg',
 }) => {
   const { isDark } = useTheme();
+  const [isMobileViewport, setIsMobileViewport] = useState(() =>
+    typeof window !== 'undefined' ? window.innerWidth <= 640 : false
+  );
 
-  if (!visible) return null;
+  useEffect(() => {
+    if (typeof window === 'undefined') return undefined;
+    const onResize = () => setIsMobileViewport(window.innerWidth <= 640);
+    onResize();
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
 
-  return (
+  useEffect(() => {
+    if (!visible || typeof document === 'undefined') return undefined;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [visible]);
+
+  if (!visible || typeof document === 'undefined') return null;
+
+  const effectiveSize = isMobileViewport && size === 'lg' ? 'md' : size;
+
+  return createPortal(
     <div
       role="status"
       aria-live="polite"
       style={{
         position: 'fixed',
         inset: 0,
-        width: '100%',
-        minHeight: '100dvh',
-        zIndex: 999985,
-        background: isDark ? 'rgba(7, 8, 11, 0.92)' : 'rgba(248, 249, 252, 0.94)',
+        width: '100vw',
+        maxWidth: '100vw',
+        height: '100dvh',
+        maxHeight: '100dvh',
+        overflow: 'hidden',
+        zIndex: 999995,
+        background: isDark ? 'rgba(7, 8, 11, 0.94)' : 'rgba(248, 249, 252, 0.96)',
         backdropFilter: 'blur(14px)',
         WebkitBackdropFilter: 'blur(14px)',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
         padding:
-          'calc(1.25rem + env(safe-area-inset-top, 0px)) 1.25rem calc(1.25rem + env(safe-area-inset-bottom, 0px))',
+          'calc(1.25rem + env(safe-area-inset-top, 0px)) 1rem calc(1.25rem + env(safe-area-inset-bottom, 0px))',
         boxSizing: 'border-box',
         overscrollBehavior: 'contain',
         touchAction: 'none',
       }}
     >
       <StyleCornerLoader
-        size={size}
+        size={effectiveSize}
         label={label}
         sublabel={sublabel}
         showBar={true}
         durationMs={durationMs}
         inline={true}
       />
-    </div>
+    </div>,
+    document.body
   );
 };

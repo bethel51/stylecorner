@@ -62,15 +62,17 @@ export const CustomerDashboard = () => {
   };
 
   const handleBecomeExpertClick = async () => {
-    if (navigatingToExpert) return;
+    if (navigatingToExpert || navigatingToVendors || navLoader.visible) return;
+    preloadRoute('/signup');
     setNavigatingToExpert(true);
-    await new Promise((r) => setTimeout(r, 1600));
+    await new Promise((r) => setTimeout(r, 1550));
     setNavigatingToExpert(false);
     navigate('/signup?role=staff');
   };
 
   const handleHungryVendorsClick = async () => {
-    if (navigatingToVendors) return;
+    if (navigatingToVendors || navigatingToExpert || navLoader.visible) return;
+    preloadRoute('/vendors');
     setNavigatingToVendors(true);
     await new Promise((r) => setTimeout(r, 1550));
     setNavigatingToVendors(false);
@@ -1369,7 +1371,7 @@ export const CustomerDashboard = () => {
                     lineHeight: 1.4,
                   }}
                 >
-                  Take a quick 3-step assessment, set your own prices, and receive paid bookings on StyleCorner.
+                  Take a quick 5-step expert assessment, set your own prices, and receive paid bookings on StyleCorner.
                 </p>
               </div>
             </div>
@@ -1379,12 +1381,14 @@ export const CustomerDashboard = () => {
                 background: 'linear-gradient(135deg, #f5b942 0%, #d49617 100%)',
                 color: '#0c0e14',
                 borderRadius: '12px',
-                padding: '0.58rem 0.95rem',
+                padding: '0.62rem 1rem',
+                minHeight: '42px',
                 fontFamily: 'var(--font-heading)',
-                fontSize: '0.78rem',
+                fontSize: '0.8rem',
                 fontWeight: 900,
                 display: 'inline-flex',
                 alignItems: 'center',
+                justifyContent: 'center',
                 gap: '0.35rem',
                 flexShrink: 0,
                 boxShadow: '0 4px 12px rgba(245, 185, 66, 0.26)',

@@ -1,5 +1,4 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
-import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -1407,17 +1406,12 @@ export const DashboardAssistantCard = ({
           }}
         />
       )}
-      {typeof document !== 'undefined' &&
-        coraLoading.visible &&
-        createPortal(
-          <StyleCornerLoadingOverlay
-            visible={coraLoading.visible}
-            label="StyleCorner"
-            sublabel={coraLoading.sublabel}
-            durationMs={1350}
-          />,
-          document.body
-        )}
+      <StyleCornerLoadingOverlay
+        visible={coraLoading.visible}
+        label="StyleCorner"
+        sublabel={coraLoading.sublabel}
+        durationMs={1350}
+      />
     </>
   );
 };
