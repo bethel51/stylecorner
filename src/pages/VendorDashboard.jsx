@@ -131,6 +131,7 @@ export const VendorDashboard = () => {
   const openEditProduct = (prod) =>
     navigateWithLoader(`/vendor-dashboard/product/${prod._id}`, `Loading ${prod.title || 'Product'}...`, { product: prod });
   const openWithdrawPage = () => navigateWithLoader('/withdraw', 'Opening Instant Payouts...');
+  const openStorefront = () => vendorId && navigateWithLoader(`/vendor/${vendorId}`, 'Opening Public Storefront...');
 
   const vendorId = user?._id || user?.id;
 
@@ -468,7 +469,7 @@ export const VendorDashboard = () => {
               </button>
               <button
                 type="button"
-                onClick={() => vendorId && navigate(`/vendor/${vendorId}`)}
+                onClick={openStorefront}
                 style={{
                   flex: '0 1 auto',
                   background: subtleSurface,

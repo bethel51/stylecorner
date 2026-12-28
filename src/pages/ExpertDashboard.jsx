@@ -39,7 +39,8 @@ import { api } from '../services/api';
 import { uploadToCloudinary } from '../services/cloudinary';
 import { Avatar } from '../components/common/Avatar';
 import { PageContainer } from '../components/common/PageContainer';
-import { StyleCornerLoader } from '../components/common/StyleCornerLoader';
+import { StyleCornerLoader, StyleCornerLoadingOverlay } from '../components/common/StyleCornerLoader';
+import { preloadRoute } from '../App';
 import { StatusBadge } from '../components/common/StatusBadge';
 import { PopupModal } from '../components/common/PopupModal';
 import { BottomSheet } from '../components/common/BottomSheet';
@@ -66,7 +67,17 @@ export const ExpertDashboard = () => {
   const [chatBooking, setChatBooking] = useState(null); // booking opened in chat sheet
 
   // Wallet & Payout States
+  const [navLoading, setNavLoading] = useState({ visible: false, sublabel: '' });
   const [walletBalance, setWalletBalance] = useState(0);
+
+  const navigateWithLoader = async (path, sublabel, duration = 1400) => {
+    if (navLoading.visible) return;
+    preloadRoute(path.split('?')[0]);
+    setNavLoading({ visible: true, sublabel });
+    await new Promise((r) => setTimeout(r, duration));
+    setNavLoading({ visible: false, sublabel: '' });
+    navigate(path);
+  };
   const [transactions, setTransactions] = useState([]);
   const [showTopupModal, setShowTopupModal] = useState(false);
   const [topupAmount, setTopupAmount] = useState('');
@@ -1271,7 +1282,7 @@ export const ExpertDashboard = () => {
                       ) : (
                         <button
                           type="button"
-                          onClick={() => navigate('/expert/profile-edit')}
+                          onClick={() => navigateWithLoader('/expert/profile-edit', 'Opening Studio Editor...')}
                           style={{
                             background: 'transparent',
                             border: 'none',
@@ -1332,7 +1343,7 @@ export const ExpertDashboard = () => {
 
                       <button
                         type="button"
-                        onClick={() => navigate('/expert/reviews')}
+                        onClick={() => navigateWithLoader('/expert/reviews', 'Loading Client Reviews...')}
                         style={{
                           background: innerSurface,
                           border: `1px solid ${hairline}`,
@@ -1374,7 +1385,7 @@ export const ExpertDashboard = () => {
                 >
                   <button
                     type="button"
-                    onClick={() => navigate(`/expert-profile?name=${encodeURIComponent(`${user?.firstname || ''} ${user?.lastname || ''}`.trim() || 'Specialist')}`)}
+                    onClick={() => navigateWithLoader(`/expert-profile?name=${encodeURIComponent(`${user?.firstname || ''} ${user?.lastname || ''}`.trim() || 'Specialist')}`, 'Opening Public Studio Page...')}
                     style={{
                       background: isDark ? 'rgba(245, 185, 66, 0.14)' : 'rgba(245, 185, 66, 0.16)',
                       border: '1px solid rgba(245, 185, 66, 0.32)',
@@ -1397,7 +1408,7 @@ export const ExpertDashboard = () => {
 
                   <button
                     type="button"
-                    onClick={() => navigate('/expert/profile-edit')}
+                    onClick={() => navigateWithLoader('/expert/profile-edit', 'Opening Studio Editor...')}
                     style={{
                       background: innerSurface,
                       border: `1px solid ${hairline}`,
@@ -1420,7 +1431,7 @@ export const ExpertDashboard = () => {
 
                   <button
                     type="button"
-                    onClick={() => navigate('/expert/chat')}
+                    onClick={() => navigateWithLoader('/expert/chat', 'Loading Client Messages...')}
                     style={{
                       background: innerSurface,
                       border: `1px solid ${hairline}`,
@@ -1489,7 +1500,7 @@ export const ExpertDashboard = () => {
 
                   <button
                     type="button"
-                    onClick={() => navigate('/expert/transactions')}
+                    onClick={() => navigateWithLoader('/expert/transactions', 'Loading Transaction Ledger...')}
                     style={{
                       background: innerSurface,
                       border: `1px solid ${hairline}`,
@@ -1517,7 +1528,7 @@ export const ExpertDashboard = () => {
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '0.65rem' }}>
                   <button
                     type="button"
-                    onClick={() => navigate('/expert-withdraw')}
+                    onClick={() => navigateWithLoader('/expert-withdraw', 'Opening Instant Payouts...')}
                     style={{
                       background: 'linear-gradient(135deg, #f5b942 0%, #e0a32d 100%)',
                       color: '#0c0e14',
@@ -1540,7 +1551,7 @@ export const ExpertDashboard = () => {
 
                   <button
                     type="button"
-                    onClick={() => navigate('/expert-topup')}
+                    onClick={() => navigateWithLoader('/expert-topup', 'Loading Wallet Top-Up...')}
                     style={{
                       background: innerSurface,
                       color: textPrimary,
@@ -1566,11 +1577,11 @@ export const ExpertDashboard = () => {
               <div
                 role="button"
                 tabIndex={0}
-                onClick={() => navigate('/expert/check-in')}
+                onClick={() => navigateWithLoader('/expert/check-in', 'Opening QR Check-In Studio...')}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter' || e.key === ' ') {
                     e.preventDefault();
-                    navigate('/expert/check-in');
+                    navigateWithLoader('/expert/check-in', 'Opening QR Check-In Studio...');
                   }
                 }}
                 style={{
@@ -1714,7 +1725,7 @@ export const ExpertDashboard = () => {
                       iconBg: 'rgba(245, 185, 66, 0.14)',
                       icon: TrendingUp,
                       active: false,
-                      onClick: () => navigate('/expert/transactions'),
+                      onClick: () => navigateWithLoader('/expert/transactions', 'Loading Transaction Ledger...'),
                     },
                   ].map((tile) => {
                     const IconComp = tile.icon;
@@ -1875,7 +1886,7 @@ export const ExpertDashboard = () => {
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexWrap: 'wrap' }}>
                       <button
                         type="button"
-                        onClick={() => navigate('/expert/check-in')}
+                        onClick={() => navigateWithLoader('/expert/check-in', 'Opening QR Check-In Studio...')}
                         style={{
                           background: innerSurface,
                           border: `1px solid ${hairline}`,
@@ -1896,7 +1907,7 @@ export const ExpertDashboard = () => {
 
                       <button
                         type="button"
-                        onClick={() => navigate('/expert/appointments')}
+                        onClick={() => navigateWithLoader('/expert/appointments', 'Loading Appointments Workspace...')}
                         style={{
                           background: 'linear-gradient(135deg, #f5b942 0%, #e0a32d 100%)',
                           border: 'none',
@@ -1921,7 +1932,7 @@ export const ExpertDashboard = () => {
                   {/* Quick Counter Row */}
                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: '0.5rem', marginBottom: '1rem' }}>
                     <div
-                      onClick={() => navigate('/expert/appointments?status=today')}
+                      onClick={() => navigateWithLoader('/expert/appointments?status=today', "Loading Today's Schedule...")}
                       style={{ background: innerSurface, border: `1px solid ${hairline}`, borderRadius: '14px', padding: '0.7rem 0.6rem', cursor: 'pointer' }}
                     >
                       <div style={{ fontSize: '0.64rem', color: textSecondary, fontWeight: 700, fontFamily: 'Plus Jakarta Sans' }}>TODAY</div>
@@ -1931,7 +1942,7 @@ export const ExpertDashboard = () => {
                     </div>
 
                     <div
-                      onClick={() => navigate('/expert/appointments?status=pending')}
+                      onClick={() => navigateWithLoader('/expert/appointments?status=pending', 'Loading Pending Requests...')}
                       style={{
                         background: pendingBookings.length > 0 ? 'rgba(239, 68, 68, 0.08)' : innerSurface,
                         border: `1px solid ${pendingBookings.length > 0 ? 'rgba(239, 68, 68, 0.28)' : hairline}`,
@@ -1947,7 +1958,7 @@ export const ExpertDashboard = () => {
                     </div>
 
                     <div
-                      onClick={() => navigate('/expert/appointments?status=accepted')}
+                      onClick={() => navigateWithLoader('/expert/appointments?status=accepted', 'Loading Confirmed Sessions...')}
                       style={{ background: innerSurface, border: `1px solid ${hairline}`, borderRadius: '14px', padding: '0.7rem 0.6rem', cursor: 'pointer' }}
                     >
                       <div style={{ fontSize: '0.64rem', color: textSecondary, fontWeight: 700, fontFamily: 'Plus Jakarta Sans' }}>CONFIRMED</div>
@@ -1957,7 +1968,7 @@ export const ExpertDashboard = () => {
                     </div>
 
                     <div
-                      onClick={() => navigate('/expert/appointments?status=completed')}
+                      onClick={() => navigateWithLoader('/expert/appointments?status=completed', 'Loading Completed History...')}
                       style={{ background: innerSurface, border: `1px solid ${hairline}`, borderRadius: '14px', padding: '0.7rem 0.6rem', cursor: 'pointer' }}
                     >
                       <div style={{ fontSize: '0.64rem', color: textSecondary, fontWeight: 700, fontFamily: 'Plus Jakarta Sans' }}>DONE</div>
@@ -2130,7 +2141,7 @@ export const ExpertDashboard = () => {
                         {acceptedBookings[0].paymentStatus === 'paid' && (
                           <button
                             type="button"
-                            onClick={() => navigate(`/expert/chat?bookingId=${acceptedBookings[0]._id}`)}
+                            onClick={() => navigateWithLoader(`/expert/chat?bookingId=${acceptedBookings[0]._id}`, 'Opening Client Chat...')}
                             style={{
                               background: isDark ? 'rgba(167, 139, 250, 0.15)' : '#f5f3ff',
                               border: `1px solid ${isDark ? 'rgba(167, 139, 250, 0.35)' : 'rgba(124, 58, 237, 0.25)'}`,
@@ -2151,7 +2162,7 @@ export const ExpertDashboard = () => {
                         )}
                         <button
                           type="button"
-                          onClick={() => navigate('/expert/appointments')}
+                          onClick={() => navigateWithLoader('/expert/appointments', 'Loading Appointment Details...')}
                           style={{
                             background: cardSurface,
                             border: `1px solid ${hairline}`,
@@ -2184,7 +2195,7 @@ export const ExpertDashboard = () => {
                       </p>
                       <button
                         type="button"
-                        onClick={() => navigate('/expert/appointments')}
+                        onClick={() => navigateWithLoader('/expert/appointments', 'Loading Appointments Workspace...')}
                         style={{
                           background: 'none',
                           border: 'none',
@@ -2208,7 +2219,7 @@ export const ExpertDashboard = () => {
                     </span>
                     <button
                       type="button"
-                      onClick={() => navigate('/expert/appointments')}
+                      onClick={() => navigateWithLoader('/expert/appointments', 'Loading Appointments Workspace...')}
                       style={{
                         background: 'none',
                         border: 'none',
@@ -2463,7 +2474,7 @@ export const ExpertDashboard = () => {
 
                     <button
                       type="button"
-                      onClick={() => navigate('/expert/portfolio')}
+                      onClick={() => navigateWithLoader('/expert/portfolio', 'Loading Studio Lookbook...')}
                       style={{
                         background: 'linear-gradient(135deg, #f5b942 0%, #e0a32d 100%)',
                         color: '#0c0e14',
@@ -2625,7 +2636,7 @@ export const ExpertDashboard = () => {
                           </p>
                           <button
                             type="button"
-                            onClick={() => navigate('/expert/portfolio')}
+                            onClick={() => navigateWithLoader('/expert/portfolio', 'Opening Lookbook Studio...')}
                             style={{
                               background: 'linear-gradient(135deg, #f5b942 0%, #e0a32d 100%)',
                               color: '#0c0e14',
@@ -2652,7 +2663,7 @@ export const ExpertDashboard = () => {
                       return (
                         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(130px, 1fr))', gap: '0.75rem' }}>
                           <div
-                            onClick={() => navigate('/expert/portfolio')}
+                            onClick={() => navigateWithLoader('/expert/portfolio', 'Opening Lookbook Studio...')}
                             style={{
                               aspectRatio: '1 / 1',
                               borderRadius: '16px',
@@ -3323,6 +3334,13 @@ export const ExpertDashboard = () => {
   viewerRole="specialist"
   isOpen={!!chatBooking}
   onClose={() => setChatBooking(null)}
+/>
+
+<StyleCornerLoadingOverlay
+  visible={navLoading.visible}
+  label="StyleCorner"
+  sublabel={navLoading.sublabel}
+  durationMs={1400}
 />
 
     </PageContainer >

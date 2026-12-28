@@ -26,6 +26,7 @@ import { PageContainer } from '../components/common/PageContainer';
 import { BottomSheet } from '../components/common/BottomSheet';
 import { PopupModal } from '../components/common/PopupModal';
 import { StyleCornerLoadingOverlay } from '../components/common/StyleCornerLoader';
+import { preloadRoute } from '../App';
 import { Avatar } from '../components/common/Avatar';
 import { formatUserAddress, isMatchingAddress } from '../utils/locations';
 import { BookingChatSheet } from '../components/booking/BookingChatSheet';
@@ -48,7 +49,17 @@ export const CustomerDashboard = () => {
   const [deletingAccount, setDeletingAccount] = useState(false);
   const [navigatingToExpert, setNavigatingToExpert] = useState(false);
   const [navigatingToVendors, setNavigatingToVendors] = useState(false);
+  const [navLoader, setNavLoader] = useState({ visible: false, sublabel: '' });
   const [walletBalance, setWalletBalance] = useState(user?.walletBalance ?? 0);
+
+  const navigateWithLoader = async (path, sublabel, duration = 1400) => {
+    if (navLoader.visible || navigatingToExpert || navigatingToVendors) return;
+    preloadRoute(path.split('?')[0]);
+    setNavLoader({ visible: true, sublabel });
+    await new Promise((r) => setTimeout(r, duration));
+    setNavLoader({ visible: false, sublabel: '' });
+    navigate(path);
+  };
 
   const handleBecomeExpertClick = async () => {
     if (navigatingToExpert) return;
@@ -198,7 +209,7 @@ export const CustomerDashboard = () => {
   });
 
   return (
-    <PageContainer title="Style Corner" onOpenAiMatcher={() => navigate('/ai-matcher')}>
+    <PageContainer title="Style Corner" onOpenAiMatcher={() => navigateWithLoader('/ai-matcher', 'Launching AI Style Matcher...')}>
       <div className="customer-dashboard-container">
 
         {/* ── Greeting Header ── */}
@@ -514,11 +525,11 @@ export const CustomerDashboard = () => {
         <div
           role="button"
           tabIndex={0}
-          onClick={() => navigate('/booking')}
+          onClick={() => navigateWithLoader('/booking', 'Opening Service Booking...')}
           onKeyDown={(e) => {
             if (e.key === 'Enter' || e.key === ' ') {
               e.preventDefault();
-              navigate('/booking');
+              navigateWithLoader('/booking', 'Opening Service Booking...');
             }
           }}
           style={{
@@ -574,7 +585,7 @@ export const CustomerDashboard = () => {
               className="keep-white"
               onClick={(e) => {
                 e.stopPropagation();
-                navigate('/booking');
+                navigateWithLoader('/booking', 'Opening Service Booking...');
               }}
               style={{
                 background: isDark ? 'linear-gradient(135deg, #f5b942 0%, #d4af37 100%)' : '#0f1117',
@@ -634,11 +645,11 @@ export const CustomerDashboard = () => {
         <div
           role="button"
           tabIndex={0}
-          onClick={() => navigate('/store')}
+          onClick={() => navigateWithLoader('/store', 'Loading StyleCorner Store...')}
           onKeyDown={(e) => {
             if (e.key === 'Enter' || e.key === ' ') {
               e.preventDefault();
-              navigate('/store');
+              navigateWithLoader('/store', 'Loading StyleCorner Store...');
             }
           }}
           style={{
@@ -752,7 +763,7 @@ export const CustomerDashboard = () => {
                 iconColor: isDark ? '#f5b942' : '#c68419',
                 valueColor: isDark ? '#ffffff' : '#111827',
                 icon: Calendar,
-                action: () => navigate('/my-bookings'),
+                action: () => navigateWithLoader('/my-bookings', 'Loading My Bookings...'),
               },
               {
                 label: 'Orders',
@@ -766,10 +777,10 @@ export const CustomerDashboard = () => {
                 action: () => {
                   if (orders.length > 0) {
                     const firstId = orders[0]._id || orders[0].id || '';
-                    navigate(firstId ? `/order-tracking/${firstId}` : '/order-tracking');
+                    navigateWithLoader(firstId ? `/order-tracking/${firstId}` : '/order-tracking', 'Loading Live Order Tracker...');
                   } else {
                     showToast('No active orders. Visit the store first.', 'accent');
-                    navigate('/store');
+                    navigateWithLoader('/store', 'Loading StyleCorner Store...');
                   }
                 },
               },
@@ -782,7 +793,7 @@ export const CustomerDashboard = () => {
                 iconColor: isDark ? '#34d399' : '#059669',
                 valueColor: isDark ? '#34d399' : '#059669',
                 icon: CheckCircle,
-                action: () => navigate('/my-bookings?tab=history'),
+                action: () => navigateWithLoader('/my-bookings?tab=history', 'Loading Session History...'),
               },
             ].map((stat) => {
               const Icon = stat.icon;
@@ -868,7 +879,7 @@ export const CustomerDashboard = () => {
               Categories
             </h3>
             <button
-              onClick={() => navigate('/services')}
+              onClick={() => navigateWithLoader('/services', 'Loading Services & Vendors...')}
               style={{
                 background: 'none',
                 border: 'none',
@@ -914,11 +925,11 @@ export const CustomerDashboard = () => {
                 key={cat.label}
                 role="button"
                 tabIndex={0}
-                onClick={() => navigate(`/booking?service=${encodeURIComponent(cat.service)}`)}
+                onClick={() => navigateWithLoader(`/booking?service=${encodeURIComponent(cat.service)}`, `Finding ${cat.label} specialists...`)}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter' || e.key === ' ') {
                     e.preventDefault();
-                    navigate(`/booking?service=${encodeURIComponent(cat.service)}`);
+                    navigateWithLoader(`/booking?service=${encodeURIComponent(cat.service)}`, `Finding ${cat.label} specialists...`);
                   }
                 }}
                 style={{
@@ -987,11 +998,11 @@ export const CustomerDashboard = () => {
         <div
           role="button"
           tabIndex={0}
-          onClick={() => navigate('/wallet')}
+          onClick={() => navigateWithLoader('/wallet', 'Loading StyleCorner Wallet...')}
           onKeyDown={(e) => {
             if (e.key === 'Enter' || e.key === ' ') {
               e.preventDefault();
-              navigate('/wallet');
+              navigateWithLoader('/wallet', 'Loading StyleCorner Wallet...');
             }
           }}
           style={{
@@ -1084,7 +1095,7 @@ export const CustomerDashboard = () => {
               </div>
             </div>
             <button
-              onClick={() => navigate('/experts')}
+              onClick={() => navigateWithLoader('/experts', 'Loading Verified Experts...')}
               style={{ background: 'none', border: 'none', display: 'flex', alignItems: 'center', gap: '0.2rem', color: 'var(--color-accent)', fontFamily: 'Plus Jakarta Sans', fontSize: '0.75rem', fontWeight: 700, cursor: 'pointer', padding: '0.25rem', touchAction: 'manipulation' }}
             >
               See All <ArrowRight size={13} />
@@ -1111,7 +1122,7 @@ export const CustomerDashboard = () => {
               {localExperts.map(expert => (
                 <button
                   key={expert.id}
-                  onClick={() => navigate(`/expert-profile?id=${encodeURIComponent(expert.id)}&name=${encodeURIComponent(expert.name)}`)}
+                  onClick={() => navigateWithLoader(`/expert-profile?id=${encodeURIComponent(expert.id)}&name=${encodeURIComponent(expert.name)}`, `Opening ${expert.name}'s studio...`)}
                   style={{
                     flexShrink: 0, width: '130px',
                     background: 'var(--color-card-surface)',
@@ -1560,10 +1571,16 @@ export const CustomerDashboard = () => {
         }}
       />
       <StyleCornerLoadingOverlay
-        visible={navigatingToExpert || navigatingToVendors}
+        visible={navigatingToExpert || navigatingToVendors || navLoader.visible}
         label="StyleCorner"
-        sublabel={navigatingToVendors ? 'Loading Restaurants & Vendors...' : 'Preparing Expert Assessment...'}
-        durationMs={1600}
+        sublabel={
+          navigatingToVendors
+            ? 'Loading Restaurants & Vendors...'
+            : navigatingToExpert
+              ? 'Preparing Expert Assessment...'
+              : navLoader.sublabel || 'Please wait...'
+        }
+        durationMs={1400}
       />
     </PageContainer>
   );

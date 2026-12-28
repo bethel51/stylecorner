@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -17,6 +18,7 @@ import { api } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 import { useTheme } from '../../context/ThemeContext';
 import { CoraChatPanel } from './CoraChatPanel';
+import { StyleCornerLoadingOverlay } from './StyleCornerLoader';
 
 const ASSISTANT_PRICE_NGN = 5200;
 const DISMISS_ITEM_COOLDOWN_MS = 12 * 60 * 60 * 1000; // 12 hours before same card can reappear
@@ -755,6 +757,26 @@ export const DashboardAssistantCard = ({
   const [showPayChoice, setShowPayChoice] = useState(false);
   const [showChatPanel, setShowChatPanel] = useState(false);
   const [subscribing, setSubscribing] = useState(false);
+  const [coraLoading, setCoraLoading] = useState({ visible: false, sublabel: 'Opening CORA Concierge...' });
+
+  const openCoraWithLoader = useCallback(async (sublabel = 'Connecting to CORA Concierge...') => {
+    if (coraLoading.visible) return;
+    setCoraLoading({ visible: true, sublabel });
+    await new Promise((r) => setTimeout(r, 1350));
+    setCoraLoading({ visible: false, sublabel: '' });
+    setShowChatPanel(true);
+  }, [coraLoading.visible]);
+
+  const navigateWithWarmLoader = useCallback(
+    async (path, sublabel = 'Loading section...') => {
+      if (coraLoading.visible) return;
+      setCoraLoading({ visible: true, sublabel });
+      await new Promise((r) => setTimeout(r, 1350));
+      setCoraLoading({ visible: false, sublabel: '' });
+      navigate(path);
+    },
+    [coraLoading.visible, navigate]
+  );
 
   const availableWallet = Number(metrics?.walletBalance ?? user?.walletBalance ?? 0);
   const canPayWithWallet = availableWallet >= ASSISTANT_PRICE_NGN;
@@ -831,7 +853,8 @@ export const DashboardAssistantCard = ({
     }
 
     if (activeWarmMsg.path) {
-      navigate(activeWarmMsg.path);
+      const hintLabel = String(activeWarmMsg.actionHint || '').replace(/^Tap to\s+/i, '').trim();
+      navigateWithWarmLoader(activeWarmMsg.path, hintLabel ? `${hintLabel.charAt(0).toUpperCase() + hintLabel.slice(1)}...` : 'Opening section...');
     }
   };
 
@@ -865,8 +888,8 @@ export const DashboardAssistantCard = ({
               const res = await api.subscribeAssistant(response.reference, 'paystack');
               if (res?.status) setSubStatus(res.status);
               if (res?.user && updateUser) updateUser(res.user);
-              setShowChatPanel(true);
               showToast('CORA unlocked for 30 days (₦5,200/mo)!', 'success');
+              await openCoraWithLoader('Activating CORA Personal Assistant...');
             } catch (err) {
               showToast(err.message || 'Could not verify CORA subscription payment.', 'error');
             } finally {
@@ -893,8 +916,8 @@ export const DashboardAssistantCard = ({
       const res = await api.subscribeAssistant('', 'wallet');
       if (res?.status) setSubStatus(res.status);
       if (res?.user && updateUser) updateUser(res.user);
-      setShowChatPanel(true);
       showToast('CORA unlocked via Wallet (₦5,200 deducted) for 30 days!', 'success');
+      await openCoraWithLoader('Activating CORA Personal Assistant...');
     } catch (err) {
       showToast(err.message || 'Could not activate CORA from wallet.', 'error');
     } finally {
@@ -1128,7 +1151,8 @@ export const DashboardAssistantCard = ({
               {subStatus.active ? (
                 <button
                   type="button"
-                  onClick={() => setShowChatPanel(true)}
+                  onClick={() => openCoraWithLoader('Opening CORA Concierge...')}
+                  disabled={coraLoading.visible}
                   style={{
                     minHeight: '44px',
                     padding: '0.55rem 0.95rem',
@@ -1383,6 +1407,17 @@ export const DashboardAssistantCard = ({
           }}
         />
       )}
+      {typeof document !== 'undefined' &&
+        coraLoading.visible &&
+        createPortal(
+          <StyleCornerLoadingOverlay
+            visible={coraLoading.visible}
+            label="StyleCorner"
+            sublabel={coraLoading.sublabel}
+            durationMs={1350}
+          />,
+          document.body
+        )}
     </>
   );
 };
