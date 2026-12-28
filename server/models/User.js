@@ -59,6 +59,7 @@ const userSchema = new mongoose.Schema({
     expiresAt: { type: Date },
     deactivatedAt: { type: Date },
     lastReference: { type: String, default: '' },
+    renewalReminderSentForPeriod: { type: Date },
     history: [
       {
         reference: String,

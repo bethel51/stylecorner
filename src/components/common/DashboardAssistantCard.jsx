@@ -12,6 +12,8 @@ import {
   ScanSearch,
   ArrowUpRight,
   HeartHandshake,
+  Wallet,
+  CreditCard,
 } from 'lucide-react';
 import { api } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
@@ -714,8 +716,12 @@ export const DashboardAssistantCard = ({
   });
 
   const [showDetails, setShowDetails] = useState(false);
+  const [showPayChoice, setShowPayChoice] = useState(false);
   const [showChatPanel, setShowChatPanel] = useState(false);
   const [subscribing, setSubscribing] = useState(false);
+
+  const availableWallet = Number(metrics?.walletBalance ?? user?.walletBalance ?? 0);
+  const canPayWithWallet = availableWallet >= ASSISTANT_PRICE_NGN;
 
   const showGreeting = mode === 'both' || mode === 'greeting';
   const showAssistant = mode === 'both' || mode === 'assistant';
@@ -793,8 +799,9 @@ export const DashboardAssistantCard = ({
     }
   };
 
-  const handleSubscribe = async () => {
+  const launchPaystackCheckout = async () => {
     if (subscribing) return;
+    setShowPayChoice(false);
     setSubscribing(true);
     try {
       const config = await api.getPaystackConfig();
@@ -819,7 +826,7 @@ export const DashboardAssistantCard = ({
         callback: (response) => {
           (async () => {
             try {
-              const res = await api.subscribeAssistant(response.reference);
+              const res = await api.subscribeAssistant(response.reference, 'paystack');
               if (res?.status) setSubStatus(res.status);
               if (res?.user && updateUser) updateUser(res.user);
               setShowChatPanel(true);
@@ -840,6 +847,32 @@ export const DashboardAssistantCard = ({
       showToast(err.message || 'Could not launch Paystack checkout.', 'error');
       setSubscribing(false);
     }
+  };
+
+  const handleWalletSubscribe = async () => {
+    if (subscribing) return;
+    setShowPayChoice(false);
+    setSubscribing(true);
+    try {
+      const res = await api.subscribeAssistant('', 'wallet');
+      if (res?.status) setSubStatus(res.status);
+      if (res?.user && updateUser) updateUser(res.user);
+      setShowChatPanel(true);
+      showToast('CORA unlocked via Wallet (₦5,200 deducted) for 30 days!', 'success');
+    } catch (err) {
+      showToast(err.message || 'Could not activate CORA from wallet.', 'error');
+    } finally {
+      setSubscribing(false);
+    }
+  };
+
+  const handleSubscribe = () => {
+    if (subscribing) return;
+    if (canPayWithWallet) {
+      setShowPayChoice((prev) => !prev);
+      return;
+    }
+    launchPaystackCheckout();
   };
 
   const surfaceBg = isDark ? '#151824' : '#ffffff';
@@ -1127,7 +1160,89 @@ export const DashboardAssistantCard = ({
             </div>
 
             {!subStatus.active && (
-              <div style={{ marginTop: '0.6rem', paddingTop: '0.55rem', borderTop: `1px solid ${hairline}` }}>
+              <>
+                <AnimatePresence>
+                  {showPayChoice && (
+                    <motion.div
+                      initial={{ height: 0, opacity: 0 }}
+                      animate={{ height: 'auto', opacity: 1 }}
+                      exit={{ height: 0, opacity: 0 }}
+                      transition={{ duration: 0.18 }}
+                      style={{ overflow: 'hidden' }}
+                    >
+                      <div
+                        style={{
+                          marginTop: '0.65rem',
+                          padding: '0.65rem',
+                          borderRadius: '14px',
+                          background: subtleBg,
+                          border: `1px solid ${hairline}`,
+                          display: 'flex',
+                          flexDirection: 'column',
+                          gap: '0.45rem',
+                        }}
+                      >
+                        <div style={{ fontSize: '0.73rem', fontWeight: 700, color: textPrimary }}>
+                          Choose how to pay ₦5,200 for 30 days:
+                        </div>
+                        <div style={{ display: 'flex', gap: '0.45rem', flexWrap: 'wrap' }}>
+                          <button
+                            type="button"
+                            disabled={subscribing}
+                            onClick={handleWalletSubscribe}
+                            style={{
+                              flex: '1 1 150px',
+                              minHeight: '44px',
+                              padding: '0.5rem 0.8rem',
+                              borderRadius: '12px',
+                              border: `1px solid ${accent}55`,
+                              background: `${accent}20`,
+                              color: textPrimary,
+                              fontWeight: 800,
+                              fontSize: '0.77rem',
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              gap: '0.35rem',
+                              cursor: 'pointer',
+                              touchAction: 'manipulation',
+                            }}
+                          >
+                            <Wallet size={14} color={accentText} />
+                            <span>Wallet (₦{availableWallet.toLocaleString()})</span>
+                          </button>
+                          <button
+                            type="button"
+                            disabled={subscribing}
+                            onClick={launchPaystackCheckout}
+                            style={{
+                              flex: '1 1 150px',
+                              minHeight: '44px',
+                              padding: '0.5rem 0.8rem',
+                              borderRadius: '12px',
+                              border: `1px solid ${hairline}`,
+                              background: surfaceBg,
+                              color: textPrimary,
+                              fontWeight: 800,
+                              fontSize: '0.77rem',
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              gap: '0.35rem',
+                              cursor: 'pointer',
+                              touchAction: 'manipulation',
+                            }}
+                          >
+                            <CreditCard size={14} color={accentText} />
+                            <span>Card / Paystack</span>
+                          </button>
+                        </div>
+                      </div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+
+                <div style={{ marginTop: '0.6rem', paddingTop: '0.55rem', borderTop: `1px solid ${hairline}` }}>
                 <button
                   type="button"
                   onClick={() => setShowDetails((prev) => !prev)}
@@ -1204,13 +1319,14 @@ export const DashboardAssistantCard = ({
                           </div>
                         ))}
                         <div style={{ fontSize: '0.7rem', color: textSecondary, marginTop: '0.2rem' }}>
-                          Monthly ₦5,200 Naira plan · runs for 30 days then auto-deactivates until renewed.
+                          Monthly ₦5,200 Naira plan (Wallet or Paystack) · runs 30 days with 3-day reminder before auto-pause.
                         </div>
                       </div>
                     </motion.div>
                   )}
                 </AnimatePresence>
               </div>
+              </>
             )}
           </motion.div>
         )}

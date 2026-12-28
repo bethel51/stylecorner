@@ -70,6 +70,36 @@ const formatNaira = (amount) => {
   return `₦${num.toLocaleString('en-NG')}`;
 };
 
+const CORA_TIME_SLOTS = [
+  '9:00 AM',
+  '10:00 AM',
+  '11:00 AM',
+  '12:00 PM',
+  '1:00 PM',
+  '2:00 PM',
+  '3:00 PM',
+  '4:00 PM',
+  '5:00 PM',
+  '6:00 PM',
+  '7:00 PM',
+  '8:00 PM',
+];
+
+const getUpcomingSlotDates = (days = 14) => {
+  const result = [];
+  for (let i = 0; i < days; i++) {
+    const d = new Date();
+    d.setDate(d.getDate() + i);
+    const yyyy = d.getFullYear();
+    const mm = String(d.getMonth() + 1).padStart(2, '0');
+    const dd = String(d.getDate()).padStart(2, '0');
+    const iso = `${yyyy}-${mm}-${dd}`;
+    const label = i === 0 ? `Today (${iso})` : d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+    result.push({ iso, label });
+  }
+  return result;
+};
+
 export const CoraChatPanel = ({
   isOpen,
   onClose,
@@ -120,6 +150,10 @@ export const CoraChatPanel = ({
   const [copiedId, setCopiedId] = useState(null);
   const [confirmCancelId, setConfirmCancelId] = useState(null);
   const [cancellingId, setCancellingId] = useState(null);
+  const [rescheduleTarget, setRescheduleTarget] = useState(null);
+  const [rescheduleDate, setRescheduleDate] = useState('');
+  const [rescheduleTime, setRescheduleTime] = useState('11:00 AM');
+  const [reschedulingId, setReschedulingId] = useState(null);
   const [sentSupportIds, setSentSupportIds] = useState({});
   const [sendingSupportId, setSendingSupportId] = useState(null);
 
@@ -271,6 +305,49 @@ export const CoraChatPanel = ({
       showToast(err.message || 'Could not cancel booking right now.', 'error');
     } finally {
       setCancellingId(null);
+    }
+  };
+
+  const openRescheduleForBooking = (booking) => {
+    const upcomingDates = getUpcomingSlotDates(14);
+    const fallbackDate = upcomingDates[1]?.iso || upcomingDates[0]?.iso || new Date().toISOString().split('T')[0];
+    setRescheduleTarget(booking.id);
+    setRescheduleDate(booking.date >= (upcomingDates[0]?.iso || '') ? booking.date : fallbackDate);
+    setRescheduleTime(CORA_TIME_SLOTS.includes(booking.time) ? booking.time : '11:00 AM');
+    setConfirmCancelId(null);
+  };
+
+  const handleConfirmRescheduleInChat = async (booking) => {
+    if (!booking?.id || !rescheduleDate || !rescheduleTime || reschedulingId) return;
+    setReschedulingId(booking.id);
+    try {
+      await api.rescheduleBooking(booking.id, rescheduleDate, rescheduleTime);
+      setRescheduleTarget(null);
+      setMessages((prev) => [
+        ...prev.map((m) =>
+          Array.isArray(m.bookingCards)
+            ? {
+                ...m,
+                bookingCards: m.bookingCards.map((b) =>
+                  b.id === booking.id ? { ...b, date: rescheduleDate, time: rescheduleTime } : b
+                ),
+              }
+            : m
+        ),
+        {
+          id: `c-resched-${Date.now()}`,
+          sender: 'cora',
+          text: `All updated, ${firstName}! Your **${booking.service}** session with **${booking.stylist}** has moved cleanly to **${rescheduleDate} at ${rescheduleTime}**. I also notified ${booking.stylist} right away!`,
+          suggestedAction: { label: 'Open My Bookings', path: '/my-bookings' },
+          timestamp: Date.now(),
+        },
+      ]);
+      showToast(`Rescheduled to ${rescheduleDate} at ${rescheduleTime}`, 'success');
+      fetchDiagnostics();
+    } catch (err) {
+      showToast(err.message || 'Could not reschedule this booking.', 'error');
+    } finally {
+      setReschedulingId(null);
     }
   };
 
@@ -946,6 +1023,31 @@ export const CoraChatPanel = ({
                                   {!bk.isPaid ? 'Pay & Confirm' : 'Open Pass & Chat'}
                                 </button>
 
+                                {(bk.status === 'pending' || bk.status === 'accepted') && (
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      rescheduleTarget === bk.id
+                                        ? setRescheduleTarget(null)
+                                        : openRescheduleForBooking(bk)
+                                    }
+                                    style={{
+                                      minHeight: '36px',
+                                      padding: '0.35rem 0.65rem',
+                                      borderRadius: '10px',
+                                      border: `1px solid ${hairline}`,
+                                      background: bgSurface,
+                                      color: textPrimary,
+                                      fontSize: '0.72rem',
+                                      fontWeight: 700,
+                                      cursor: 'pointer',
+                                      touchAction: 'manipulation',
+                                    }}
+                                  >
+                                    {rescheduleTarget === bk.id ? 'Close' : 'Reschedule'}
+                                  </button>
+                                )}
+
                                 {bk.canCancel && (
                                   confirmCancelId === bk.id ? (
                                     <button
@@ -988,6 +1090,85 @@ export const CoraChatPanel = ({
                                     </button>
                                   )
                                 )}
+                              </div>
+                            )}
+
+                            {!isCancelled && rescheduleTarget === bk.id && (
+                              <div
+                                style={{
+                                  marginTop: '0.35rem',
+                                  padding: '0.55rem',
+                                  borderRadius: '11px',
+                                  background: bgSurface,
+                                  border: `1px solid ${accent}45`,
+                                  display: 'flex',
+                                  flexDirection: 'column',
+                                  gap: '0.45rem',
+                                }}
+                              >
+                                <div style={{ fontSize: '0.72rem', fontWeight: 800, color: textPrimary }}>
+                                  Pick a new date & time slot:
+                                </div>
+                                <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
+                                  <select
+                                    value={rescheduleDate}
+                                    onChange={(e) => setRescheduleDate(e.target.value)}
+                                    style={{
+                                      flex: '1 1 130px',
+                                      minHeight: '38px',
+                                      borderRadius: '9px',
+                                      border: `1px solid ${hairline}`,
+                                      background: bgPage,
+                                      color: textPrimary,
+                                      padding: '0.35rem 0.5rem',
+                                      fontSize: '16px',
+                                    }}
+                                  >
+                                    {getUpcomingSlotDates(14).map((d) => (
+                                      <option key={d.iso} value={d.iso}>
+                                        {d.label}
+                                      </option>
+                                    ))}
+                                  </select>
+                                  <select
+                                    value={rescheduleTime}
+                                    onChange={(e) => setRescheduleTime(e.target.value)}
+                                    style={{
+                                      flex: '1 1 105px',
+                                      minHeight: '38px',
+                                      borderRadius: '9px',
+                                      border: `1px solid ${hairline}`,
+                                      background: bgPage,
+                                      color: textPrimary,
+                                      padding: '0.35rem 0.5rem',
+                                      fontSize: '16px',
+                                    }}
+                                  >
+                                    {CORA_TIME_SLOTS.map((t) => (
+                                      <option key={t} value={t}>
+                                        {t}
+                                      </option>
+                                    ))}
+                                  </select>
+                                </div>
+                                <button
+                                  type="button"
+                                  disabled={reschedulingId === bk.id}
+                                  onClick={() => handleConfirmRescheduleInChat(bk)}
+                                  style={{
+                                    minHeight: '38px',
+                                    borderRadius: '10px',
+                                    border: 'none',
+                                    background: `linear-gradient(135deg, ${accent} 0%, #d99b1e 100%)`,
+                                    color: '#0f172a',
+                                    fontSize: '0.75rem',
+                                    fontWeight: 800,
+                                    cursor: reschedulingId === bk.id ? 'wait' : 'pointer',
+                                    touchAction: 'manipulation',
+                                  }}
+                                >
+                                  {reschedulingId === bk.id ? 'Saving New Slot...' : 'Save New Slot'}
+                                </button>
                               </div>
                             )}
                           </div>

@@ -494,6 +494,48 @@ function buildAssistantStatusPayload(userDoc) {
   };
 }
 
+async function sendCoraRenewalReminderIfDue(userDoc) {
+  if (!userDoc?.assistantSubscription?.active || !userDoc.assistantSubscription.expiresAt) return false;
+  const expiresAtDate = new Date(userDoc.assistantSubscription.expiresAt);
+  const remainingMs = expiresAtDate.getTime() - Date.now();
+  const threeDaysMs = 3 * 24 * 60 * 60 * 1000;
+  if (remainingMs <= 0 || remainingMs > threeDaysMs) return false;
+
+  const sentFor = userDoc.assistantSubscription.renewalReminderSentForPeriod
+    ? new Date(userDoc.assistantSubscription.renewalReminderSentForPeriod).getTime()
+    : 0;
+  if (sentFor && Math.abs(sentFor - expiresAtDate.getTime()) < 60 * 1000) {
+    return false;
+  }
+
+  userDoc.assistantSubscription.renewalReminderSentForPeriod = expiresAtDate;
+  await userDoc.save().catch(() => {});
+
+  const daysLeft = Math.max(1, Math.ceil(remainingMs / (1000 * 60 * 60 * 24)));
+  const expFormatted = expiresAtDate.toLocaleDateString('en-US', {
+    weekday: 'short',
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+  });
+
+  if (userDoc.email) {
+    await createInAppNotification({
+      userEmail: userDoc.email,
+      title: `CORA Renews in ${daysLeft} Day${daysLeft > 1 ? 's' : ''} ⏳`,
+      message: `Your 30-day CORA Personal Assistant plan ends on ${expFormatted}. Renew for ₦${ASSISTANT_MONTHLY_PRICE_NGN.toLocaleString()} (Wallet or Paystack) to stay active with zero interruption.`,
+      type: 'system',
+    }).catch(() => {});
+
+    await sendNotificationSafe(
+      userDoc.email,
+      `CORA Assistant Reminder: ${daysLeft} Day${daysLeft > 1 ? 's' : ''} Remaining ⏳`,
+      `Hi ${userDoc.firstname || 'Member'},\n\nJust a friendly reminder that your StyleCorner CORA Personal Assistant 30-day plan expires on ${expFormatted} (${daysLeft} day${daysLeft > 1 ? 's' : ''} remaining).\n\nWhen it ends, CORA automatically pauses until renewed for ₦${ASSISTANT_MONTHLY_PRICE_NGN.toLocaleString()}/month via Paystack or your StyleCorner Wallet.\n\nOpen your dashboard anytime to keep CORA active!\n\nWarm regards,\nStyleCorner Atelier`
+    ).catch(() => {});
+  }
+  return true;
+}
+
 async function syncAssistantSubscriptionStatus(userDoc) {
   if (!userDoc) return null;
   const sub = userDoc.assistantSubscription;
@@ -510,9 +552,28 @@ async function syncAssistantSubscriptionStatus(userDoc) {
         message: 'Your 30-day ₦5,200/mo CORA Personal Assistant subscription has ended and paused automatically. Renew for ₦5,200 to reactivate.',
         type: 'system',
       }).catch(() => {});
+    } else {
+      await sendCoraRenewalReminderIfDue(userDoc);
     }
   }
   return buildAssistantStatusPayload(userDoc);
+}
+
+async function checkAndSendCoraRenewalReminders() {
+  try {
+    const now = new Date();
+    const threeDaysFromNow = new Date(now.getTime() + 3 * 24 * 60 * 60 * 1000);
+    const expiringUsers = await User.find({
+      'assistantSubscription.active': true,
+      'assistantSubscription.expiresAt': { $gt: now, $lte: threeDaysFromNow },
+    }).select('-password -otpCode -otpExpiresAt');
+
+    for (const u of expiringUsers) {
+      await sendCoraRenewalReminderIfDue(u);
+    }
+  } catch (err) {
+    console.error('CORA 3-day renewal reminder sweep error:', err);
+  }
 }
 
 async function notifyPaidOrderAlerts(savedOrder) {
@@ -3039,6 +3100,106 @@ app.post('/api/bookings/:id/check-in', authenticateToken, async (req, res) => {
   }
 });
 
+// Reschedule an active booking (Client or Admin) cleanly with conflict & terminal guards
+app.put('/api/bookings/:id/reschedule', authenticateToken, async (req, res) => {
+  try {
+    const { date, time } = req.body || {};
+    const newDate = String(date || '').trim();
+    const newTime = String(time || '').trim();
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(newDate) || !newTime) {
+      return res.status(400).json({ error: 'Please select a valid date (YYYY-MM-DD) and time slot.' });
+    }
+
+    const todayStr = new Date().toISOString().split('T')[0];
+    if (newDate < todayStr) {
+      return res.status(400).json({ error: 'Rescheduled date cannot be in the past.' });
+    }
+
+    const booking = await Booking.findById(req.params.id);
+    if (!booking) {
+      return res.status(404).json({ error: 'Booking not found.' });
+    }
+
+    const callerEmail = (req.user.email || '').trim().toLowerCase();
+    const isAdmin = req.user.role === 'admin';
+    const isClientOwner = (booking.clientEmail || '').trim().toLowerCase() === callerEmail;
+    if (!isAdmin && !isClientOwner) {
+      return res.status(403).json({ error: 'You can only reschedule your own bookings.' });
+    }
+
+    const currentStatus = String(booking.status || '').toLowerCase();
+    if (['completed', 'cancelled', 'rejected'].includes(currentStatus)) {
+      return res.status(400).json({ error: `Cannot reschedule a ${currentStatus} booking.` });
+    }
+
+    if (booking.date === newDate && booking.time === newTime) {
+      return res.status(200).json({ message: 'Appointment is already on that slot.', booking });
+    }
+
+    // Prevent double-booking the same specialist at the new date & time
+    const conflictFilter = {
+      _id: { $ne: booking._id },
+      date: newDate,
+      time: newTime,
+      status: { $in: ['pending', 'accepted', 'confirmed'] },
+      ...(booking.stylistId ? { stylistId: booking.stylistId } : { stylist: booking.stylist }),
+    };
+    const conflict = await Booking.findOne(conflictFilter).lean();
+    if (conflict) {
+      return res.status(409).json({
+        error: `${booking.stylist || 'Your specialist'} is already booked on ${newDate} at ${newTime}. Please choose another slot.`,
+      });
+    }
+
+    const oldDate = booking.date;
+    const oldTime = booking.time;
+    booking.date = newDate;
+    booking.time = newTime;
+    booking.reminderSent = false;
+    booking.messages.push({
+      sender: 'StyleCorner Concierge',
+      senderRole: 'system',
+      text: `${booking.clientName || 'Client'} rescheduled appointment from ${oldDate} (${oldTime}) to ${newDate} at ${newTime}.`,
+    });
+    await booking.save();
+
+    if (booking.clientEmail) {
+      await createInAppNotification({
+        userEmail: booking.clientEmail,
+        title: 'Appointment Rescheduled 📅',
+        message: `Your ${booking.service} with ${booking.stylist} has moved to ${newDate} at ${newTime}.`,
+        type: 'booking',
+        bookingId: booking._id,
+      }).catch(() => {});
+    }
+
+    const expertEmail = booking.stylistEmail;
+    if (expertEmail) {
+      await createInAppNotification({
+        userEmail: expertEmail,
+        title: 'Client Rescheduled Booking 📅',
+        message: `${booking.clientName} moved ${booking.service} from ${oldDate} (${oldTime}) to ${newDate} at ${newTime}.`,
+        type: 'booking',
+        bookingId: booking._id,
+      }).catch(() => {});
+
+      await sendNotificationSafe(
+        expertEmail,
+        `Booking Rescheduled by ${booking.clientName} 📅`,
+        `Hi ${booking.stylist || 'Specialist'},\n\n${booking.clientName} has rescheduled their booking for ${booking.service}.\n\n- Previous Slot: ${oldDate} at ${oldTime}\n- New Slot: ${newDate} at ${newTime}\n\nPlease check your Expert Dashboard if you need to adjust or message the client.\n\nWarm regards,\nStyleCorner Atelier`
+      ).catch(() => {});
+    }
+
+    res.status(200).json({
+      message: `Booking rescheduled to ${newDate} at ${newTime}!`,
+      booking,
+    });
+  } catch (error) {
+    console.error('Reschedule booking error:', error);
+    res.status(500).json({ error: 'Failed to reschedule booking' });
+  }
+});
+
 // Download RFC-5545 iCalendar (.ics) file for an appointment
 app.get('/api/bookings/:id/calendar.ics', async (req, res) => {
   try {
@@ -3205,14 +3366,17 @@ const checkAndSendDayReminders = async () => {
   }
 };
 
-// Endpoint to manually or externally trigger day reminders
+// Endpoint to manually or externally trigger day reminders + CORA 3-day renewal reminders
 app.get('/api/cron/send-reminders', authenticateAdmin, async (req, res) => {
-  await checkAndSendDayReminders();
-  res.status(200).json({ message: 'Appointment day reminders checked and sent.' });
+  await Promise.all([checkAndSendDayReminders(), checkAndSendCoraRenewalReminders()]);
+  res.status(200).json({ message: 'Appointment & CORA renewal reminders checked and sent.' });
 });
 
-// Run reminder check every hour
-setInterval(checkAndSendDayReminders, 60 * 60 * 1000);
+// Run reminder sweeps every hour
+setInterval(() => {
+  checkAndSendDayReminders();
+  checkAndSendCoraRenewalReminders();
+}, 60 * 60 * 1000);
 
 // Get all orders (Strictly Isolated by Role & PAID orders only)
 app.get('/api/orders', authenticateToken, async (req, res) => {
@@ -5772,50 +5936,75 @@ app.get('/api/assistant/status', authenticateToken, async (req, res) => {
   }
 });
 
-// Subscribe / Renew CORA Personal Assistant (₦5,200 NGN for 30 days via Paystack)
+// Subscribe / Renew CORA Personal Assistant (₦5,200 NGN for 30 days via Wallet or Paystack)
 app.post('/api/assistant/subscribe', authenticateToken, async (req, res) => {
   try {
-    const { reference } = req.body;
-    if (!reference) {
-      return res.status(400).json({ error: 'Payment reference is required.' });
-    }
+    const { reference, paymentMethod = 'paystack' } = req.body || {};
+    const method = paymentMethod === 'wallet' ? 'wallet' : 'paystack';
 
-    const existingTxn = await Transaction.findOne({ reference }).lean();
-    if (existingTxn) {
-      return res.status(400).json({ error: 'This payment reference has already been used.' });
-    }
+    let finalRef = String(reference || '').trim();
+    let user = null;
 
-    const user = await User.findById(req.user._id).select('-password -otpCode -otpExpiresAt');
-    if (!user) return res.status(404).json({ error: 'User not found' });
+    if (method === 'wallet') {
+      finalRef = finalRef || `CORA-WAL-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
+      const dupTxn = await Transaction.findOne({ reference: finalRef }).lean();
+      if (dupTxn) {
+        return res.status(400).json({ error: 'Duplicate wallet reference. Please try again.' });
+      }
 
-    if (PAYSTACK_SECRET_KEY) {
-      try {
-        const psRes = await fetch(`https://api.paystack.co/transaction/verify/${encodeURIComponent(reference)}`, {
-          method: 'GET',
-          headers: { Authorization: `Bearer ${PAYSTACK_SECRET_KEY}` },
+      user = await User.findOneAndUpdate(
+        { _id: req.user._id, walletBalance: { $gte: ASSISTANT_MONTHLY_PRICE_NGN } },
+        { $inc: { walletBalance: -ASSISTANT_MONTHLY_PRICE_NGN } },
+        { new: true }
+      ).select('-password -otpCode -otpExpiresAt');
+
+      if (!user) {
+        return res.status(400).json({
+          error: `Insufficient wallet balance — you need ₦${ASSISTANT_MONTHLY_PRICE_NGN.toLocaleString()} in your StyleCorner Wallet or pay via Paystack.`,
         });
-        const psData = await psRes.json();
-        if (!psRes.ok || !psData?.status || psData.data?.status !== 'success') {
-          return res.status(400).json({ error: 'Payment verification failed on Paystack. Please complete payment first.' });
-        }
+      }
+    } else {
+      if (!finalRef) {
+        return res.status(400).json({ error: 'Payment reference is required.' });
+      }
 
-        const paidCurrency = String(psData.data.currency || 'NGN').toUpperCase();
-        const paidMinor = Number(psData.data.amount || 0);
-        const validNgn = paidCurrency === 'NGN' && paidMinor >= (ASSISTANT_MONTHLY_PRICE_NGN - 10) * 100;
+      const existingTxn = await Transaction.findOne({ reference: finalRef }).lean();
+      if (existingTxn) {
+        return res.status(400).json({ error: 'This payment reference has already been used.' });
+      }
 
-        if (!validNgn) {
-          return res.status(400).json({
-            error: `Payment amount does not cover the ₦${ASSISTANT_MONTHLY_PRICE_NGN.toLocaleString()}/month CORA Personal Assistant plan.`,
+      user = await User.findById(req.user._id).select('-password -otpCode -otpExpiresAt');
+      if (!user) return res.status(404).json({ error: 'User not found' });
+
+      if (PAYSTACK_SECRET_KEY) {
+        try {
+          const psRes = await fetch(`https://api.paystack.co/transaction/verify/${encodeURIComponent(finalRef)}`, {
+            method: 'GET',
+            headers: { Authorization: `Bearer ${PAYSTACK_SECRET_KEY}` },
           });
+          const psData = await psRes.json();
+          if (!psRes.ok || !psData?.status || psData.data?.status !== 'success') {
+            return res.status(400).json({ error: 'Payment verification failed on Paystack. Please complete payment first.' });
+          }
+
+          const paidCurrency = String(psData.data.currency || 'NGN').toUpperCase();
+          const paidMinor = Number(psData.data.amount || 0);
+          const validNgn = paidCurrency === 'NGN' && paidMinor >= (ASSISTANT_MONTHLY_PRICE_NGN - 10) * 100;
+
+          if (!validNgn) {
+            return res.status(400).json({
+              error: `Payment amount does not cover the ₦${ASSISTANT_MONTHLY_PRICE_NGN.toLocaleString()}/month CORA Personal Assistant plan.`,
+            });
+          }
+        } catch (err) {
+          console.error('Paystack assistant verify error:', err.message);
+          return res.status(502).json({ error: 'Could not verify payment with Paystack right now.' });
         }
-      } catch (err) {
-        console.error('Paystack assistant verify error:', err.message);
-        return res.status(502).json({ error: 'Could not verify payment with Paystack right now.' });
       }
     }
 
     const now = new Date();
-    const expiresAt = new Date(now.getTime() + ASSISTANT_DURATION_MS);
+    const expiresAt = new Date(now.getTime() + ASSISTANT_DURATION_DAYS * 24 * 60 * 60 * 1000);
 
     user.assistantSubscription = {
       active: true,
@@ -5825,11 +6014,12 @@ app.post('/api/assistant/subscribe', authenticateToken, async (req, res) => {
       startedAt: now,
       expiresAt,
       deactivatedAt: undefined,
-      lastReference: reference,
+      renewalReminderSentForPeriod: undefined,
+      lastReference: finalRef,
       history: [
         ...(Array.isArray(user.assistantSubscription?.history) ? user.assistantSubscription.history.slice(-11) : []),
         {
-          reference,
+          reference: finalRef,
           priceNgn: ASSISTANT_MONTHLY_PRICE_NGN,
           currency: 'NGN',
           startedAt: now,
@@ -5847,27 +6037,27 @@ app.post('/api/assistant/subscribe', authenticateToken, async (req, res) => {
       type: 'assistant_subscription',
       amount: ASSISTANT_MONTHLY_PRICE_NGN,
       direction: 'debit',
-      reference,
+      reference: finalRef,
       status: 'success',
-      description: `StyleCorner CORA Personal Assistant 30-Day Plan (₦${ASSISTANT_MONTHLY_PRICE_NGN.toLocaleString()} NGN)`,
+      description: `StyleCorner CORA Personal Assistant 30-Day Plan via ${method === 'wallet' ? 'Wallet' : 'Paystack'} (₦${ASSISTANT_MONTHLY_PRICE_NGN.toLocaleString()} NGN)`,
     }).catch(() => {});
 
     await createInAppNotification({
       userEmail: user.email,
       title: 'CORA Personal Assistant Unlocked! ✨',
-      message: `Your ₦${ASSISTANT_MONTHLY_PRICE_NGN.toLocaleString()}/mo CORA Assistant is now active for 30 days (renews ${expiresAt.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}).`,
+      message: `Your ₦${ASSISTANT_MONTHLY_PRICE_NGN.toLocaleString()}/mo CORA Assistant is active for 30 days (renews ${expiresAt.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}).`,
       type: 'system',
     });
 
     await sendNotificationSafe(
       user.email,
       `CORA Personal Assistant Unlocked (₦${ASSISTANT_MONTHLY_PRICE_NGN.toLocaleString()} / 30 Days) ✨`,
-      `Hi ${user.firstname || 'Member'},\n\nYour StyleCorner CORA Personal Assistant is now active for 30 days!\n\n- Plan: Monthly Personal Assistant (₦${ASSISTANT_MONTHLY_PRICE_NGN.toLocaleString()} NGN)\n- Active Until: ${expiresAt.toLocaleDateString('en-US', { weekday: 'short', month: 'long', day: 'numeric', year: 'numeric' })}\n- Reference: ${reference}\n\nNote: After 30 days, CORA automatically pauses until you renew.\n\nWarm regards,\nStyleCorner Atelier`
+      `Hi ${user.firstname || 'Member'},\n\nYour StyleCorner CORA Personal Assistant is now active for 30 days!\n\n- Payment Method: ${method === 'wallet' ? 'StyleCorner Wallet' : 'Paystack'}\n- Plan: Monthly Personal Assistant (₦${ASSISTANT_MONTHLY_PRICE_NGN.toLocaleString()} NGN)\n- Active Until: ${expiresAt.toLocaleDateString('en-US', { weekday: 'short', month: 'long', day: 'numeric', year: 'numeric' })}\n- Reference: ${finalRef}\n\nWe will remind you 3 days before expiry; after 30 days, CORA automatically pauses until renewed.\n\nWarm regards,\nStyleCorner Atelier`
     );
 
     const statusPayload = buildAssistantStatusPayload(user);
     res.status(200).json({
-      message: `CORA Personal Assistant unlocked for 30 days (₦${ASSISTANT_MONTHLY_PRICE_NGN.toLocaleString()}/mo)!`,
+      message: `CORA Personal Assistant unlocked for 30 days via ${method === 'wallet' ? 'Wallet' : 'Paystack'} (₦${ASSISTANT_MONTHLY_PRICE_NGN.toLocaleString()}/mo)!`,
       assistantSubscription: user.assistantSubscription,
       status: statusPayload,
       user,

@@ -366,6 +366,17 @@ export const api = {
     return data;
   },
 
+  rescheduleBooking: async (id, date, time) => {
+    const res = await fetchWithTimeout(`${API_BASE}/bookings/${encodeURIComponent(id)}/reschedule`, {
+      method: 'PUT',
+      headers: getAuthHeaders(),
+      body: JSON.stringify({ date, time }),
+    });
+    const data = await safeJson(res);
+    if (!res.ok) throw new Error(data?.error || 'Failed to reschedule booking');
+    return data;
+  },
+
   verifyCheckIn: async ({ code, bookingId }) => {
     const res = await fetchWithTimeout(`${API_BASE}/bookings/verify-checkin`, {
       method: 'POST',
@@ -1020,11 +1031,11 @@ export const api = {
     return data;
   },
 
-  subscribeAssistant: async (reference) => {
+  subscribeAssistant: async (reference, paymentMethod = 'paystack') => {
     const res = await fetchWithTimeout(`${API_BASE}/assistant/subscribe`, {
       method: 'POST',
       headers: getAuthHeaders(),
-      body: JSON.stringify({ reference }),
+      body: JSON.stringify({ reference, paymentMethod }),
     });
     const data = await safeJson(res);
     if (!res.ok) throw new Error(data?.error || 'Personal Assistant activation failed');
