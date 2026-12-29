@@ -1,13 +1,44 @@
-import React, { useState } from 'react';
-import { Sparkles, Wand2, Star, MapPin, ShieldCheck, Calendar, ArrowRight } from 'lucide-react';
-import { BottomSheet } from '../common/BottomSheet';
-import { Avatar } from '../common/Avatar';
-import { StyleCornerLoader } from '../common/StyleCornerLoader';
+import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { Wand2, Star, MapPin, ShieldCheck, Calendar, ArrowRight, Lock, CheckCircle2 } from 'lucide-react';
+import { BottomSheet } from '../components/common/BottomSheet';
+import { Avatar } from '../components/common/Avatar';
+import { StyleCornerLoader } from '../components/common/StyleCornerLoader';
+import { CoraIcon } from '../components/common/CoraIcon';
 import { api } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 
 export const AISpecialistMatcherSheet = ({ isOpen, onClose, onApplyMatch }) => {
-  const { showToast } = useAuth();
+  const navigate = useNavigate();
+  const { user, isAuthenticated, updateUser, showToast } = useAuth();
+  const [subActive, setSubActive] = useState(() => {
+    const sub = user?.assistantSubscription || {};
+    const expMs = sub.expiresAt ? new Date(sub.expiresAt).getTime() : 0;
+    return Boolean(sub.active && expMs > Date.now());
+  });
+
+  useEffect(() => {
+    if (!isOpen || !isAuthenticated) return;
+    api
+      .getAssistantStatus()
+      .then((res) => {
+        if (res) {
+          setSubActive(Boolean(res.active));
+          if (user && user.assistantSubscription?.active !== res.active) {
+            updateUser?.({
+              ...user,
+              assistantSubscription: {
+                ...(user.assistantSubscription || {}),
+                active: res.active,
+                expiresAt: res.expiresAt,
+                deactivatedAt: res.deactivatedAt,
+              },
+            });
+          }
+        }
+      })
+      .catch(() => {});
+  }, [isOpen, isAuthenticated]);
 
   const [category, setCategory] = useState('Wig Installer');
   const [vibe, setVibe] = useState('Bespoke Executive Luxury');
@@ -95,6 +126,10 @@ export const AISpecialistMatcherSheet = ({ isOpen, onClose, onApplyMatch }) => {
       }
     } catch (err) {
       setMatchResult(null);
+      if (err?.subscriptionRequired || err?.status === 403 || err?.status === 401) {
+        setSubActive(false);
+        showToast?.(err.message || 'CORA subscription required (₦5,200/mo).', 'error');
+      }
     } finally {
       setLoading(false);
     }
@@ -134,29 +169,52 @@ export const AISpecialistMatcherSheet = ({ isOpen, onClose, onApplyMatch }) => {
           gap: '0.65rem',
           boxSizing: 'border-box'
         }}>
-          <div style={{
-            width: '38px',
-            height: '38px',
-            borderRadius: '12px',
-            background: 'rgba(212,175,55,0.2)',
-            color: '#d4af37',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            flexShrink: 0
-          }}>
-            <Sparkles size={20} />
-          </div>
+          <CoraIcon size={40} radius="12px" />
           <div style={{ flex: 1, minWidth: 0 }}>
             <h4 style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '0.9rem', fontWeight: 800, margin: 0, color: '#ffffff', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-              AI Specialist Matcher
+              CORA AI Specialist Matcher
             </h4>
             <p style={{ fontSize: '0.72rem', color: '#a1a1aa', margin: '0.1rem 0 0', lineHeight: 1.3 }}>
-              Find the perfect specialist for your service & location in seconds.
+              Included in your CORA ₦5,200/mo 30-day pass for precision matching.
             </p>
           </div>
         </div>
 
+        {!isAuthenticated || !subActive ? (
+          <div
+            style={{
+              background: '#161925',
+              border: '1px solid rgba(245,185,66,0.35)',
+              borderRadius: '16px',
+              padding: '1.15rem',
+              textAlign: 'center',
+              color: '#f8fafc',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '0.65rem',
+            }}
+          >
+            <div style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '0.35rem', fontSize: '0.76rem', fontWeight: 800, color: '#f5b942' }}>
+              <Lock size={14} />
+              <span>CORA Subscription Required (₦5,200/mo)</span>
+            </div>
+            <p style={{ margin: 0, fontSize: '0.78rem', color: '#94a3b8', lineHeight: 1.45 }}>
+              Subscribe or renew your 30-day CORA pass to unlock BOTH CORA Chat &amp; AI Specialist Matcher.
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                onClose?.();
+                navigate(isAuthenticated ? '/ai-matcher' : '/login?redirect=/ai-matcher');
+              }}
+              className="app-btn app-btn-accent"
+              style={{ minHeight: '44px', borderRadius: '12px', fontWeight: 900, fontSize: '0.82rem', justifyContent: 'center', gap: '0.4rem' }}
+            >
+              <CheckCircle2 size={15} />
+              <span>{isAuthenticated ? 'Unlock CORA + AI Matcher (₦5,200)' : 'Sign In & Unlock'}</span>
+            </button>
+          </div>
+        ) : (
         <form onSubmit={handleRunMatch}>
           
           {/* Preference 1: Category */}
@@ -259,6 +317,7 @@ export const AISpecialistMatcherSheet = ({ isOpen, onClose, onApplyMatch }) => {
             )}
           </button>
         </form>
+        )}
 
         {loading && (
           <div style={{ padding: '0.5rem 0 1rem' }}>

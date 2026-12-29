@@ -670,11 +670,11 @@ const pickMixedWarmMessage = (role, user, metrics, dismissedMap, seedFloat) => {
 
 const CORA_ROLE_CONFIG = {
   customer: {
-    subtitle: 'Smart Discovery, Bookings & Concierge Care',
+    subtitle: 'CORA Chat + AI Specialist Matcher Concierge',
     perks: [
+      'Unlocks both CORA Concierge Chat & CORA AI Specialist Matcher',
       'Finds verified hair stylists, barbers, nail techs, MUAs & tailors',
-      'Helps manage/cancel bookings & remembers your personal preferences',
-      'Instant help with payments, subscriptions, complaints & app navigation',
+      'Manages/reschedules bookings, remembers your taste & gives app support',
     ],
   },
   staff: {

@@ -304,7 +304,7 @@ export const api = {
   matchAiSpecialist: async (requestText, primaryService, secondaryService, locationDetails = {}) => {
     const res = await fetchWithTimeout(`${API_BASE}/ai/match-specialist`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: getAuthHeaders(),
       body: JSON.stringify({
         requestText,
         primaryService,
@@ -315,7 +315,13 @@ export const api = {
       }),
     });
     const data = await safeJson(res);
-    if (!res.ok) throw new Error(data?.error || 'AI Matcher failed');
+    if (!res.ok) {
+      const err = new Error(data?.error || 'AI Matcher failed');
+      err.status = res.status;
+      err.subscriptionRequired = Boolean(data?.subscriptionRequired || res.status === 401 || res.status === 403);
+      err.assistantStatus = data?.status;
+      throw err;
+    }
     return data;
   },
 

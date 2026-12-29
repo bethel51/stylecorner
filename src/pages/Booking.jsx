@@ -25,6 +25,7 @@ import { PageContainer } from '../components/common/PageContainer';
 import { OptimizedImage } from '../components/common/OptimizedImage';
 import { Avatar } from '../components/common/Avatar';
 import { StyleCornerLoader, StyleCornerLoadingOverlay } from '../components/common/StyleCornerLoader';
+import { CoraIcon } from '../components/common/CoraIcon';
 import { isSameLga, isSameState, isMatchingAddress, formatUserAddress } from '../utils/locations';
 import {
   getServiceCategory,
@@ -694,11 +695,11 @@ export const Booking = () => {
             style={{
               display: 'flex',
               alignItems: 'center',
-              gap: '0.35rem',
+              gap: '0.4rem',
               background: 'linear-gradient(135deg, rgba(245, 185, 66, 0.15), rgba(245, 185, 66, 0.05))',
               border: '1.5px solid rgba(245, 185, 66, 0.4)',
               borderRadius: '20px',
-              padding: '0.45rem 0.75rem',
+              padding: '0.4rem 0.75rem',
               color: '#f5b942',
               fontFamily: 'Plus Jakarta Sans',
               fontSize: '0.74rem',
@@ -707,7 +708,7 @@ export const Booking = () => {
               flexShrink: 0,
             }}
           >
-            <Sparkles size={14} />
+            <CoraIcon size={19} radius="6px" />
             <span>AI Matcher</span>
           </button>
         </div>
@@ -728,21 +729,7 @@ export const Booking = () => {
             }}
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
-              <div
-                style={{
-                  width: '32px',
-                  height: '32px',
-                  borderRadius: '10px',
-                  background: 'rgba(245, 185, 66, 0.2)',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  color: '#f5b942',
-                  flexShrink: 0,
-                }}
-              >
-                <Sparkles size={16} />
-              </div>
+              <CoraIcon size={34} radius="10px" />
               <div>
                 <p style={{ margin: 0, fontFamily: 'Plus Jakarta Sans', fontWeight: 800, fontSize: '0.84rem', color: '#ffffff' }}>
                   AI Match Applied
@@ -1105,7 +1092,7 @@ export const Booking = () => {
                   background: 'rgba(245, 185, 66, 0.15)',
                   border: '1px solid rgba(245, 185, 66, 0.4)',
                   borderRadius: '12px',
-                  padding: '0.4rem 0.7rem',
+                  padding: '0.36rem 0.7rem',
                   color: '#f5b942',
                   fontFamily: 'Plus Jakarta Sans',
                   fontSize: '0.74rem',
@@ -1114,7 +1101,7 @@ export const Booking = () => {
                   flexShrink: 0,
                 }}
               >
-                <Sparkles size={13} />
+                <CoraIcon size={18} radius="6px" />
                 <span>AI Match</span>
               </button>
             </div>

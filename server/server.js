@@ -2239,9 +2239,24 @@ app.post('/api/vendors/activate', authenticateToken, async (req, res) => {
   }
 });
 
-// AI Specialist Matcher Route — strictly matches verified & ₦3,000-activated experts by their registered craft
-app.post('/api/ai/match-specialist', async (req, res) => {
+// AI Specialist Matcher Route — strictly gated by active 30-day CORA subscription (₦5,200/mo)
+// Matches verified & ₦3,000-activated experts, enhanced with real ratings, CORA preferences & proximity intelligence
+app.post('/api/ai/match-specialist', authenticateToken, async (req, res) => {
   try {
+    const requestingUser = await User.findById(req.user._id).select('-password -otpCode -otpExpiresAt');
+    if (!requestingUser) return res.status(404).json({ error: 'User not found' });
+
+    const subStatus = await syncAssistantSubscriptionStatus(requestingUser);
+    if (!subStatus.active) {
+      return res.status(403).json({
+        error: subStatus.expired
+          ? 'Your 30-day CORA + AI Matcher plan has expired. Renew for ₦5,200/mo to unlock AI Matching again.'
+          : 'Subscribe to CORA (₦5,200/mo) to unlock the AI Specialist Matcher & CORA Personal Concierge.',
+        subscriptionRequired: true,
+        status: subStatus,
+      });
+    }
+
     const {
       requestText = '',
       primaryService = '',
@@ -2275,9 +2290,14 @@ app.post('/api/ai/match-specialist', async (req, res) => {
       });
     }
 
+    const prefs = requestingUser.coraPreferences || {};
     const query = (requestText + ' ' + primaryService + ' ' + secondaryService).toLowerCase();
-    const stateQuery = (userState || '').trim().toLowerCase();
-    const locationQuery = [userAddress, userLocation, userState, requestText].filter(Boolean).join(' ').toLowerCase();
+    const stateQuery = (userState || requestingUser.state || '').trim().toLowerCase();
+    const fallbackSavedLoc = [userAddress, userLocation, userState, prefs.preferredArea, requestingUser.address, requestingUser.city, requestText]
+      .filter(Boolean)
+      .join(' ')
+      .toLowerCase();
+    const locationQuery = fallbackSavedLoc;
 
     // Map query to the registered beauty craft
     function getTargetCraft(q) {
@@ -2370,11 +2390,15 @@ app.post('/api/ai/match-specialist', async (req, res) => {
         if (text.includes(w)) score += 3;
       });
 
-      // Portfolio bonus
-      if (Array.isArray(staff.portfolio) && staff.portfolio.length > 0) score += 4;
+      // Portfolio richness + CORA budget & rating bonus
+      if (Array.isArray(staff.portfolio) && staff.portfolio.length > 0) score += Math.min(5, staff.portfolio.length + 2);
+      const { startingPrice } = getLowestServicePrice(staff);
+      if (startingPrice > 0) score += 2;
+      if (prefs.budgetRange === 'budget' && startingPrice > 0 && startingPrice <= 15000) score += 4;
+      if (prefs.budgetRange === 'luxury' && (staff.portfolio?.length || 0) >= 3) score += 4;
 
       score = Math.min(99, Math.max(88, score));
-      return { staff, score };
+      return { staff, score, startingPrice };
     });
 
     scoredExperts.sort((a, b) => b.score - a.score);
@@ -2382,6 +2406,15 @@ app.post('/api/ai/match-specialist', async (req, res) => {
     const best = scoredExperts[0].staff;
     const maxScore = scoredExperts[0].score;
     const fullName = `${best.firstname || ''} ${best.lastname || ''}`.trim() || 'Verified Specialist';
+
+    // Pull real verified review metrics for matched candidates
+    const topIds = scoredExperts.slice(0, 4).map((x) => x.staff._id);
+    const reviewStats = await Review.aggregate([
+      { $match: { stylistId: { $in: topIds } } },
+      { $group: { _id: '$stylistId', avg: { $avg: '$rating' }, count: { $sum: 1 } } },
+    ]).catch(() => []);
+    const reviewMap = new Map(reviewStats.map((r) => [String(r._id), { avg: Number((r.avg || 5).toFixed(1)), count: r.count || 0 }]));
+    const bestReviews = reviewMap.get(String(best._id)) || { avg: Number(best.rating || 5.0), count: 0 };
 
     const rawList = (best.services && best.services.length > 0)
       ? best.services
@@ -2396,12 +2429,14 @@ app.post('/api/ai/match-specialist', async (req, res) => {
     }).filter(Boolean).join(', ') || best.title || 'Verified Craft Master';
 
     const locationDisplay = formatSpecialistAddress(best);
-    const rationale = `${fullName} is your ${maxScore}% precision craft match. Verified and ₦3,000-activated with master specialization in ${specsDisplay}. Handpicked for ${primaryService || 'your custom styling appointment'}.`;
+    const areaNote = stateQuery || prefs.preferredArea ? ` aligned with your area${prefs.budgetRange ? ` & ${prefs.budgetRange} style preference` : ''}` : '';
+    const rationale = `CORA Concierge ${maxScore}% Match: ${best.businessName || fullName} (${locationDisplay}) is verified & ₦3,000-activated in ${specsDisplay}${areaNote}${scoredExperts[0].startingPrice > 0 ? ` — starting from ₦${scoredExperts[0].startingPrice.toLocaleString()}` : ''}.`;
 
     res.status(200).json({
       success: true,
       available: true,
       count: scoredExperts.length,
+      status: subStatus,
       match: {
         _id: best._id,
         id: best._id,
@@ -2410,8 +2445,8 @@ app.post('/api/ai/match-specialist', async (req, res) => {
         businessName: best.businessName || '',
         name: fullName,
         title: best.title || `${primaryService || 'Atelier'} Specialist`,
-        rating: 5.0,
-        reviewsCount: 0,
+        rating: bestReviews.avg || 5.0,
+        reviewsCount: bestReviews.count || 0,
         avatarUrl: best.avatarUrl || '',
         phone: best.phone || '',
         state: best.state || '',
@@ -2427,24 +2462,27 @@ app.post('/api/ai/match-specialist', async (req, res) => {
         isActivated: true,
         isVerified: true
       },
-      alternates: scoredExperts.slice(1, 4).map(({ staff, score }) => ({
-        _id: staff._id,
-        id: staff._id,
-        name: `${staff.firstname || ''} ${staff.lastname || ''}`.trim() || 'Verified Specialist',
-        businessName: staff.businessName || '',
-        title: staff.title || `${primaryService || 'Atelier'} Specialist`,
-        rating: 5.0,
-        reviewsCount: 0,
-        avatarUrl: staff.avatarUrl || '',
-        state: staff.state || '',
-        location: formatSpecialistAddress(staff),
-        specialties: Array.isArray(staff.specialties) ? staff.specialties.join(', ') : (staff.title || ''),
-        services: Array.isArray(staff.services) ? staff.services : [],
-        portfolio: Array.isArray(staff.portfolio) ? staff.portfolio : [],
-        matchScore: score,
-        isActivated: true,
-        isVerified: true
-      }))
+      alternates: scoredExperts.slice(1, 4).map(({ staff, score }) => {
+        const altRev = reviewMap.get(String(staff._id)) || { avg: Number(staff.rating || 5.0), count: 0 };
+        return {
+          _id: staff._id,
+          id: staff._id,
+          name: `${staff.firstname || ''} ${staff.lastname || ''}`.trim() || 'Verified Specialist',
+          businessName: staff.businessName || '',
+          title: staff.title || `${primaryService || 'Atelier'} Specialist`,
+          rating: altRev.avg || 5.0,
+          reviewsCount: altRev.count || 0,
+          avatarUrl: staff.avatarUrl || '',
+          state: staff.state || '',
+          location: formatSpecialistAddress(staff),
+          specialties: Array.isArray(staff.specialties) ? staff.specialties.join(', ') : (staff.title || ''),
+          services: Array.isArray(staff.services) ? staff.services : [],
+          portfolio: Array.isArray(staff.portfolio) ? staff.portfolio : [],
+          matchScore: score,
+          isActivated: true,
+          isVerified: true
+        };
+      })
     });
   } catch (error) {
     console.error('AI Matcher Error:', error);

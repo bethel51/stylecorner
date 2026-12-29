@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { ArrowLeft, ShoppingBag, User, Sparkles, Shield, Bell, Sun, Moon } from 'lucide-react';
+import { ArrowLeft, ShoppingBag, User, Shield, Bell, Sun, Moon } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useCart } from '../../context/CartContext';
 import { useTheme } from '../../context/ThemeContext';
@@ -8,6 +8,7 @@ import { api } from '../../services/api';
 import { ImagePreviewModal } from './ImagePreviewModal';
 import { NotificationSheet } from './NotificationSheet';
 import { Avatar } from './Avatar';
+import { CoraIcon } from './CoraIcon';
 import { preloadRoute } from '../../App';
 
 let cachedUnreadState = { count: 0, fetchedAt: 0, userId: null };
@@ -177,9 +178,9 @@ export const AppHeader = ({ title, showBack, onOpenAiMatcher, onOpenCart }) => {
             className="app-header-btn desktop-ai-btn"
             onClick={onOpenAiMatcher || (() => navigate('/ai-matcher'))}
             onMouseEnter={() => preloadRoute('/ai-matcher')}
-            title="AI Specialist Matcher"
+            title="CORA AI Specialist Matcher"
           >
-            <Sparkles size={16} />
+            <CoraIcon size={20} radius="6px" />
             <span className="desktop-only-text">AI Matcher</span>
           </button>
 

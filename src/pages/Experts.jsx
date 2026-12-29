@@ -5,6 +5,7 @@ import { Search, SlidersHorizontal, Star, Heart, Users, Sparkles, MapPin } from 
 import { PageContainer } from '../components/common/PageContainer';
 import { Avatar } from '../components/common/Avatar';
 import { StyleCornerLoader } from '../components/common/StyleCornerLoader';
+import { CoraIcon } from '../components/common/CoraIcon';
 import { preloadRoute } from '../App';
 import { api } from '../services/api';
 import { getFavorites, toggleFavorite as toggleFavUtil, subscribeToFavorites } from '../utils/favorites';
@@ -204,11 +205,11 @@ export const Experts = () => {
               display: 'flex', alignItems: 'center', gap: '0.4rem',
               background: 'linear-gradient(135deg, rgba(245,185,66,0.18), rgba(245,185,66,0.06))',
               border: '1.5px solid rgba(245,185,66,0.45)', borderRadius: '50px',
-              padding: '0.45rem 0.85rem', color: '#f5b942', fontFamily: 'Plus Jakarta Sans',
+              padding: '0.42rem 0.85rem', color: '#f5b942', fontFamily: 'Plus Jakarta Sans',
               fontSize: '0.76rem', fontWeight: 800, cursor: 'pointer', minHeight: '40px',
             }}
           >
-            <Sparkles size={14} /><span>AI Match</span>
+            <CoraIcon size={20} radius="6px" /><span>AI Match</span>
           </button>
         </div>
 

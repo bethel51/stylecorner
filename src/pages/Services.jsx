@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import { PageContainer } from '../components/common/PageContainer';
 import { StyleCornerLoadingOverlay } from '../components/common/StyleCornerLoader';
+import { CoraIcon } from '../components/common/CoraIcon';
 import { preloadRoute } from '../App';
 import { useTheme } from '../context/ThemeContext';
 
@@ -142,17 +143,17 @@ export const Services = () => {
           </div>
           <button
             type="button"
-            onClick={() => navigateWithLoader('/ai-matcher', 'Launching AI Style Matcher...')}
+            onClick={() => navigateWithLoader('/ai-matcher', 'Launching CORA AI Matcher...')}
             onMouseEnter={() => preloadRoute('/ai-matcher')}
             style={{
-              display: 'flex', alignItems: 'center', gap: '0.4rem',
+              display: 'flex', alignItems: 'center', gap: '0.45rem',
               background: 'linear-gradient(135deg, rgba(245,185,66,0.18), rgba(245,185,66,0.06))',
               border: '1.5px solid rgba(245,185,66,0.45)', borderRadius: '50px',
-              padding: '0.5rem 0.95rem', color: isDark ? '#f5b942' : '#b45309', fontFamily: 'Plus Jakarta Sans',
+              padding: '0.45rem 0.9rem', color: isDark ? '#f5b942' : '#b45309', fontFamily: 'Plus Jakarta Sans',
               fontSize: '0.78rem', fontWeight: 800, cursor: 'pointer', minHeight: '44px', touchAction: 'manipulation',
             }}
           >
-            <Sparkles size={15} /><span>AI Matcher</span>
+            <CoraIcon size={22} radius="7px" /><span>AI Matcher</span>
           </button>
         </div>
 
@@ -160,8 +161,8 @@ export const Services = () => {
         <div
           role="button"
           tabIndex={0}
-          onClick={() => navigateWithLoader('/ai-matcher', 'Launching AI Style Matcher...')}
-          onKeyDown={(e) => e.key === 'Enter' && navigateWithLoader('/ai-matcher', 'Launching AI Style Matcher...')}
+          onClick={() => navigateWithLoader('/ai-matcher', 'Launching CORA AI Matcher...')}
+          onKeyDown={(e) => e.key === 'Enter' && navigateWithLoader('/ai-matcher', 'Launching CORA AI Matcher...')}
           onMouseEnter={() => preloadRoute('/ai-matcher')}
           style={{
             background: isDark
@@ -174,9 +175,7 @@ export const Services = () => {
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem' }}>
-            <div style={{ width: '42px', height: '42px', borderRadius: '12px', background: 'rgba(245,185,66,0.2)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#f5b942', flexShrink: 0 }}>
-              <Sparkles size={22} />
-            </div>
+            <CoraIcon size={44} radius="13px" border="1.5px solid rgba(245, 185, 66, 0.55)" />
             <div>
               <h4 style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '0.94rem', fontWeight: 800, color: textPrimary, margin: '0 0 0.2rem' }}>
                 Need Personalized Recommendations?

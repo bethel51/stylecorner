@@ -2,7 +2,6 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { SEOHead } from '../components/common/SEOHead';
 import {
-  Sparkles,
   ArrowRight,
   ArrowLeft,
   Star,
@@ -22,10 +21,15 @@ import {
   Crown,
   Feather,
   Wand2,
+  Lock,
+  Wallet,
+  CreditCard,
+  CheckCircle2,
 } from 'lucide-react';
 import { PageContainer } from '../components/common/PageContainer';
 import { Avatar } from '../components/common/Avatar';
-import { StyleCornerLoader } from '../components/common/StyleCornerLoader';
+import { StyleCornerLoader, StyleCornerLoadingOverlay } from '../components/common/StyleCornerLoader';
+import { CoraIcon } from '../components/common/CoraIcon';
 import { api } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
@@ -134,18 +138,154 @@ const isStrictlyActivatedExpert = (spec) => {
   return isExpertRole && isNotCustomer && isActivated && isVerified && activationPaidEnough;
 };
 
+const ASSISTANT_PRICE_NGN = 5200;
+
 export const AiStylistFinder = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const { showToast } = useAuth();
+  const { user, isAuthenticated, updateUser, showToast } = useAuth();
   const { isDark } = useTheme();
+
+  // Joint CORA + AI Matcher 30-day subscription state
+  const [subStatus, setSubStatus] = useState(() => {
+    const sub = user?.assistantSubscription || {};
+    const expMs = sub.expiresAt ? new Date(sub.expiresAt).getTime() : 0;
+    const active = Boolean(sub.active && expMs > Date.now());
+    const wasPrev = Boolean(sub.startedAt || sub.expiresAt || sub.deactivatedAt || sub.lastReference);
+    return {
+      active,
+      expired: !active && wasPrev,
+      priceNgn: ASSISTANT_PRICE_NGN,
+      expiresAt: sub.expiresAt || null,
+      daysRemaining: active ? Math.max(1, Math.ceil((expMs - Date.now()) / (1000 * 60 * 60 * 24))) : 0,
+    };
+  });
+  const [checkingSub, setCheckingSub] = useState(Boolean(isAuthenticated));
+  const [subscribing, setSubscribing] = useState(false);
+  const [unlockOverlay, setUnlockOverlay] = useState(false);
+
+  const syncSubscription = React.useCallback(async () => {
+    if (!isAuthenticated) {
+      setSubStatus((prev) => ({ ...prev, active: false, daysRemaining: 0 }));
+      setCheckingSub(false);
+      return;
+    }
+    try {
+      const data = await api.getAssistantStatus();
+      if (data) {
+        setSubStatus(data);
+        if (user && user.assistantSubscription?.active !== data.active) {
+          updateUser?.({
+            ...user,
+            assistantSubscription: {
+              ...(user.assistantSubscription || {}),
+              active: data.active,
+              expiresAt: data.expiresAt,
+              deactivatedAt: data.deactivatedAt,
+            },
+          });
+        }
+      }
+    } catch (_) {
+      // keep local state silently
+    } finally {
+      setCheckingSub(false);
+    }
+  }, [isAuthenticated, user, updateUser]);
+
+  useEffect(() => {
+    syncSubscription();
+  }, [isAuthenticated]);
+
+  // Immediate deactivation watch when 30 days end
+  useEffect(() => {
+    if (!subStatus.active || !subStatus.expiresAt) return undefined;
+    const remainingMs = new Date(subStatus.expiresAt).getTime() - Date.now();
+    if (remainingMs <= 0) {
+      setSubStatus((prev) => ({ ...prev, active: false, expired: true, daysRemaining: 0 }));
+      return undefined;
+    }
+    const timer = window.setTimeout(() => {
+      syncSubscription();
+    }, Math.min(remainingMs + 1000, 6 * 60 * 60 * 1000));
+    return () => window.clearTimeout(timer);
+  }, [subStatus.active, subStatus.expiresAt, syncSubscription]);
+
+  const availableWallet = Number(user?.walletBalance ?? 0);
+  const canPayWallet = availableWallet >= ASSISTANT_PRICE_NGN;
+
+  const activateWithPaystack = async () => {
+    if (subscribing) return;
+    setSubscribing(true);
+    try {
+      const config = await api.getPaystackConfig();
+      const pKey = config.publicKey;
+      if (!window.PaystackPop || !pKey) {
+        showToast?.('Paystack checkout is loading. Please try again in a moment.', 'error');
+        setSubscribing(false);
+        return;
+      }
+      const handler = window.PaystackPop.setup({
+        key: pKey,
+        email: user?.email || 'member@stylecorner.world',
+        amount: ASSISTANT_PRICE_NGN * 100,
+        currency: 'NGN',
+        ref: `CORA5200-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+        metadata: {
+          plan: 'monthly_5200_ngn',
+          price_ngn: ASSISTANT_PRICE_NGN,
+          source: 'ai_matcher',
+        },
+        callback: (response) => {
+          (async () => {
+            try {
+              setUnlockOverlay(true);
+              const res = await api.subscribeAssistant(response.reference, 'paystack');
+              if (res?.status) setSubStatus(res.status);
+              if (res?.user && updateUser) updateUser(res.user);
+              await new Promise((r) => setTimeout(r, 1300));
+              showToast?.('CORA + AI Matcher unlocked for 30 days (₦5,200/mo)!', 'success');
+            } catch (err) {
+              showToast?.(err.message || 'Could not verify CORA subscription payment.', 'error');
+            } finally {
+              setUnlockOverlay(false);
+              setSubscribing(false);
+            }
+          })();
+        },
+        onClose: () => setSubscribing(false),
+      });
+      handler.openIframe();
+    } catch (err) {
+      showToast?.(err.message || 'Could not launch Paystack checkout.', 'error');
+      setSubscribing(false);
+    }
+  };
+
+  const activateWithWallet = async () => {
+    if (subscribing) return;
+    setSubscribing(true);
+    try {
+      setUnlockOverlay(true);
+      const res = await api.subscribeAssistant('', 'wallet');
+      if (res?.status) setSubStatus(res.status);
+      if (res?.user && updateUser) updateUser(res.user);
+      await new Promise((r) => setTimeout(r, 1300));
+      showToast?.('CORA + AI Matcher unlocked via Wallet (₦5,200) for 30 days!', 'success');
+    } catch (err) {
+      showToast?.(err.message || 'Could not activate from wallet.', 'error');
+    } finally {
+      setUnlockOverlay(false);
+      setSubscribing(false);
+    }
+  };
 
   // Simulation stages: 'q1' | 'q2' | 'q3' | 'simulating' | 'results'
   const [stage, setStage] = useState('q1');
   const [selectedService, setSelectedService] = useState(null);
   const [selectedLevel, setSelectedLevel] = useState(null);
   const [serviceMode, setServiceMode] = useState('salon');
-  const [selectedState, setSelectedState] = useState('');
+  const [selectedState, setSelectedState] = useState(user?.coraPreferences?.preferredArea || user?.state || '');
   const [selectedLocation, setSelectedLocation] = useState('');
   const [customNote, setCustomNote] = useState(searchParams.get('q') || '');
 
@@ -265,6 +405,10 @@ export const AiStylistFinder = () => {
   };
 
   const runMatchSimulation = async () => {
+    if (!isAuthenticated || !subStatus.active) {
+      showToast?.('Please activate your CORA + AI Matcher plan (₦5,200/mo) to run matches.', 'info');
+      return;
+    }
     if (!selectedService || !selectedLevel) {
       setStage('q1');
       return;
@@ -294,14 +438,34 @@ export const AiStylistFinder = () => {
         .filter(Boolean)
         .join(' · ');
 
+      let subscriptionError = null;
       const [aiData, allUsers] = await Promise.all([
-        api.matchAiSpecialist(queryPayload, selectedService.craftName, selectedLevel.label, {
-          state: cleanState,
-          location: [cleanArea, cleanState].filter(Boolean).join(', '),
-          address: cleanArea,
-        }).catch(() => null),
+        api
+          .matchAiSpecialist(queryPayload, selectedService.craftName, selectedLevel.label, {
+            state: cleanState,
+            location: [cleanArea, cleanState].filter(Boolean).join(', '),
+            address: cleanArea,
+          })
+          .catch((err) => {
+            if (err?.subscriptionRequired || err?.status === 403 || err?.status === 401) {
+              subscriptionError = err;
+            }
+            return null;
+          }),
         api.getSpecialists().catch(() => []),
       ]);
+
+      if (subscriptionError) {
+        clearInterval(stepInterval);
+        if (subscriptionError.assistantStatus) {
+          setSubStatus(subscriptionError.assistantStatus);
+        } else {
+          setSubStatus((prev) => ({ ...prev, active: false, expired: true }));
+        }
+        showToast?.(subscriptionError.message || 'CORA subscription required for AI Matcher.', 'error');
+        setStage('q1');
+        return;
+      }
 
       // Smooth 1.7-second (1700ms) simulation duration (1.6s–2.0s window)
       const elapsed = Date.now() - simStartTime;
@@ -455,34 +619,47 @@ export const AiStylistFinder = () => {
             boxShadow: isDark ? '0 10px 28px rgba(0,0,0,0.35)' : '0 4px 18px rgba(15,23,42,0.06)',
           }}
         >
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.75rem', marginBottom: '0.75rem' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
-              <div
-                style={{
-                  width: '40px',
-                  height: '40px',
-                  borderRadius: '13px',
-                  background: 'linear-gradient(135deg, #f5b942 0%, #e0a32d 100%)',
-                  color: '#0c0e14',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  flexShrink: 0,
-                  boxShadow: '0 4px 12px rgba(245, 185, 66, 0.3)',
-                }}
-              >
-                <Sparkles size={20} />
-              </div>
-              <div>
-                <div style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '0.96rem', fontWeight: 900, color: c.textPrimary }}>
-                  AI Concierge Matcher
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.75rem', marginBottom: '0.75rem', flexWrap: 'wrap' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', minWidth: 0 }}>
+              <CoraIcon
+                size={42}
+                radius="13px"
+                border="1.5px solid rgba(245, 185, 66, 0.6)"
+                style={{ boxShadow: '0 4px 12px rgba(245, 185, 66, 0.28)' }}
+              />
+              <div style={{ minWidth: 0 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap' }}>
+                  <span style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '0.96rem', fontWeight: 900, color: c.textPrimary }}>
+                    CORA AI Concierge Matcher
+                  </span>
+                  {subStatus.active && (
+                    <span
+                      style={{
+                        fontSize: '0.62rem',
+                        fontWeight: 800,
+                        padding: '2px 7px',
+                        borderRadius: '999px',
+                        background: 'rgba(16,185,129,0.14)',
+                        color: isDark ? '#34d399' : '#047857',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '3px',
+                        whiteSpace: 'nowrap',
+                      }}
+                    >
+                      <CheckCircle2 size={10} />
+                      {subStatus.daysRemaining}d left
+                    </span>
+                  )}
                 </div>
                 <div style={{ fontSize: '0.72rem', color: c.textSecondary, fontWeight: 600 }}>
-                  {stage === 'simulating'
-                    ? 'Matching activated specialists…'
-                    : stage === 'results'
-                      ? 'Activated Match Ready'
-                      : `Question ${stepNumber} of 3 · ₦3,000-Activated Experts Only`}
+                  {!isAuthenticated || !subStatus.active
+                    ? 'Included in CORA ₦5,200/mo Plan · Auto-pauses after 30 days'
+                    : stage === 'simulating'
+                      ? 'CORA is matching activated specialists…'
+                      : stage === 'results'
+                        ? 'CORA Activated Match Ready'
+                        : `Question ${stepNumber} of 3 · ₦3,000-Activated Experts Only`}
                 </div>
               </div>
             </div>
@@ -575,6 +752,188 @@ export const AiStylistFinder = () => {
           )}
         </div>
 
+        {/* ══════════════════════════════════════════════
+            SUBSCRIPTION GATE: CORA + AI MATCHER (₦5,200/mo)
+        ══════════════════════════════════════════════ */}
+        {checkingSub ? (
+          <div
+            style={{
+              background: c.cardBg,
+              border: `1px solid ${c.cardBorder}`,
+              borderRadius: '22px',
+              padding: '2rem 1rem',
+            }}
+          >
+            <StyleCornerLoader size="md" label="StyleCorner" sublabel="Verifying CORA + AI Matcher Pass..." inline />
+          </div>
+        ) : !isAuthenticated || !subStatus.active ? (
+          <div
+            style={{
+              background: c.cardBg,
+              border: subStatus.expired ? '1.5px solid rgba(239,68,68,0.4)' : `1.5px solid rgba(245,185,66,0.4)`,
+              borderRadius: '24px',
+              padding: '1.5rem 1.25rem',
+              animation: 'scAiFadeSlide 0.25s ease',
+              boxShadow: isDark ? '0 14px 36px rgba(0,0,0,0.4)' : '0 8px 26px rgba(15,23,42,0.06)',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '1rem',
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem' }}>
+              <CoraIcon size={54} radius="16px" border="2px solid rgba(245,185,66,0.6)" />
+              <div style={{ minWidth: 0, flex: 1 }}>
+                <span
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '0.28rem',
+                    fontSize: '0.66rem',
+                    fontWeight: 800,
+                    padding: '3px 9px',
+                    borderRadius: '999px',
+                    background: subStatus.expired ? 'rgba(239,68,68,0.14)' : c.goldSoft,
+                    color: subStatus.expired ? '#ef4444' : c.goldText,
+                    textTransform: 'uppercase',
+                    letterSpacing: '0.06em',
+                    marginBottom: '0.3rem',
+                  }}
+                >
+                  <Lock size={11} />
+                  {subStatus.expired ? '30-Day Plan Expired' : 'CORA + AI Matcher Pass'}
+                </span>
+                <h2 style={{ margin: 0, fontFamily: 'Plus Jakarta Sans', fontSize: '1.12rem', fontWeight: 900, color: c.textPrimary, lineHeight: 1.25 }}>
+                  {subStatus.expired
+                    ? 'Your 30-day CORA & AI Matcher plan has ended'
+                    : 'Unlock CORA Concierge + AI Specialist Matcher'}
+                </h2>
+              </div>
+            </div>
+
+            <p style={{ margin: 0, fontSize: '0.82rem', color: c.textSecondary, lineHeight: 1.5 }}>
+              {subStatus.expired
+                ? 'CORA & AI Specialist Matcher automatically pause after 30 days until renewed. Renew for ₦5,200/month to re-activate smart specialist matching, preference memory & CORA Chat together.'
+                : 'AI Specialist Matcher works directly inside your CORA ₦5,200/mo plan — unlock precision craft & location matching, real-rating rankings, preference memory, and full CORA Concierge Chat for 30 days.'}
+            </p>
+
+            <div
+              style={{
+                background: c.innerBg,
+                border: `1px solid ${c.cardBorder}`,
+                borderRadius: '16px',
+                padding: '0.85rem 0.95rem',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '0.42rem',
+              }}
+            >
+              {[
+                'Full 30-day access to BOTH AI Specialist Matcher & CORA Chat',
+                'Matches verified ₦3,000-activated pros using your area & preferences',
+                'Auto-deactivates cleanly after 30 days unless you renew (₦5,200/mo)',
+              ].map((line) => (
+                <div key={line} style={{ display: 'flex', alignItems: 'flex-start', gap: '0.45rem', fontSize: '0.76rem', color: c.textSecondary, lineHeight: 1.4 }}>
+                  <CheckCircle2 size={14} color={c.gold} style={{ flexShrink: 0, marginTop: '2px' }} />
+                  <span>{line}</span>
+                </div>
+              ))}
+            </div>
+
+            {!isAuthenticated ? (
+              <button
+                type="button"
+                onClick={() => navigate('/login?redirect=/ai-matcher')}
+                style={{
+                  minHeight: '46px',
+                  width: '100%',
+                  borderRadius: '14px',
+                  border: 'none',
+                  background: 'linear-gradient(135deg, #f5b942 0%, #d99b1e 100%)',
+                  color: '#0f172a',
+                  fontFamily: 'Plus Jakarta Sans',
+                  fontWeight: 900,
+                  fontSize: '0.88rem',
+                  cursor: 'pointer',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: '0.45rem',
+                  touchAction: 'manipulation',
+                }}
+              >
+                <Lock size={15} />
+                <span>Sign In to Subscribe (₦5,200/mo)</span>
+              </button>
+            ) : (
+              <div style={{ display: 'flex', gap: '0.55rem', flexWrap: 'wrap' }}>
+                {canPayWallet && (
+                  <button
+                    type="button"
+                    disabled={subscribing}
+                    onClick={activateWithWallet}
+                    style={{
+                      flex: '1 1 170px',
+                      minHeight: '46px',
+                      padding: '0.65rem 1rem',
+                      borderRadius: '14px',
+                      border: '1px solid rgba(245,185,66,0.5)',
+                      background: c.goldSoft,
+                      color: c.textPrimary,
+                      fontFamily: 'Plus Jakarta Sans',
+                      fontWeight: 800,
+                      fontSize: '0.82rem',
+                      cursor: subscribing ? 'wait' : 'pointer',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      gap: '0.4rem',
+                      touchAction: 'manipulation',
+                    }}
+                  >
+                    <Wallet size={15} color={c.gold} />
+                    <span>Pay via Wallet (₦{availableWallet.toLocaleString()})</span>
+                  </button>
+                )}
+
+                <button
+                  type="button"
+                  disabled={subscribing}
+                  onClick={activateWithPaystack}
+                  style={{
+                    flex: '1 1 185px',
+                    minHeight: '46px',
+                    padding: '0.65rem 1.05rem',
+                    borderRadius: '14px',
+                    border: 'none',
+                    background: subStatus.expired
+                      ? 'linear-gradient(135deg, #ef4444 0%, #dc2626 100%)'
+                      : 'linear-gradient(135deg, #f5b942 0%, #d99b1e 100%)',
+                    color: subStatus.expired ? '#ffffff' : '#0f172a',
+                    fontFamily: 'Plus Jakarta Sans',
+                    fontWeight: 900,
+                    fontSize: '0.84rem',
+                    cursor: subscribing ? 'wait' : 'pointer',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: '0.42rem',
+                    touchAction: 'manipulation',
+                  }}
+                >
+                  <CreditCard size={15} />
+                  <span>
+                    {subscribing
+                      ? 'Activating...'
+                      : subStatus.expired
+                        ? 'Renew via Paystack (₦5,200)'
+                        : 'Unlock via Paystack (₦5,200/mo)'}
+                  </span>
+                </button>
+              </div>
+            )}
+          </div>
+        ) : (
+          <>
         {/* ══════════════════════════════════════════════
             QUESTION 1: WHICH SERVICE DO YOU WANT?
         ══════════════════════════════════════════════ */}
@@ -945,7 +1304,7 @@ export const AiStylistFinder = () => {
                 boxShadow: '0 10px 26px rgba(245, 185, 66, 0.34)',
               }}
             >
-              <Sparkles size={18} />
+              <CoraIcon size={20} radius="6px" />
               <span>Find Activated {selectedService.label} Experts</span>
               <ArrowRight size={18} />
             </button>
@@ -1003,8 +1362,8 @@ export const AiStylistFinder = () => {
         {stage === 'results' && matchResult?.primary && (
           <div style={{ animation: 'scAiFadeSlide 0.25s ease' }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.9rem', gap: '0.5rem', flexWrap: 'wrap' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
-                <Sparkles size={18} color={c.gold} />
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                <CoraIcon size={24} radius="8px" />
                 <h2 style={{ fontFamily: 'Plus Jakarta Sans', fontSize: '1.18rem', fontWeight: 900, color: c.textPrimary, margin: 0 }}>
                   Matched {selectedService?.label} Expert
                 </h2>
@@ -1119,8 +1478,8 @@ export const AiStylistFinder = () => {
                   marginBottom: '1rem',
                 }}
               >
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.3rem', color: c.goldText, fontSize: '0.68rem', fontFamily: 'Plus Jakarta Sans', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: '0.25rem' }}>
-                  <Sparkles size={11} /> AI Concierge Selection · {selectedLevel?.label}
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', color: c.goldText, fontSize: '0.68rem', fontFamily: 'Plus Jakarta Sans', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: '0.28rem' }}>
+                  <CoraIcon size={15} radius="4px" /> CORA AI Concierge Selection · {selectedLevel?.label}
                 </div>
                 <p style={{ margin: 0, fontSize: '0.79rem', color: c.textSecondary, lineHeight: 1.5 }}>
                   {matchResult.primary.rationale}
@@ -1376,7 +1735,15 @@ export const AiStylistFinder = () => {
             </div>
           </div>
         )}
+          </>
+        )}
       </div>
+      <StyleCornerLoadingOverlay
+        visible={unlockOverlay}
+        label="StyleCorner"
+        sublabel="Activating CORA + AI Matcher..."
+        durationMs={1300}
+      />
     </PageContainer>
   );
 };
