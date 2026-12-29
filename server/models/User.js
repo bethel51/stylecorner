@@ -101,4 +101,8 @@ const userSchema = new mongoose.Schema({
   createdAt: { type: Date, default: Date.now }
 });
 
+userSchema.index({ role: 1, isVerified: 1, isActivated: 1, createdAt: -1 });
+userSchema.index({ referralCode: 1 });
+userSchema.index({ 'assistantSubscription.active': 1, 'assistantSubscription.expiresAt': 1 });
+
 module.exports = mongoose.model('User', userSchema);

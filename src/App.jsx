@@ -23,10 +23,12 @@ const routeLoaders = {
   '/store': () => import('./pages/Store'),
   '/food-menu': () => import('./pages/FoodMenu'),
   '/vendors': () => import('./pages/VendorsMarketplace'),
+  '/vendor': () => import('./pages/VendorProfileMenuPage'),
   '/vendor-dashboard': () => import('./pages/VendorDashboard'),
   '/vendor-dashboard/product': () => import('./pages/VendorProductFormPage'),
   '/food-dashboard': () => import('./pages/FoodVendorDashboard'),
   '/food-dashboard/item': () => import('./pages/FoodVendorItemFormPage'),
+  '/product': () => import('./pages/ProductDetail'),
   '/cart': () => import('./pages/Cart'),
   '/booking': () => import('./pages/Booking'),
   '/my-bookings': () => import('./pages/MyBookings'),
@@ -73,7 +75,14 @@ const routeLoaders = {
 export const preloadRoute = (path) => {
   if (!path) return;
   const basePath = path.split('?')[0].split('#')[0];
-  const loader = routeLoaders[basePath];
+  let loader = routeLoaders[basePath];
+  if (!loader) {
+    if (basePath.startsWith('/vendor/')) loader = routeLoaders['/vendor'];
+    else if (basePath.startsWith('/product/')) loader = routeLoaders['/product'];
+    else if (basePath.startsWith('/order-tracking/')) loader = routeLoaders['/order-tracking'];
+    else if (basePath.startsWith('/vendor-dashboard/product/')) loader = routeLoaders['/vendor-dashboard/product'];
+    else if (basePath.startsWith('/food-dashboard/item/')) loader = routeLoaders['/food-dashboard/item'];
+  }
   if (loader) {
     loader().catch(() => {});
   }
@@ -187,11 +196,17 @@ const PageTransition = ({ children }) => {
 PageTransition._lastIdx = undefined;
 
 export const App = () => {
-  // Warm core tab chunks in background after initial paint so navigation feels instant
+  // Warm core tab chunks when browser is idle (skipping when user enabled Data Saver)
   useEffect(() => {
-    const timer = setTimeout(() => {
-      ['/customer-dashboard', '/services', '/store', '/booking', '/profile', '/experts', '/my-bookings'].forEach(preloadRoute);
-    }, 1200);
+    if (navigator?.connection?.saveData) return;
+    const warm = () => {
+      ['/customer-dashboard', '/services', '/store', '/booking', '/experts', '/vendors', '/food-menu'].forEach(preloadRoute);
+    };
+    if (typeof window !== 'undefined' && 'requestIdleCallback' in window) {
+      const idleId = window.requestIdleCallback(warm, { timeout: 2000 });
+      return () => window.cancelIdleCallback(idleId);
+    }
+    const timer = setTimeout(warm, 1400);
     return () => clearTimeout(timer);
   }, []);
 

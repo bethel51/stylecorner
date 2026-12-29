@@ -11,4 +11,7 @@ const reviewSchema = new mongoose.Schema({
   createdAt: { type: Date, default: Date.now }
 });
 
+reviewSchema.index({ stylistName: 1, createdAt: -1 });
+reviewSchema.index({ bookingId: 1 });
+
 module.exports = mongoose.model('Review', reviewSchema);

@@ -44,4 +44,9 @@ const bookingSchema = new mongoose.Schema({
   ]
 });
 
+bookingSchema.index({ clientEmail: 1, createdAt: -1 });
+bookingSchema.index({ stylistId: 1, date: 1, status: 1 });
+bookingSchema.index({ stylistEmail: 1, createdAt: -1 });
+bookingSchema.index({ paymentStatus: 1, createdAt: -1 });
+
 module.exports = mongoose.model('Booking', bookingSchema);

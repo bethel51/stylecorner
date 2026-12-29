@@ -52,5 +52,10 @@ const orderSchema = new mongoose.Schema({
   createdAt: { type: Date, default: Date.now }
 });
 
+orderSchema.index({ email: 1, createdAt: -1 });
+orderSchema.index({ vendorId: 1, orderChannel: 1, sellerType: 1, createdAt: -1 });
+orderSchema.index({ paymentStatus: 1, createdAt: -1 });
+orderSchema.index({ trackingNumber: 1 });
+
 module.exports = mongoose.model('Order', orderSchema);
 

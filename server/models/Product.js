@@ -19,4 +19,7 @@ const productSchema = new mongoose.Schema({
   createdAt: { type: Date, default: Date.now }
 });
 
+productSchema.index({ sellerType: 1, vendorId: 1, createdAt: -1 });
+productSchema.index({ category: 1, createdAt: -1 });
+
 module.exports = mongoose.model('Product', productSchema);

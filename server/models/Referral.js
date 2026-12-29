@@ -11,4 +11,7 @@ const referralSchema = new mongoose.Schema({
   createdAt: { type: Date, default: Date.now }
 });
 
+referralSchema.index({ referrer: 1, createdAt: -1 });
+referralSchema.index({ referee: 1 });
+
 module.exports = mongoose.model('Referral', referralSchema);

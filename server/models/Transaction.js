@@ -47,4 +47,7 @@ const transactionSchema = new mongoose.Schema({
   createdAt: { type: Date, default: Date.now },
 });
 
+transactionSchema.index({ userId: 1, createdAt: -1 });
+transactionSchema.index({ reference: 1 });
+
 module.exports = mongoose.model('Transaction', transactionSchema);

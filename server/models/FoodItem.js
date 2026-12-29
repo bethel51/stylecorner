@@ -16,4 +16,7 @@ const foodItemSchema = new mongoose.Schema({
   createdAt: { type: Date, default: Date.now }
 });
 
+foodItemSchema.index({ vendorId: 1, createdAt: -1 });
+foodItemSchema.index({ isAvailable: 1, createdAt: -1 });
+
 module.exports = mongoose.model('FoodItem', foodItemSchema);

@@ -48,6 +48,52 @@ const cacheTime = {
   products: 0,
 };
 
+// Generic in-memory TTL cache + in-flight request deduplication for hot read endpoints
+const apiReadCache = new Map(); // key -> { data, time }
+const apiInFlight = new Map(); // key -> Promise
+
+const dedupeWithCache = async (key, ttlMs, fetcher, { forceRefresh = false } = {}) => {
+  const now = Date.now();
+  if (!forceRefresh) {
+    const cached = apiReadCache.get(key);
+    if (cached && now - cached.time < ttlMs) {
+      return cached.data;
+    }
+    if (apiInFlight.has(key)) {
+      return apiInFlight.get(key);
+    }
+  }
+
+  const promise = Promise.resolve()
+    .then(fetcher)
+    .then((result) => {
+      apiReadCache.set(key, { data: result, time: Date.now() });
+      return result;
+    })
+    .finally(() => {
+      apiInFlight.delete(key);
+    });
+
+  apiInFlight.set(key, promise);
+  return promise;
+};
+
+const invalidatePublicCaches = (...prefixes) => {
+  cache.specialists = null;
+  cacheTime.specialists = 0;
+  cache.products = null;
+  cacheTime.products = 0;
+  if (prefixes.length === 0) {
+    apiReadCache.clear();
+    return;
+  }
+  for (const key of apiReadCache.keys()) {
+    if (prefixes.some((p) => key === p || key.startsWith(`${p}:`))) {
+      apiReadCache.delete(key);
+    }
+  }
+};
+
 export const api = {
   // Authentication
   register: async (userData) => {
@@ -155,8 +201,7 @@ export const api = {
     });
     const data = await safeJson(res);
     if (!res.ok) throw new Error(data?.error || 'Failed to update profile');
-    cache.specialists = null;
-    cacheTime.specialists = 0;
+    invalidatePublicCaches('specialists', 'gallery', 'vendors', 'vendor');
     return data;
   },
 
@@ -178,8 +223,7 @@ export const api = {
     });
     const data = await safeJson(res);
     if (!res.ok) throw new Error(data?.error || 'Failed to add portfolio sample');
-    cache.specialists = null;
-    cacheTime.specialists = 0;
+    invalidatePublicCaches('specialists', 'gallery');
     return data;
   },
 
@@ -190,8 +234,7 @@ export const api = {
     });
     const data = await safeJson(res);
     if (!res.ok) throw new Error(data?.error || 'Failed to delete portfolio sample');
-    cache.specialists = null;
-    cacheTime.specialists = 0;
+    invalidatePublicCaches('specialists', 'gallery');
     return data;
   },
 
@@ -232,73 +275,91 @@ export const api = {
     return data;
   },
 
-  // Specialists & AI Matcher (Cached for instant navigation)
-  getSpecialists: async () => {
-    if (cache.specialists && (Date.now() - cacheTime.specialists < 15000)) {
-      return cache.specialists;
-    }
+  // Specialists & AI Matcher (Deduplicated & Cached for instant navigation)
+  getSpecialists: async (options = {}) => {
     try {
-      const res = await fetchWithTimeout(`${API_BASE}/specialists`);
-      const data = await safeJson(res);
-      if (!res.ok) throw new Error(data?.error || 'Failed to fetch specialists');
-      if (Array.isArray(data)) {
-        cache.specialists = data;
-        cacheTime.specialists = Date.now();
-      }
-      return data || [];
+      const data = await dedupeWithCache(
+        'specialists',
+        20000,
+        async () => {
+          const res = await fetchWithTimeout(`${API_BASE}/specialists`);
+          const json = await safeJson(res);
+          if (!res.ok) throw new Error(json?.error || 'Failed to fetch specialists');
+          const list = Array.isArray(json) ? json : [];
+          cache.specialists = list;
+          cacheTime.specialists = Date.now();
+          if (list.length > 0) {
+            try { localStorage.setItem('cached_specialists_offline', JSON.stringify(list)); } catch {}
+          }
+          return list;
+        },
+        options
+      );
+      return data;
     } catch (err) {
       if (cache.specialists) return cache.specialists;
+      try {
+        const saved = localStorage.getItem('cached_specialists_offline');
+        if (saved) return JSON.parse(saved);
+      } catch {}
       throw err;
     }
   },
 
   // Public Lookbook / Gallery Feed (authentic uploads from verified experts)
-  getGalleryItems: async () => {
-    try {
-      const res = await fetchWithTimeout(`${API_BASE}/gallery`);
-      const data = await safeJson(res);
-      if (res.ok && Array.isArray(data)) return data;
-    } catch (e) {
-      console.warn('Direct gallery API fetch notice:', e.message);
-    }
-    // Fallback: extract from specialists endpoint
-    try {
-      const specialists = await api.getSpecialists();
-      const items = [];
-      if (Array.isArray(specialists)) {
-        specialists.forEach((spec) => {
-          if (spec.isVerified && Array.isArray(spec.portfolio)) {
-            const specName = spec.name || `${spec.firstname || ''} ${spec.lastname || ''}`.trim() || 'Verified Specialist';
-            const loc = spec.businessAddress || spec.address || spec.location || [spec.lga, spec.state].filter(Boolean).join(', ') || 'Verified Studio';
-            spec.portfolio.forEach((p, idx) => {
-              if (p && p.imageUrl) {
-                items.push({
-                  id: p._id ? p._id.toString() : `${spec._id}-${idx}`,
-                  expertId: spec._id,
-                  stylist: specName,
-                  expertAvatar: spec.avatarUrl || spec.profileImage || '',
-                  studio: spec.businessAddress || `${specName}'s Studio`,
-                  location: loc,
-                  category: p.service || 'General',
-                  title: p.title || `${p.service || 'Look'} by ${specName}`,
-                  desc: p.description || p.clientNote || '',
-                  duration: p.duration || 'Flexible',
-                  price: p.price ? Number(String(p.price).replace(/[^0-9]/g, '')) || 0 : 0,
-                  displayPrice: p.price ? String(p.price) : '',
-                  image: p.imageUrl,
-                  rating: spec.rating || 5.0,
-                  reviewCount: Array.isArray(spec.reviews) ? spec.reviews.length : 0,
-                  createdAt: p.createdAt || new Date(),
+  getGalleryItems: async (options = {}) => {
+    return dedupeWithCache(
+      'gallery',
+      20000,
+      async () => {
+        try {
+          const res = await fetchWithTimeout(`${API_BASE}/gallery`);
+          const data = await safeJson(res);
+          if (res.ok && Array.isArray(data)) return data;
+        } catch (e) {
+          console.warn('Direct gallery API fetch notice:', e.message);
+        }
+        // Fallback: extract from specialists endpoint
+        try {
+          const specialists = await api.getSpecialists(options);
+          const items = [];
+          if (Array.isArray(specialists)) {
+            specialists.forEach((spec) => {
+              if (spec.isVerified && Array.isArray(spec.portfolio)) {
+                const specName = spec.name || `${spec.firstname || ''} ${spec.lastname || ''}`.trim() || 'Verified Specialist';
+                const loc = spec.businessAddress || spec.address || spec.location || [spec.lga, spec.state].filter(Boolean).join(', ') || 'Verified Studio';
+                spec.portfolio.forEach((p, idx) => {
+                  if (p && p.imageUrl) {
+                    items.push({
+                      id: p._id ? p._id.toString() : `${spec._id}-${idx}`,
+                      expertId: spec._id,
+                      stylist: specName,
+                      expertAvatar: spec.avatarUrl || spec.profileImage || '',
+                      studio: spec.businessAddress || `${specName}'s Studio`,
+                      location: loc,
+                      category: p.service || 'General',
+                      title: p.title || `${p.service || 'Look'} by ${specName}`,
+                      desc: p.description || p.clientNote || '',
+                      duration: p.duration || 'Flexible',
+                      price: p.price ? Number(String(p.price).replace(/[^0-9]/g, '')) || 0 : 0,
+                      displayPrice: p.price ? String(p.price) : '',
+                      image: p.imageUrl,
+                      rating: spec.rating || 5.0,
+                      reviewCount: Array.isArray(spec.reviews) ? spec.reviews.length : 0,
+                      createdAt: p.createdAt || new Date(),
+                    });
+                  }
                 });
               }
             });
           }
-        });
-      }
-      return items;
-    } catch (err) {
-      return [];
-    }
+          return items;
+        } catch {
+          return [];
+        }
+      },
+      options
+    );
   },
 
   matchAiSpecialist: async (requestText, primaryService, secondaryService, locationDetails = {}) => {
@@ -545,16 +606,23 @@ export const api = {
     return data;
   },
 
-  // Products (Offline-ready with latest products cached)
-  getProducts: async () => {
+  // Products (Deduplicated, Cached & Offline-ready)
+  getProducts: async (options = {}) => {
     try {
-      const res = await fetchWithTimeout(`${API_BASE}/products?_t=${Date.now()}`);
-      const data = await safeJson(res);
-      if (!res.ok) throw new Error(data?.error || 'Failed to fetch products');
-      if (Array.isArray(data) && data.length > 0) {
-        localStorage.setItem('cached_products_offline', JSON.stringify(data));
-      }
-      return data;
+      return await dedupeWithCache(
+        'products',
+        15000,
+        async () => {
+          const res = await fetchWithTimeout(`${API_BASE}/products`);
+          const data = await safeJson(res);
+          if (!res.ok) throw new Error(data?.error || 'Failed to fetch products');
+          if (Array.isArray(data) && data.length > 0) {
+            try { localStorage.setItem('cached_products_offline', JSON.stringify(data)); } catch {}
+          }
+          return Array.isArray(data) ? data : [];
+        },
+        options
+      );
     } catch (err) {
       console.warn('Network request failed for products, loading offline products cache:', err.message);
       const cached = localStorage.getItem('cached_products_offline');
@@ -575,6 +643,7 @@ export const api = {
     });
     const data = await safeJson(res);
     if (!res.ok) throw new Error(data?.error || 'Failed to create product');
+    invalidatePublicCaches('products', 'vendors');
     return data;
   },
 
@@ -586,6 +655,7 @@ export const api = {
     });
     const data = await safeJson(res);
     if (!res.ok) throw new Error(data?.error || 'Failed to update product');
+    invalidatePublicCaches('products', 'vendors', 'vendor');
     return data;
   },
 
@@ -596,6 +666,7 @@ export const api = {
     });
     const data = await safeJson(res);
     if (!res.ok) throw new Error(data?.error || 'Failed to delete product');
+    invalidatePublicCaches('products', 'vendors', 'vendor');
     return data;
   },
 
@@ -733,6 +804,7 @@ export const api = {
     });
     const data = await safeJson(res);
     if (!res.ok) throw new Error(data?.error || 'Activation failed');
+    invalidatePublicCaches('specialists', 'gallery');
     return data;
   },
 
@@ -745,6 +817,7 @@ export const api = {
     });
     const data = await safeJson(res);
     if (!res.ok) throw new Error(data?.error || 'Vendor activation failed');
+    invalidatePublicCaches('vendors', 'vendor', 'products', 'foodItems');
     return data;
   },
 
@@ -766,6 +839,7 @@ export const api = {
     });
     const data = await safeJson(res);
     if (!res.ok) throw new Error(data?.error || 'Failed to create store item');
+    invalidatePublicCaches('products', 'vendors', 'vendor');
     return data;
   },
 
@@ -777,6 +851,7 @@ export const api = {
     });
     const data = await safeJson(res);
     if (!res.ok) throw new Error(data?.error || 'Failed to update store item');
+    invalidatePublicCaches('products', 'vendors', 'vendor');
     return data;
   },
 
@@ -787,15 +862,23 @@ export const api = {
     });
     const data = await safeJson(res);
     if (!res.ok) throw new Error(data?.error || 'Failed to delete store item');
+    invalidatePublicCaches('products', 'vendors', 'vendor');
     return data;
   },
 
-  // Dedicated Food & Snacks Menu (Public + Food Vendor CRUD)
-  getFoodItems: async () => {
-    const res = await fetchWithTimeout(`${API_BASE}/food-items?_t=${Date.now()}`);
-    const data = await safeJson(res);
-    if (!res.ok) throw new Error(data?.error || 'Failed to load food menu');
-    return Array.isArray(data) ? data : [];
+  // Dedicated Food & Snacks Menu (Deduplicated & Cached)
+  getFoodItems: async (options = {}) => {
+    return dedupeWithCache(
+      'foodItems',
+      15000,
+      async () => {
+        const res = await fetchWithTimeout(`${API_BASE}/food-items`);
+        const data = await safeJson(res);
+        if (!res.ok) throw new Error(data?.error || 'Failed to load food menu');
+        return Array.isArray(data) ? data : [];
+      },
+      options
+    );
   },
 
   getVendorFoodItems: async () => {
@@ -815,6 +898,7 @@ export const api = {
     });
     const data = await safeJson(res);
     if (!res.ok) throw new Error(data?.error || 'Failed to add menu item');
+    invalidatePublicCaches('foodItems', 'vendors', 'vendor');
     return data;
   },
 
@@ -826,6 +910,7 @@ export const api = {
     });
     const data = await safeJson(res);
     if (!res.ok) throw new Error(data?.error || 'Failed to update menu item');
+    invalidatePublicCaches('foodItems', 'vendors', 'vendor');
     return data;
   },
 
@@ -836,22 +921,49 @@ export const api = {
     });
     const data = await safeJson(res);
     if (!res.ok) throw new Error(data?.error || 'Failed to remove menu item');
+    invalidatePublicCaches('foodItems', 'vendors', 'vendor');
     return data;
   },
 
-  // Public Vendors Directory & Individual Vendor Menu/Storefront
-  getVendors: async () => {
-    const res = await fetchWithTimeout(`${API_BASE}/vendors?_t=${Date.now()}`);
-    const data = await safeJson(res);
-    if (!res.ok) throw new Error(data?.error || 'Failed to fetch vendors');
-    return Array.isArray(data) ? data : [];
+  // Public Vendors Directory & Individual Vendor Menu/Storefront (Deduplicated & Cached)
+  getVendors: async (options = {}) => {
+    try {
+      return await dedupeWithCache(
+        'vendors',
+        15000,
+        async () => {
+          const res = await fetchWithTimeout(`${API_BASE}/vendors`);
+          const data = await safeJson(res);
+          if (!res.ok) throw new Error(data?.error || 'Failed to fetch vendors');
+          const list = Array.isArray(data) ? data : [];
+          if (list.length > 0) {
+            try { localStorage.setItem('cached_vendors_offline', JSON.stringify(list)); } catch {}
+          }
+          return list;
+        },
+        options
+      );
+    } catch (err) {
+      try {
+        const cached = localStorage.getItem('cached_vendors_offline');
+        if (cached) return JSON.parse(cached);
+      } catch {}
+      throw err;
+    }
   },
 
-  getVendorMenuById: async (id) => {
-    const res = await fetchWithTimeout(`${API_BASE}/vendors/${encodeURIComponent(id)}?_t=${Date.now()}`);
-    const data = await safeJson(res);
-    if (!res.ok) throw new Error(data?.error || 'Vendor not found');
-    return data;
+  getVendorMenuById: async (id, options = {}) => {
+    return dedupeWithCache(
+      `vendor:${id}`,
+      15000,
+      async () => {
+        const res = await fetchWithTimeout(`${API_BASE}/vendors/${encodeURIComponent(id)}`);
+        const data = await safeJson(res);
+        if (!res.ok) throw new Error(data?.error || 'Vendor not found');
+        return data;
+      },
+      options
+    );
   },
 
   confirmOrderDelivery: async (orderId) => {
@@ -864,12 +976,13 @@ export const api = {
     return data;
   },
 
-  // Paystack & Withdrawal API
+  // Paystack & Withdrawal API (Static lookups cached for 5 minutes)
   getPaystackConfig: async () => {
-
-    const res = await fetchWithTimeout(`${API_BASE}/config/paystack`);
-    const data = await safeJson(res);
-    return data || { publicKey: '' };
+    return dedupeWithCache('paystackConfig', 300000, async () => {
+      const res = await fetchWithTimeout(`${API_BASE}/config/paystack`);
+      const data = await safeJson(res);
+      return data || { publicKey: '' };
+    });
   },
 
   verifyPaystackPayment: async ({ reference, bookingId = null, orderId = null, bookingData = null, orderData = null, isTopup = false, amount = 0 }) => {
@@ -884,9 +997,11 @@ export const api = {
   },
 
   getBanksList: async () => {
-    const res = await fetchWithTimeout(`${API_BASE}/paystack/banks`);
-    const data = await safeJson(res);
-    return Array.isArray(data) ? data : [];
+    return dedupeWithCache('banksList', 600000, async () => {
+      const res = await fetchWithTimeout(`${API_BASE}/paystack/banks`);
+      const data = await safeJson(res);
+      return Array.isArray(data) ? data : [];
+    });
   },
 
   resolveBankAccount: async (accountNumber, bankCode) => {

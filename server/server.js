@@ -1,6 +1,7 @@
 const path = require('path');
 require('dotenv').config({ path: path.join(__dirname, '.env') });
 const express = require('express');
+const compression = require('compression');
 const crypto = require('crypto');
 const mongoose = require('mongoose');
 const cors = require('cors');
@@ -872,6 +873,7 @@ const PORT = process.env.PORT || 5000;
 app.set('trust proxy', 1);
 
 // Middleware
+app.use(compression({ threshold: 1024 }));
 app.use(cors());
 app.use(
   express.json({
@@ -944,7 +946,10 @@ const UNPAID_BOOKING_HOLD_MS = 15 * 60 * 1000;
 // MongoDB Connection
 mongoose.set('bufferCommands', false); // Disable command buffering so queries fail fast if not connected
 mongoose.connect(process.env.MONGODB_URI, {
-  serverSelectionTimeoutMS: 5000 // Timeout after 5s instead of hanging
+  serverSelectionTimeoutMS: 5000, // Timeout after 5s instead of hanging
+  maxPoolSize: 20,
+  minPoolSize: 2,
+  maxIdleTimeMS: 30000
 })
   .then(async () => {
     console.log('Connected to MongoDB Atlas');
@@ -1929,9 +1934,11 @@ const ACTIVATED_EXPERT_QUERY = {
 };
 
 // Get all specialists — only ₦3,000-activated experts are publicly visible
+const PUBLIC_SPECIALIST_EXCLUDE = '-password -otpCode -otpExpiresAt -coraChatHistory -coraPreferences -assistantSubscription -termsAcceptedAt -activationReference';
+
 app.get('/api/specialists', async (req, res) => {
   try {
-    const specialists = await User.find(ACTIVATED_EXPERT_QUERY).select('-password');
+    const specialists = await User.find(ACTIVATED_EXPERT_QUERY).select(PUBLIC_SPECIALIST_EXCLUDE).lean();
     res.status(200).json(specialists);
   } catch (error) {
     res.status(500).json({ error: 'Failed to fetch specialists' });
@@ -1944,7 +1951,7 @@ app.get('/api/specialists/:id', async (req, res) => {
     const specialist = await User.findOne({
       _id: req.params.id,
       ...ACTIVATED_EXPERT_QUERY
-    }).select('-password');
+    }).select(PUBLIC_SPECIALIST_EXCLUDE).lean();
     if (!specialist) return res.status(404).json({ error: 'Specialist not found or not yet activated' });
     res.status(200).json(specialist);
   } catch (error) {
@@ -1972,7 +1979,9 @@ app.get('/api/gallery', async (req, res) => {
     const verifiedExperts = await User.find({
       ...ACTIVATED_EXPERT_QUERY,
       'portfolio.0': { $exists: true }
-    }).select('-password');
+    })
+      .select('firstname lastname name businessAddress address location lga state avatarUrl portfolio rating reviews')
+      .lean();
 
     const lookbookItems = [];
     verifiedExperts.forEach((expert) => {
@@ -7560,10 +7569,32 @@ app.get('/sitemap.xsl', (req, res) => {
   return res.status(404).type('text/plain').send('sitemap.xsl not found');
 });
 
+// Serve Vite content-hashed /assets/*.js & *.css with immutable 1-year caching
+app.use(
+  '/assets',
+  express.static(path.join(distPath, 'assets'), {
+    maxAge: '365d',
+    immutable: true,
+    fallthrough: true,
+  })
+);
+
+// Static caching policy: never long-cache HTML or service worker; cache images & media cleanly
+const setStaticCacheHeaders = (res, filePath) => {
+  const clean = filePath.replace(/\\/g, '/');
+  if (clean.endsWith('/index.html') || clean.endsWith('/sw.js') || clean.endsWith('/offline.html')) {
+    res.setHeader('Cache-Control', 'no-cache, must-revalidate');
+  } else if (clean.endsWith('/manifest.json')) {
+    res.setHeader('Cache-Control', 'public, max-age=3600');
+  } else if (/\.(jpg|jpeg|png|webp|gif|svg|woff2?|ico)$/i.test(clean)) {
+    res.setHeader('Cache-Control', 'public, max-age=604800');
+  }
+};
+
 // Serve dist directory if built
-app.use(express.static(distPath));
+app.use(express.static(distPath, { setHeaders: setStaticCacheHeaders }));
 // Serve public directory as static fallback
-app.use(express.static(publicPath));
+app.use(express.static(publicPath, { setHeaders: setStaticCacheHeaders }));
 
 // SPA Catch-all Route for client-side routing
 app.use((req, res, next) => {
@@ -7579,11 +7610,13 @@ app.use((req, res, next) => {
 
   const compiledIndex = path.join(distPath, 'index.html');
   if (require('fs').existsSync(compiledIndex)) {
+    res.setHeader('Cache-Control', 'no-cache, must-revalidate');
     return res.sendFile(compiledIndex);
   }
 
   const rootIndex = path.join(__dirname, '../index.html');
   if (require('fs').existsSync(rootIndex)) {
+    res.setHeader('Cache-Control', 'no-cache, must-revalidate');
     return res.sendFile(rootIndex);
   }
 
