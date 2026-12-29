@@ -52,7 +52,6 @@ import { api } from '../services/api';
 import { uploadToCloudinary } from '../services/cloudinary';
 import { StatusBadge } from '../components/common/StatusBadge';
 import { Avatar } from '../components/common/Avatar';
-import { OrderTrackingSheet } from '../components/store/OrderTrackingSheet';
 import { NotificationSheet } from '../components/common/NotificationSheet';
 import { exportOrdersToCSV, exportBookingsToCSV } from '../utils/exportUtils';
 import { QrWorldSvg, QrRecruitSvg } from '../components/common/QrCodeSvgs';
@@ -83,7 +82,6 @@ export const AdminDashboard = () => {
   const [searchQuery, setSearchQuery] = useState('');
   
   const [selectedOrder, setSelectedOrder] = useState(null);
-  const [selectedOrderForTracking, setSelectedOrderForTracking] = useState(null);
   const [selectedBooking, setSelectedBooking] = useState(null);
   const [userToDelete, setUserToDelete] = useState(null);
   const [grantingAccessId, setGrantingAccessId] = useState(null);
@@ -1519,7 +1517,7 @@ export const AdminDashboard = () => {
                             </button>
                           )}
                           <button
-                            onClick={(e) => { e.stopPropagation(); setSelectedOrderForTracking(order); }}
+                            onClick={(e) => { e.stopPropagation(); navigate(`/order-tracking/${order._id || order.id}`); }}
                             style={{ flex: isMobile ? '1 1 calc(50% - 0.45rem)' : '1 1 140px', minHeight: '44px', padding: '0.55rem 0.85rem', borderRadius: '10px', backgroundColor: 'rgba(245,185,66,0.14)', color: '#9a6404', fontWeight: 800, fontSize: '0.78rem', border: '1px solid rgba(212,175,55,0.35)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.35rem', fontFamily: 'Plus Jakarta Sans' }}
                           >
                             <Truck size={13} /> Track & Manage
@@ -1676,7 +1674,7 @@ export const AdminDashboard = () => {
 
                         <button
                           type="button"
-                          onClick={() => setSelectedOrderForTracking(order)}
+                          onClick={() => navigate(`/order-tracking/${order._id || order.id}`)}
                           style={{
                             backgroundColor: '#f8fafc', color: '#334155', border: '1px solid rgba(15, 23, 42, 0.12)',
                             padding: '0.65rem 0.85rem', borderRadius: '10px', fontWeight: 600,
@@ -3349,25 +3347,12 @@ export const AdminDashboard = () => {
         </div>
       )}
 
-      {/* Order Tracking & Communication Sheet (Admin Mode) */}
-      <OrderTrackingSheet
-        isOpen={!!selectedOrderForTracking}
-        onClose={() => setSelectedOrderForTracking(null)}
-        order={selectedOrderForTracking}
-        isAdmin={true}
-        onOrderUpdated={(updated) => {
-          setOrders(prev => prev.map(o => o._id === updated._id ? updated : o));
-          setSelectedOrderForTracking(updated);
-        }}
-      />
-
       <NotificationSheet
         isOpen={showNotificationSheet}
         onClose={() => { setShowNotificationSheet(false); fetchUnreadNotifs(); }}
         onSelectNotification={(notif) => {
           if (notif.orderId) {
-            const foundOrder = orders.find(o => o._id === notif.orderId);
-            if (foundOrder) setSelectedOrderForTracking(foundOrder);
+            navigate(`/order-tracking/${notif.orderId}`);
           }
         }}
       />

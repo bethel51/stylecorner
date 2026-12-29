@@ -32,6 +32,7 @@ export const Cart = () => {
   const [discount, setDiscount] = useState(0);
   const [deliveryAddress, setDeliveryAddress] = useState(() => formatUserAddress(user));
   const [submitting, setSubmitting] = useState(false);
+  const [confirmingClear, setConfirmingClear] = useState(false);
 
   useEffect(() => {
     const saved = formatUserAddress(user);
@@ -168,24 +169,63 @@ export const Cart = () => {
           </h1>
 
           {cart.length > 0 && (
-            <button
-              onClick={() => {
-                if (window.confirm('Clear all items from your cart?')) {
-                  clearCart();
-                  showToast('Cart cleared', 'info');
-                }
-              }}
-              style={{
-                background: 'none',
-                border: 'none',
-                color: 'var(--color-text-secondary, #94a3b8)',
-                cursor: 'pointer',
-                padding: '6px',
-              }}
-              aria-label="Clear Cart"
-            >
-              <Trash2 size={20} />
-            </button>
+            confirmingClear ? (
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    clearCart();
+                    setConfirmingClear(false);
+                    showToast('Cart cleared', 'info');
+                  }}
+                  style={{
+                    background: 'rgba(239, 68, 68, 0.14)',
+                    border: '1px solid rgba(239, 68, 68, 0.35)',
+                    color: '#ef4444',
+                    borderRadius: '10px',
+                    padding: '0.38rem 0.7rem',
+                    fontFamily: 'Plus Jakarta Sans',
+                    fontSize: '0.74rem',
+                    fontWeight: 800,
+                    cursor: 'pointer',
+                  }}
+                >
+                  Clear All
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setConfirmingClear(false)}
+                  style={{
+                    background: 'var(--color-surface, #151822)',
+                    border: '1px solid var(--color-border, rgba(255, 255, 255, 0.08))',
+                    color: 'var(--color-text-secondary, #94a3b8)',
+                    borderRadius: '10px',
+                    padding: '0.38rem 0.65rem',
+                    fontFamily: 'Plus Jakarta Sans',
+                    fontSize: '0.74rem',
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                  }}
+                >
+                  Cancel
+                </button>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setConfirmingClear(true)}
+                style={{
+                  background: 'none',
+                  border: 'none',
+                  color: 'var(--color-text-secondary, #94a3b8)',
+                  cursor: 'pointer',
+                  padding: '6px',
+                }}
+                aria-label="Clear Cart"
+              >
+                <Trash2 size={20} />
+              </button>
+            )
           )}
         </div>
 

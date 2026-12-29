@@ -56,12 +56,31 @@ export const OrderTrackingPage = () => {
   const [refreshing, setRefreshing] = useState(false);
   const [confirmingDelivery, setConfirmingDelivery] = useState(false);
 
-  // Admin controls
+  // Admin / assigned Vendor seller controls
   const isAdmin = user?.role === 'admin';
+  const isVendorSeller = user?.role === 'vendor' || user?.role === 'food_vendor';
+  const isSellerManagedVendorOrder = Boolean(order?.sellerType && order.sellerType !== 'admin' && order?.vendorId);
+  const canUpdateTracking =
+    (isAdmin && !isSellerManagedVendorOrder) ||
+    (isVendorSeller && String(order?.vendorId) === String(user?._id || user?.id));
   const [adminTrackingStatus, setAdminTrackingStatus] = useState('Order Placed');
   const [adminTrackingNumber, setAdminTrackingNumber] = useState('');
   const [adminEstDelivery, setAdminEstDelivery] = useState('');
   const [updatingTracking, setUpdatingTracking] = useState(false);
+
+  const handleBack = () => {
+    if (typeof window !== 'undefined' && window.history.length > 1) {
+      navigate(-1);
+    } else if (isAdmin) {
+      navigate('/admin');
+    } else if (user?.role === 'vendor') {
+      navigate('/vendor-dashboard');
+    } else if (user?.role === 'food_vendor') {
+      navigate('/food-dashboard');
+    } else {
+      navigate('/profile');
+    }
+  };
 
   const fetchOrder = async (showRefreshToast = false) => {
     try {
@@ -284,7 +303,7 @@ export const OrderTrackingPage = () => {
               {hasAnyOrders ? 'Go to Dashboard' : 'Visit Atelier Store'}
             </button>
             <button
-              onClick={() => navigate(-1)}
+              onClick={handleBack}
               style={{
                 background: innerBg,
                 color: textPrimary,
@@ -338,7 +357,7 @@ export const OrderTrackingPage = () => {
           }}
         >
           <button
-            onClick={() => navigate(-1)}
+            onClick={handleBack}
             style={{
               background: surface,
               border: `1px solid ${border}`,
@@ -604,7 +623,7 @@ export const OrderTrackingPage = () => {
             </p>
           )}
 
-          {!isAdmin && (order.sellerType === 'vendor' || order.sellerType === 'food_vendor') && (
+          {!isAdmin && !isVendorSeller && (order.sellerType === 'vendor' || order.sellerType === 'food_vendor') && (
             <div style={{ marginTop: '0.85rem', paddingTop: '0.8rem', borderTop: `1px solid ${border}`, display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.6rem' }}>
               <span style={{ fontSize: '0.73rem', fontWeight: 700, color: order.escrowReleased ? '#10b981' : accent, display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}>
                 <ShieldCheck size={14} />
@@ -899,8 +918,32 @@ export const OrderTrackingPage = () => {
           )}
         </div>
 
-        {/* ══════════════ ADMIN TRACKING CONTROLS ══════════════ */}
-        {isAdmin && (
+        {/* ══════════════ ADMIN / SELLER TRACKING CONTROLS ══════════════ */}
+        {isAdmin && isSellerManagedVendorOrder && (
+          <div
+            style={{
+              background: surface,
+              border: `1px solid ${border}`,
+              borderRadius: '22px',
+              padding: '1.1rem 1.15rem',
+              marginBottom: '1rem',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '0.65rem',
+              color: textSecondary,
+              fontSize: '0.82rem',
+              lineHeight: 1.45,
+            }}
+          >
+            <ShieldCheck size={18} style={{ color: accent, flexShrink: 0 }} />
+            <span>
+              Vendor Oversight Mode: Tracking updates for this order are managed directly by{' '}
+              <strong style={{ color: textPrimary }}>{order.vendorName || 'the assigned vendor'}</strong> in their dashboard.
+            </span>
+          </div>
+        )}
+
+        {canUpdateTracking && (
           <form
             onSubmit={handleUpdateTracking}
             style={{
@@ -922,7 +965,7 @@ export const OrderTrackingPage = () => {
                 gap: '0.4rem',
               }}
             >
-              <ShieldCheck size={17} style={{ color: accent }} /> Admin Controls
+              <ShieldCheck size={17} style={{ color: accent }} /> {isVendorSeller ? 'Vendor Fulfillment Controls' : 'Admin Controls'}
             </h3>
 
             <div style={{ marginBottom: '0.85rem' }}>
@@ -1220,10 +1263,6 @@ export const OrderTrackingPage = () => {
 
       {/* Keyframe animations */}
       <style>{`
-        @keyframes pulse {
-          0%, 100% { opacity: 1; }
-          50% { opacity: 0.5; }
-        }
         @keyframes spin {
           from { transform: rotate(0deg); }
           to { transform: rotate(360deg); }

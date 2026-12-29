@@ -41,6 +41,7 @@ export const ExpertPortfolioPage = () => {
   const [selectedCategory, setSelectedCategory] = useState('All');
   const [uploadingPortfolio, setUploadingPortfolio] = useState(false);
   const [deletingId, setDeletingId] = useState(null);
+  const [confirmDeleteId, setConfirmDeleteId] = useState(null);
   const [showAddForm, setShowAddForm] = useState(false);
 
   const [workForm, setWorkForm] = useState({
@@ -118,8 +119,8 @@ export const ExpertPortfolioPage = () => {
   };
 
   const handleDeleteEntry = async (id) => {
-    if (!window.confirm('Are you sure you want to remove this lookbook transformation?')) return;
     setDeletingId(id);
+    setConfirmDeleteId(null);
     try {
       await api.deletePortfolioItem(id);
       setPortfolio((prev) => prev.filter((item) => (item._id || item.id) !== id));
@@ -623,28 +624,84 @@ export const ExpertPortfolioPage = () => {
                       {item.service || 'Specialist Styling'}
                     </div>
 
-                    <button
-                      onClick={() => handleDeleteEntry(itemId)}
-                      disabled={deletingId === itemId}
-                      style={{
-                        position: 'absolute',
-                        top: '8px',
-                        right: '8px',
-                        width: '30px',
-                        height: '30px',
-                        borderRadius: '50%',
-                        background: 'rgba(239, 68, 68, 0.85)',
-                        color: '#ffffff',
-                        border: 'none',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        cursor: deletingId === itemId ? 'not-allowed' : 'pointer',
-                      }}
-                      title="Delete lookbook entry"
-                    >
-                      <Trash2 size={13} />
-                    </button>
+                    {confirmDeleteId === itemId ? (
+                      <div
+                        style={{
+                          position: 'absolute',
+                          top: '8px',
+                          right: '8px',
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '0.3rem',
+                          background: 'rgba(12, 14, 20, 0.9)',
+                          padding: '0.25rem',
+                          borderRadius: '999px',
+                          border: '1px solid rgba(239, 68, 68, 0.45)',
+                        }}
+                      >
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteEntry(itemId)}
+                          disabled={deletingId === itemId}
+                          style={{
+                            background: '#ef4444',
+                            color: '#ffffff',
+                            border: 'none',
+                            borderRadius: '999px',
+                            padding: '0.25rem 0.55rem',
+                            fontSize: '0.68rem',
+                            fontWeight: 800,
+                            fontFamily: 'Plus Jakarta Sans',
+                            cursor: deletingId === itemId ? 'not-allowed' : 'pointer',
+                          }}
+                        >
+                          Remove
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setConfirmDeleteId(null)}
+                          style={{
+                            background: 'rgba(255,255,255,0.12)',
+                            color: '#ffffff',
+                            border: 'none',
+                            borderRadius: '999px',
+                            width: '24px',
+                            height: '24px',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            cursor: 'pointer',
+                          }}
+                          aria-label="Cancel delete"
+                        >
+                          <X size={12} />
+                        </button>
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => setConfirmDeleteId(itemId)}
+                        disabled={deletingId === itemId}
+                        style={{
+                          position: 'absolute',
+                          top: '8px',
+                          right: '8px',
+                          width: '30px',
+                          height: '30px',
+                          borderRadius: '50%',
+                          background: 'rgba(239, 68, 68, 0.85)',
+                          color: '#ffffff',
+                          border: 'none',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          cursor: deletingId === itemId ? 'not-allowed' : 'pointer',
+                        }}
+                        title="Delete lookbook entry"
+                      >
+                        <Trash2 size={13} />
+                      </button>
+                    )}
                   </div>
 
                   {/* Body Content */}
