@@ -113,6 +113,7 @@ export const Signup = () => {
 
   const [showPassword, setShowPassword] = useState(false);
   const [selectedServices, setSelectedServices] = useState([]);
+  const [expertQuizAnswers, setExpertQuizAnswers] = useState(null);
   const [expertQuizPassed, setExpertQuizPassed] = useState(false);
   const [businessName, setBusinessName] = useState('');
   const [vendorCategory, setVendorCategory] = useState('');
@@ -120,9 +121,12 @@ export const Signup = () => {
   const [businessAddress, setBusinessAddress] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
-  const handleQuizComplete = ({ craft }) => {
-    if (craft) {
-      setSelectedServices([craft]);
+  const handleQuizComplete = (completedAnswers) => {
+    if (completedAnswers) {
+      setExpertQuizAnswers(completedAnswers);
+      if (completedAnswers.craft) {
+        setSelectedServices([completedAnswers.craft]);
+      }
     }
     setExpertQuizPassed(true);
     if (typeof window !== 'undefined') {
@@ -522,6 +526,9 @@ export const Signup = () => {
             <ExpertQualificationQuiz
               services={EXPERT_SERVICES}
               initialCraft={selectedServices[0] || ''}
+              initialAnswers={expertQuizAnswers}
+              startAtSummary={Boolean(expertQuizAnswers?.agreement)}
+              onAnswersChange={setExpertQuizAnswers}
               onComplete={handleQuizComplete}
             />
           ) : (
