@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { SEOHead } from '../components/common/SEOHead';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Search, SlidersHorizontal, Star, Heart, Users, Sparkles, MapPin } from 'lucide-react';
+import { Search, SlidersHorizontal, Star, Heart, Users, MapPin } from 'lucide-react';
 import { PageContainer } from '../components/common/PageContainer';
 import { Avatar } from '../components/common/Avatar';
 import { StyleCornerLoader } from '../components/common/StyleCornerLoader';

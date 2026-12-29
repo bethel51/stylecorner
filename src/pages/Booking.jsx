@@ -5,7 +5,6 @@ import {
   Calendar as CalendarIcon,
   Clock,
   Scissors,
-  Sparkles,
   User,
   CheckCircle2,
   Check,
@@ -878,13 +877,13 @@ export const Booking = () => {
               }}
             >
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-                <Sparkles size={18} color="#f5b942" />
+                <CoraIcon size={34} radius="10px" />
                 <div>
                   <p style={{ margin: 0, fontFamily: 'Plus Jakarta Sans', fontWeight: 800, fontSize: '0.85rem', color: '#ffffff' }}>
                     Not sure what you need?
                   </p>
                   <p style={{ margin: 0, fontSize: '0.74rem', color: '#94a3b8' }}>
-                    Let our AI Matcher recommend the best service and artist.
+                    Let CORA AI Matcher recommend the best service and artist.
                   </p>
                 </div>
               </div>

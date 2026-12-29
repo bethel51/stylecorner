@@ -357,10 +357,10 @@ export const AISpecialistMatcherSheet = ({ isOpen, onClose, onApplyMatch }) => {
                   letterSpacing: '0.06em',
                   display: 'flex',
                   alignItems: 'center',
-                  gap: '0.25rem'
+                  gap: '0.35rem'
                 }}
               >
-                <Sparkles size={12} color="#f5b942" /> AI RECOMMENDED MATCH
+                <CoraIcon size={16} radius="4px" /> CORA AI RECOMMENDED MATCH
               </span>
 
               <span style={{
